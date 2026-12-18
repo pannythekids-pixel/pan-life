@@ -130,6 +130,16 @@
   .wk button.sk{background:#C9D6F2;color:#3D548F}.wk button.off{background:#F7F7F9;color:#B0B0B6;outline:1px dashed #E2E2E6;outline-offset:-1px}
   .wk button.today{box-shadow:inset 0 0 0 2px var(--ink)}
   .catsec h3{cursor:pointer}
+  .hmhead{display:flex;gap:10px;align-items:center;margin-bottom:8px;cursor:pointer}
+  .hmhead .hicon{width:36px;height:36px;font-size:18px}
+  .bh{font-size:10px;color:var(--sub)}
+  .bhm,.bhg{display:grid;grid-template-columns:16px repeat(26,1fr);gap:2px}
+  .bhm span{white-space:nowrap;overflow:visible;height:13px}
+  .bhg i{aspect-ratio:1;border-radius:3px;background:#ECECEF;cursor:pointer}
+  .bhg i.l1{background:#A6E3B5}.bhg i.l2{background:var(--green)}.bhg i.sk{background:#C9D6F2}
+  .bhg i.off{background:#F7F7F9;outline:1px dashed #E2E2E6;outline-offset:-1px}.bhg i.fut{visibility:hidden}
+  .bhg i.today{outline:2px solid var(--ink);outline-offset:-1px}
+  .bhg .wd{font-size:9px;line-height:1;display:flex;align-items:center}
   .ideacap textarea{width:100%;border:0;background:transparent;font:inherit;font-size:16px;outline:none;resize:vertical}
   .ideacap select{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;background:#FAFAFC}
   .ideas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -850,8 +860,43 @@ function habitList(compact){
       +'<div class="ring'+(skip?' skip':full?' full':c>0?' part':'')+'" onclick="tickHabit(\''+h.id+'\')">'+(skip?'⏭':full?'✓':c>0?c:'')+'</div></div>';
   }).join('')+'</div>';
 }
+S.habitMode=lsGet('pl_hmode')||'list';
+function setHabitMode(m){S.habitMode=m;lsSet('pl_hmode',m);render();}
 function viewHabits(){
-  return '<h1>Habits</h1><div class="muted" style="margin:-6px 2px 12px;font-size:14px">แตะวงกลม = +1 · − เพื่อลด · แตะปุ่มวันเพื่อติ๊กย้อนหลัง · แตะชื่อเพื่อดูสถิติ ข้าม พัก หรือแก้ไข · กดค้างแล้วลากเพื่อเรียงลำดับ</div>'+habitList(false);
+  var seg='<div class="toolbar"><div class="seg">'
+    +'<button class="'+(S.habitMode==='list'?'on':'')+'" onclick="setHabitMode(\'list\')">☰ List</button>'
+    +'<button class="'+(S.habitMode==='heat'?'on':'')+'" onclick="setHabitMode(\'heat\')">▦ Heat map</button></div></div>';
+  if(S.habitMode==='heat') return '<h1>Habits</h1>'+seg+heatView();
+  return '<h1>Habits</h1>'+seg+'<div class="muted" style="margin:-6px 2px 12px;font-size:14px">แตะวงกลม = +1 · − เพื่อลด · แตะปุ่มวันเพื่อติ๊กย้อนหลัง · แตะชื่อเพื่อดูสถิติ ข้าม พัก หรือแก้ไข · กดค้างแล้วลากเพื่อเรียงลำดับ</div>'+habitList(false);
+}
+/* Heat map: 26 สัปดาห์ต่อ habit */
+function heatView(){
+  var list=S.habits.filter(hOn);
+  if(!list.length) return '<div class="card"><div class="empty">ยังไม่มี habit ที่ใช้งานอยู่</div></div>';
+  return '<div class="stack">'+list.map(function(h){
+    var st=streak(h), ss=stats(h);
+    return '<div class="card"><div class="hmhead" onclick="openHabit(byId(S.habits,\''+h.id+'\'))"><div class="hicon">'+esc(h.icon||'⭐')+'</div>'
+      +'<div style="flex:1;min-width:0"><b>'+esc(h.name)+'</b><div class="meta">🔥 '+st.n+' '+st.unit+' · สำเร็จ 30 วัน '+ss.pct+'%</div></div></div>'
+      +bigHeat(h)+'</div>';
+  }).join('')+'</div>'
+  +'<div class="legend" style="margin-top:12px"><span><i style="background:#ECECEF"></i>ไม่ได้ทำ</span><span><i style="background:#A6E3B5"></i>ทำบางส่วน</span><span><i style="background:var(--green)"></i>ทำครบ</span><span><i style="background:#C9D6F2"></i>ข้าม</span><span><i style="background:#F7F7F9;outline:1px dashed #ddd"></i>ไม่ใช่วันทำ/พัก</span></div>';
+}
+function bigHeat(h){
+  var W=26, start=weekStart(addD(S.today,-7*(W-1))), mon='<span></span>', last=-1, cells='';
+  for(var w=0;w<W;w++){
+    var ws=addD(start,w*7), m=pd(addD(ws,6)).getMonth();
+    mon+='<span>'+(m!==last&&(w>0||pd(ws).getDate()<=7)?EN_MON[m].charAt(0)+EN_MON[m].slice(1).toLowerCase():'')+'</span>'; last=m;
+  }
+  for(var r=0;r<7;r++){
+    cells+='<span class="wd">'+(r%2?WD[r]:'')+'</span>';
+    for(var w2=0;w2<W;w2++){
+      var d=addD(start,w2*7+r);
+      if(d>S.today){cells+='<i class="fut"></i>';continue;}
+      var st=dayState(h,d), k=countOf(h.id,d);
+      cells+='<i class="'+(st==='done'?'l2':st==='skip'?'sk':st==='off'?'off':k>0?'l1':'')+(d===S.today?' today':'')+'" onclick="cycleDay(\''+h.id+'\',\''+d+'\')"></i>';
+    }
+  }
+  return '<div class="bh"><div class="bhm">'+mon+'</div><div class="bhg">'+cells+'</div></div>';
 }
 function heatGrid(h){
   var start=weekStart(addD(S.today,-7*11)), out='', d=start;
