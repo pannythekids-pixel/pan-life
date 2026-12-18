@@ -130,6 +130,12 @@
   .wk button.sk{background:#C9D6F2;color:#3D548F}.wk button.off{background:#F7F7F9;color:#B0B0B6;outline:1px dashed #E2E2E6;outline-offset:-1px}
   .wk button.today{box-shadow:inset 0 0 0 2px var(--ink)}
   .catsec h3{cursor:pointer}
+  .ideacap textarea{width:100%;border:0;background:transparent;font:inherit;font-size:16px;outline:none;resize:vertical}
+  .ideacap select{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;background:#FAFAFC}
+  .ideas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .idea{background:#FFF7D6;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.35;box-shadow:0 1px 2px rgba(0,0,0,.06);word-break:break-word;cursor:pointer}
+  .idea .meta{margin-top:4px}
+  .ideas .empty{grid-column:1/-1}
   .catsec h3 .tw{color:var(--sub);font-size:12px;width:14px}
   .catsec.closed .task,.catsec.closed .empty{display:none}
   .catsec{min-height:0}
@@ -282,6 +288,7 @@ function fabAdd(){
   if(S.view==='events') return openEvent();
   if(S.view==='habits') return openHabit();
   if(S.view==='library') return S.libTab==='learned'?go('home'):openLib();
+  if(S.view==='tasks'&&S.taskMode==='idea'){var q=document.getElementById('ni');if(q){q.focus();return;}}
   return openTask({date: S.view==='home'?S.today:''});
 }
 
@@ -359,8 +366,9 @@ function saveFocus(k,v){S.daily[k]=v;S.daily.date=S.today;call('saveDaily',S.dai
 /* วันที่กำลังดูในหน้าหลัก (ค่าเริ่มต้น = วันนี้) */
 S.homeDay='';S.calDays={};
 function hd(){return S.homeDay&&S.homeDay>=S.today?S.homeDay:S.today;}
+function isIdea(t){return t.status==='idea';}
 function isTodayTask(t){
-  if(String(t.parent))return false;
+  if(String(t.parent)||isIdea(t))return false;
   var d=hd();
   if(d!==S.today) return t.date===d || (!t.date && t.due===d);
   if(t.status==='done') return t.done_at===S.today;
@@ -372,7 +380,7 @@ function calPending(d){
   return calOf(d||hd()).filter(function(c){return !linked[c.cal_id];});
 }
 function dayCount(d){
-  var n=S.tasks.filter(function(t){return !String(t.parent)&&t.status!=='done'&&(t.date===d||(!t.date&&t.due===d));}).length;
+  var n=S.tasks.filter(function(t){return !String(t.parent)&&t.status!=='done'&&!isIdea(t)&&(t.date===d||(!t.date&&t.due===d));}).length;
   var c=(d===S.today||S.calDays[d])?calPending(d).length:0;
   return {n:n,c:c};
 }
@@ -441,7 +449,7 @@ S.pickPeriod='';S.pickCat='';S.pickDate='';
 function dayLabel(d){var x=pd(d);return ['อา','จ','อ','พ','พฤ','ศ','ส'][x.getDay()]+' '+x.getDate();}
 function openPicker(){
   var pd0=S.pickDate||S.today, dl=pd0===S.today?'วันนี้':dayLabel(pd0);
-  var pool=S.tasks.filter(function(t){return !String(t.parent)&&t.status!=='done'&&t.date!==pd0&&(!S.pickCat||t.category===S.pickCat);});
+  var pool=S.tasks.filter(function(t){return !String(t.parent)&&t.status!=='done'&&!isIdea(t)&&t.date!==pd0&&(!S.pickCat||t.category===S.pickCat);});
   var days=[];for(var i=0;i<8;i++)days.push(addD(S.today,i));
   var h='<h3>เลือกงานมาทำ'+(pd0===S.today?'วันนี้':'วัน'+dl)+'</h3>'
     +'<div class="field"><label>ลงวันไหน</label><div class="opts">'+days.map(function(d){return '<button class="'+(pd0===d?'on':'')+'" onclick="S.pickDate=\''+d+'\';openPicker()">'+(d===S.today?'วันนี้':dayLabel(d))+'<br><small>'+S.tasks.filter(function(t){return t.date===d&&t.status!=='done'&&!String(t.parent);}).length+' งาน</small></button>';}).join('')+'</div></div>'
@@ -512,15 +520,17 @@ function viewTasks(){
   var h='<h1>งาน</h1><div class="toolbar"><div class="seg">'
     +'<button class="'+(S.taskMode==='matrix'?'on':'')+'" onclick="S.taskMode=\'matrix\';render()">▦ Matrix</button>'
     +'<button class="'+(S.taskMode==='list'?'on':'')+'" onclick="S.taskMode=\'list\';render()">☰ List</button>'
-    +'<button class="'+(S.taskMode==='cat'?'on':'')+'" onclick="S.taskMode=\'cat\';render()">🗂 หมวด</button></div>'
-    +'<button class="chip'+(S.showDone?' on':'')+'" onclick="S.showDone=!S.showDone;render()">✓ ทำแล้ว</button></div>'
+    +'<button class="'+(S.taskMode==='cat'?'on':'')+'" onclick="S.taskMode=\'cat\';render()">🗂 หมวด</button>'
+    +'<button class="'+(S.taskMode==='idea'?'on':'')+'" onclick="S.taskMode=\'idea\';render()">💡 ความคิด</button></div>'
+    +(S.taskMode==='idea'?'':'<button class="chip'+(S.showDone?' on':'')+'" onclick="S.showDone=!S.showDone;render()">✓ ทำแล้ว</button>')+'</div>'
     +'<div class="chips">'+cats.join('')+'</div>';
   if(S.taskMode==='cat') return h+tasksByCat();
+  if(S.taskMode==='idea') return h+ideaBoard();
   h+='<div class="matrix'+(S.taskMode==='list'?' list':'')+'">';
   Object.keys(QUADS).forEach(function(q){
     var Q=QUADS[q];
     var items=S.tasks.filter(function(t){
-      return !String(t.parent) && (t.quadrant||'Q2')===q && (S.showDone||t.status!=='done') && (!S.catFilter||t.category===S.catFilter);
+      return !String(t.parent) && !isIdea(t) && (t.quadrant||'Q2')===q && (S.showDone||t.status!=='done') && (!S.catFilter||t.category===S.catFilter);
     });
     items.sort(function(a,b){return String(a.due||a.date||'9999').localeCompare(String(b.due||b.date||'9999'));});
     h+='<div class="quad"><h3><span class="dot" style="background:'+Q.color+'22">'+Q.icon+'</span>'+Q.name
@@ -543,7 +553,7 @@ function tasksByCat(){
     if(S.catFilter&&name!==S.catFilter) return;
     var items=S.tasks.filter(function(t){
       var tc=t.category||''; if(name===''&&names.indexOf(tc)<0) tc='';
-      return !String(t.parent) && tc===name && (S.showDone||t.status!=='done');
+      return !String(t.parent) && !isIdea(t) && tc===name && (S.showDone||t.status!=='done');
     });
     if(name===''&&!items.length) return;
     items.sort(function(a,b){return (qrank[a.quadrant]||2)-(qrank[b.quadrant]||2)||String(a.due||a.date||'9999').localeCompare(String(b.due||b.date||'9999'));});
@@ -555,9 +565,63 @@ function tasksByCat(){
   });
   return h+'</div>';
 }
+/* ================= IDEAS: กระดานจดความคิด (เก็บในแท็บ Tasks, status = idea) ================= */
+function idNum(id){var m=String(id).match(/\d+/g);return m?+m.join(''):0;}
+function ideaBoard(){
+  var names=S.categories.map(function(c){return c.name;});
+  var all=S.tasks.filter(isIdea).sort(function(a,b){return idNum(b.id)-idNum(a.id);});
+  var h='<div class="card ideacap"><textarea id="ni" rows="2" placeholder="จดความคิดไว้ก่อน… (ไม่ต้องเลือก Matrix หรือวันที่)"></textarea>'
+    +'<div class="row2" style="margin-top:8px;align-items:center"><select id="nic">'
+    +'<option value="">📎 ไม่มีหมวด</option>'+S.categories.map(function(c){return '<option value="'+esc(c.name)+'"'+(S.catFilter===c.name?' selected':'')+'>'+c.emoji+' '+esc(c.name)+'</option>';}).join('')
+    +'</select><button class="btn" style="flex:0 0 auto;padding:10px 18px" onclick="addIdea()">จด</button></div></div>';
+  var groups=names.concat(['']), any=false;
+  groups.forEach(function(name){
+    if(S.catFilter&&name!==S.catFilter) return;
+    var items=all.filter(function(t){var tc=t.category||'';if(names.indexOf(tc)<0)tc='';return tc===name;});
+    if(!items.length&&!S.catFilter) return; any=true;
+    var c=cat(name);
+    h+='<h2>'+(c?c.emoji+' ':'📎 ')+(name?esc(name):'ไม่มีหมวด')+' <small>'+items.length+'</small></h2><div class="ideas">'
+      +(items.length?items.map(function(t){
+        return '<div class="idea" onclick="openIdea(\''+t.id+'\')"><div>'+esc(t.task).replace(/\n/g,'<br>')+'</div>'
+          +(t.note?'<div class="meta">'+esc(t.note).slice(0,80)+'</div>':'')+'</div>';}).join('')
+      :'<div class="empty">ยังไม่มีความคิดในหมวดนี้</div>')+'</div>';
+  });
+  if(!any) h+='<div class="card"><div class="empty">ยังไม่มีความคิดที่จดไว้ พิมพ์ด้านบนแล้วกด "จด" ได้เลย</div></div>';
+  return h;
+}
+function addIdea(){
+  var el=document.getElementById('ni'), v=el.value.trim(); if(!v) return toast('พิมพ์ความคิดก่อนครับ');
+  var c=document.getElementById('nic').value;
+  saveTask({task:v,category:c,status:'idea',quadrant:'',period:'',date:'',due:''});
+  setTimeout(function(){var n=document.getElementById('ni');if(n)n.focus();},50);
+}
+function openIdea(id){
+  var t=byId(S.tasks,id); if(!t) return;
+  var h='<h3>💡 ความคิด</h3>'
+    +'<div class="field"><label>ความคิด</label><textarea id="i_task" rows="3">'+esc(t.task)+'</textarea></div>'
+    +'<div class="field"><label>รายละเอียดเพิ่ม</label><textarea id="i_note" rows="3">'+esc(t.note)+'</textarea></div>'
+    +'<div class="field"><label>หมวด</label><select id="i_cat"><option value="">📎 ไม่มีหมวด</option>'
+    +S.categories.map(function(c){return '<option value="'+esc(c.name)+'"'+(t.category===c.name?' selected':'')+'>'+c.emoji+' '+esc(c.name)+'</option>';}).join('')+'</select></div>'
+    +'<div class="field"><label>➜ เปลี่ยนเป็นงาน: เลือกช่อง Matrix</label><div class="opts">'
+    +Object.keys(QUADS).map(function(q){return '<button onclick="ideaToTask(\''+t.id+'\',\''+q+'\')">'+QUADS[q].icon+' '+QUADS[q].name+'</button>';}).join('')+'</div></div>'
+    +'<div class="actions"><button class="btn danger" onclick="delIdea(\''+t.id+'\')">ลบ</button><button class="btn" onclick="saveIdea(\''+t.id+'\')">บันทึก</button></div>';
+  openSheet(h);
+}
+function ideaFields(){return {task:document.getElementById('i_task').value.trim(),note:document.getElementById('i_note').value,category:document.getElementById('i_cat').value};}
+function saveIdea(id){var f=ideaFields(); if(!f.task) return toast('ความคิดว่างอยู่'); f.id=id; closeSheet(); saveTask(f);}
+function ideaToTask(id,q){
+  var f=ideaFields(); if(!f.task) return toast('ความคิดว่างอยู่');
+  f.id=id; f.status='todo'; f.quadrant=q; closeSheet(); saveTask(f);
+  toast('ย้ายไปเป็นงานใน '+QUADS[q].name+' แล้ว');
+}
+function delIdea(id){
+  if(!confirm('ลบความคิดนี้?'))return;
+  S.tasks=S.tasks.filter(function(t){return String(t.id)!==String(id);});
+  closeSheet(); render(); call('deleteTask',id).then(function(){toast('ลบแล้ว');});
+}
 function openTask(t){
   t=t||{}; var isNew=!t.id;
-  var parents=S.tasks.filter(function(x){return !String(x.parent)&&x.status!=='done'&&x.id!==t.id;});
+  var parents=S.tasks.filter(function(x){return !String(x.parent)&&x.status!=='done'&&!isIdea(x)&&x.id!==t.id;});
   var f=JSON.parse(JSON.stringify(t)); f.quadrant=f.quadrant||'Q2'; f.period=f.period||'';
   S.form=f;
   var h='<h3>'+(isNew?'เพิ่มงาน':'แก้ไขงาน')+'</h3>'
