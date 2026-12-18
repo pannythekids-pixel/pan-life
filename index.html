@@ -1198,7 +1198,16 @@ function start(){
 if(location.hash && readSetup(location.hash)){ history.replaceState(null,'',location.pathname); }
 applyFs();
 start();
-if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
+/* service worker: มีเวอร์ชันใหม่เมื่อไหร่ โหลดหน้าใหม่ให้เองหนึ่งครั้ง และเช็กอัปเดตทุกครั้งที่กลับมาเปิดแอป */
+if('serviceWorker' in navigator){
+  var hadSW=!!navigator.serviceWorker.controller, reloaded=false;
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(reg){
+    document.addEventListener('visibilitychange',function(){if(!document.hidden)reg.update().catch(function(){});});
+  }).catch(function(){});
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    if(hadSW&&!reloaded&&!(DG&&DG.on)&&!document.getElementById('sheet').classList.contains('open')){reloaded=true;location.reload();}
+  });
+}
 </script>
 </body>
 </html>
