@@ -834,14 +834,24 @@ document.addEventListener('visibilitychange',function(){ if(!document.hidden && 
 /* ---- ตั้งค่าครั้งแรกในแต่ละเครื่อง ---- */
 function readSetup(text){
   var m=/[#&?]u=([^&\s]+)/.exec(text), k=/[#&?]k=([A-Za-z0-9]+)/.exec(text);
-  if(!m||!k) return false;
+  if(!m||!k||!/\/exec\/?$/.test(decodeURIComponent(m[1]))) return false;
   lsSet('pl_url',decodeURIComponent(m[1])); lsSet('pl_key',k[1]); return true;
 }
 function setupScreen(msg){
-  document.getElementById('app').innerHTML='<h1>ตั้งค่า Pan Life</h1><div class="card"><p>วาง "ลิงก์ตั้งค่า" ที่ได้จาก Apps Script (ทำครั้งเดียวในแต่ละเครื่อง)</p>'
+  document.getElementById('app').innerHTML='<h1>ตั้งค่า Pan Life</h1><div class="card">'
+    +'<p style="margin-top:0">ใส่ 2 อย่างนี้ครั้งเดียวในแต่ละเครื่อง</p>'
     +(msg?'<p style="color:var(--red)">'+esc(msg)+'</p>':'')
-    +'<textarea id="setupText" rows="4" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit"></textarea>'
-    +'<div class="actions" style="margin-top:10px"><button class="btn" onclick="if(readSetup(document.getElementById(\'setupText\').value)){start();}else{setupScreen(\'ลิงก์ไม่ถูกต้อง ลองคัดลอกใหม่ทั้งบรรทัด\');}">เริ่มใช้งาน</button></div></div>';
+    +'<div class="field"><label>Web app URL (ลงท้ายด้วย /exec)</label><input id="setupUrl" placeholder="https://script.google.com/macros/s/.../exec" value="'+esc(lsGet('pl_url')||'')+'"></div>'
+    +'<div class="field"><label>รหัสลับ</label><input id="setupKey" placeholder="รหัสจาก setupKey"></div>'
+    +'<div class="muted" style="font-size:13px;margin-bottom:10px">หรือวาง "ลิงก์ตั้งค่า" ทั้งบรรทัดลงในช่องบนก็ได้</div>'
+    +'<div class="actions"><button class="btn" onclick="submitSetup()">เริ่มใช้งาน</button></div></div>';
+}
+function submitSetup(){
+  var u=document.getElementById('setupUrl').value.trim(), k=document.getElementById('setupKey').value.trim();
+  if(readSetup(u)) return start();
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[^\/]+\/exec\/?$/.test(u)) return setupScreen('Web app URL ต้องขึ้นต้นด้วย https://script.google.com/macros/s/ และลงท้ายด้วย /exec (ไม่ใช่ /dev)');
+  if(!/^[A-Za-z0-9]{20,}$/.test(k)) return setupScreen('รหัสลับไม่ถูกต้อง');
+  lsSet('pl_url',u); lsSet('pl_key',k); start();
 }
 function start(){
   if(!lsGet('pl_url')||!lsGet('pl_key')) return setupScreen();
