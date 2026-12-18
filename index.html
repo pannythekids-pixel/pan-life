@@ -108,13 +108,28 @@
   .hcount{color:var(--sub);font-size:14px;flex:none}
   .ring{flex:none;width:40px;height:40px;border-radius:50%;border:3px solid var(--green);display:grid;place-items:center;color:#fff;font-weight:700;background:#fff}
   .ring.full{background:var(--green)}
+  .ring.part{background:#A6E3B5;border-color:#7CD392;color:#1F7A38;font-size:15px}
+  .habit .t .bar.part i{background:#A6E3B5}
+  .habit{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .habit.dragging{position:relative;z-index:30;box-shadow:0 12px 30px rgba(0,0,0,.22);transition:none;opacity:1!important}
+  .habit.lifting{transform:scale(1.02);transition:transform .15s}
+  .wk{display:flex;gap:5px;margin-top:8px;max-width:300px}
+  .wk button{flex:1;min-width:0;height:38px;border:0;border-radius:10px;background:#ECECEF;font:inherit;font-size:11px;line-height:1.1;color:#55555C;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .wk button b{font-size:13px;font-weight:600}
+  .wk button.l1{background:#A6E3B5;color:#1F5E2E}.wk button.l2{background:var(--green);color:#fff}
+  .wk button.sk{background:#C9D6F2;color:#3D548F}.wk button.off{background:#F7F7F9;color:#B0B0B6;outline:1px dashed #E2E2E6;outline-offset:-1px}
+  .wk button.today{box-shadow:inset 0 0 0 2px var(--ink)}
+  .catsec h3{cursor:pointer}
+  .catsec h3 .tw{color:var(--sub);font-size:12px;width:14px}
+  .catsec.closed .task,.catsec.closed .empty{display:none}
+  .catsec{min-height:0}
   .heat{display:flex;gap:3px;margin-top:8px}
   .heat i{width:10px;height:10px;border-radius:3px;background:#ECECEF}
   .heat i.l1{background:#A6E3B5}.heat i.l2{background:var(--green)}
   .streak{font-size:12px;color:#E0812B}
   .heat i{cursor:pointer}.heat i.sk{background:#C9D6F2}.heat i.off{background:#F7F7F9;outline:1px dashed #E2E2E6;outline-offset:-1px}
-  .grid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,14px);gap:3px;overflow-x:auto;padding-bottom:4px}
-  .grid i{width:14px;height:14px;border-radius:3px;background:#ECECEF;cursor:pointer}
+  .grid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,24px);gap:4px;overflow-x:auto;padding-bottom:4px}
+  .grid i{width:24px;height:24px;border-radius:6px!important;border-radius:3px;background:#ECECEF;cursor:pointer}
   .grid i.l1{background:#A6E3B5}.grid i.l2{background:var(--green)}.grid i.sk{background:#C9D6F2}.grid i.off{background:#F7F7F9}.grid i.fut{visibility:hidden}
   .grid i.today{outline:2px solid var(--ink);outline-offset:-2px}
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 12px}
@@ -198,7 +213,13 @@ function call(fn){
 /* ---- เก็บข้อมูลล่าสุดไว้ในเครื่อง เปิดแอปแล้วใช้ได้ทันที แล้วค่อยซิงค์เบื้องหลัง ---- */
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
-function applyData(d){Object.keys(d).forEach(function(k){S[k]=d[k];});}
+function applyData(d){Object.keys(d).forEach(function(k){S[k]=d[k];});sortHabits();}
+function sortHabits(){
+  if(!S.habits) return;
+  S.habits.forEach(function(h,i){h._i=i;});
+  S.habits.sort(function(a,b){var x=+a.order||999,y=+b.order||999;return x-y||a._i-b._i;});
+  S.habits.forEach(function(h){delete h._i;});
+}
 function setSync(on){S.syncing=on;var el=document.getElementById('sync');if(el)el.style.visibility=on?'visible':'hidden';}
 function load(){
   setSync(true);
@@ -414,7 +435,7 @@ function taskRow(t,withChildren){
   if(t.cal_id) meta.push('📆');
   if(t.repeat) meta.push('🔁 '+repLabel(t.repeat));
   if(t.time) meta.push('🕐 '+esc(t.time));
-  if(c) meta.push('<span class="pill">'+c.emoji+' '+esc(c.name)+'</span>');
+  if(c&&!(S.view==='tasks'&&S.taskMode==='cat')) meta.push('<span class="pill">'+c.emoji+' '+esc(c.name)+'</span>');
   if(t.due){var dd=daysBetween(S.today,t.due);meta.push('<span class="pill'+(dd<0&&!done?' over':'')+'">ส่ง '+shortDate(t.due)+'</span>');}
   else if(t.date && t.date<S.today && !done) meta.push('<span class="pill over">ค้างจาก '+shortDate(t.date)+'</span>');
   var kids=children(t.id);
@@ -440,9 +461,11 @@ function viewTasks(){
     .concat(S.categories.map(function(c){return '<button class="chip'+(S.catFilter===c.name?' on':'')+'" onclick="S.catFilter=\''+esc(c.name)+'\';render()">'+c.emoji+' '+esc(c.name)+'</button>';}));
   var h='<h1>งาน</h1><div class="toolbar"><div class="seg">'
     +'<button class="'+(S.taskMode==='matrix'?'on':'')+'" onclick="S.taskMode=\'matrix\';render()">▦ Matrix</button>'
-    +'<button class="'+(S.taskMode==='list'?'on':'')+'" onclick="S.taskMode=\'list\';render()">☰ List</button></div>'
+    +'<button class="'+(S.taskMode==='list'?'on':'')+'" onclick="S.taskMode=\'list\';render()">☰ List</button>'
+    +'<button class="'+(S.taskMode==='cat'?'on':'')+'" onclick="S.taskMode=\'cat\';render()">🗂 หมวด</button></div>'
     +'<button class="chip'+(S.showDone?' on':'')+'" onclick="S.showDone=!S.showDone;render()">✓ ทำแล้ว</button></div>'
     +'<div class="chips">'+cats.join('')+'</div>';
+  if(S.taskMode==='cat') return h+tasksByCat();
   h+='<div class="matrix'+(S.taskMode==='list'?' list':'')+'">';
   Object.keys(QUADS).forEach(function(q){
     var Q=QUADS[q];
@@ -453,6 +476,32 @@ function viewTasks(){
     h+='<div class="quad"><h3><span class="dot" style="background:'+Q.color+'22">'+Q.icon+'</span>'+Q.name
       +'<span class="cnt">'+items.length+'</span><button class="add" onclick="openTask({quadrant:\''+q+'\'})">+</button></h3>'
       +(items.length?items.map(function(t){return taskRow(t,true);}).join(''):'<div class="empty">แตะ + เพื่อเพิ่ม</div>')+'</div>';
+  });
+  return h+'</div>';
+}
+/* หน้ารวมงานแยกตามหมวด: หัวข้อ category แล้วตามด้วยงานในหมวด */
+function catClosed(){try{return JSON.parse(lsGet('pl_catclosed')||'{}');}catch(e){return {};}}
+function toggleCatSec(i,name){
+  var m=catClosed(); if(m[name]) delete m[name]; else m[name]=1; lsSet('pl_catclosed',JSON.stringify(m));
+  var el=document.getElementById('cs'+i); if(el){el.classList.toggle('closed');el.querySelector('.tw').textContent=m[name]?'▸':'▾';}
+}
+function tasksByCat(){
+  var names=S.categories.map(function(c){return c.name;});
+  var groups=names.concat(['']), closed=catClosed(), h='<div class="matrix list">';
+  var qrank={Q1:1,Q2:2,Q3:3,Q4:4};
+  groups.forEach(function(name,i){
+    if(S.catFilter&&name!==S.catFilter) return;
+    var items=S.tasks.filter(function(t){
+      var tc=t.category||''; if(name===''&&names.indexOf(tc)<0) tc='';
+      return !String(t.parent) && tc===name && (S.showDone||t.status!=='done');
+    });
+    if(name===''&&!items.length) return;
+    items.sort(function(a,b){return (qrank[a.quadrant]||2)-(qrank[b.quadrant]||2)||String(a.due||a.date||'9999').localeCompare(String(b.due||b.date||'9999'));});
+    var c=cat(name), shut=!!closed[name||'-'];
+    h+='<div class="quad catsec'+(shut?' closed':'')+'" id="cs'+i+'"><h3 onclick="toggleCatSec('+i+',\''+esc(name||'-')+'\')"><span class="tw">'+(shut?'▸':'▾')+'</span>'
+      +'<span class="dot" style="background:'+((c&&c.color)||'#999')+'22">'+(c?c.emoji:'📎')+'</span>'+(name?esc(name):'ไม่มีหมวด')
+      +'<span class="cnt">'+items.length+'</span><button class="add" onclick="event.stopPropagation();openTask({category:\''+esc(name)+'\'})">+</button></h3>'
+      +(items.length?items.map(function(t){return taskRow(t,true);}).join(''):'<div class="empty">ยังไม่มีงานในหมวดนี้</div>')+'</div>';
   });
   return h+'</div>';
 }
@@ -670,27 +719,28 @@ function habitList(compact){
     var need=needOf(h), raw=logOf(h.id,S.today), c=Math.max(0,raw), full=c>=need, skip=raw<0, st=streak(h);
     var heat='';
     if(!compact){
-      for(var i=20;i>=0;i--){var d=addD(S.today,-i),s2=dayState(h,d),k=countOf(h.id,d);
-        heat+='<i class="'+(s2==='done'?'l2':s2==='skip'?'sk':s2==='off'?'off':k>0?'l1':'')+'" onclick="event.stopPropagation();cycleDay(\''+h.id+'\',\''+d+'\')"></i>';}
+      for(var i=6;i>=0;i--){var d=addD(S.today,-i),s2=dayState(h,d),k=countOf(h.id,d);
+        heat+='<button class="'+(s2==='done'?'l2':s2==='skip'?'sk':s2==='off'?'off':k>0?'l1':'')+(d===S.today?' today':'')+'" onclick="event.stopPropagation();cycleDay(\''+h.id+'\',\''+d+'\')">'
+          +WD[pd(d).getDay()]+'<b>'+(s2==='skip'?'⏭':+d.slice(8))+'</b></button>';}
     }
     var dim=!hOn(h)||(!compact&&!dueToday(h)&&!full);
     var sub=schedText(h);
-    return '<div class="card habit" style="'+(dim?'opacity:.5':'')+'">'
+    return '<div class="card habit" data-id="'+esc(h.id)+'" style="'+(dim?'opacity:.5':'')+'">'
       +'<div class="hicon">'+esc(h.icon||'⭐')+'</div>'
       +'<div class="t" onclick="openHabit(byId(S.habits,\''+h.id+'\'))"><div>'+esc(h.name)+(st.n>1?' <span class="streak">🔥'+st.n+(st.unit==='สัปดาห์'?' สัปดาห์':'')+'</span>':'')+'</div>'
       +(sub?'<div class="meta">'+esc(sub)+'</div>':'')
-      +'<div class="bar" style="margin-top:6px"><i style="width:'+Math.min(100,c/need*100)+'%"></i></div>'
-      +(heat?'<div class="heat">'+heat+'</div>':'')+'</div>'
+      +'<div class="bar'+(c>0&&!full?' part':'')+'" style="margin-top:6px"><i style="width:'+Math.min(100,c/need*100)+'%"></i></div>'
+      +(heat?'<div class="wk">'+heat+'</div>':'')+'</div>'
       +(c>0?'<button class="minus" onclick="tickHabit(\''+h.id+'\',-1)">−</button>':'')
       +'<div class="hcount">'+(skip?'ข้าม':c+'/'+need+'×')+'</div>'
-      +'<div class="ring'+(skip?' skip':full?' full':'')+'" onclick="tickHabit(\''+h.id+'\')">'+(skip?'⏭':full?'✓':'')+'</div></div>';
+      +'<div class="ring'+(skip?' skip':full?' full':c>0?' part':'')+'" onclick="tickHabit(\''+h.id+'\')">'+(skip?'⏭':full?'✓':c>0?c:'')+'</div></div>';
   }).join('')+'</div>';
 }
 function viewHabits(){
-  return '<h1>Habits</h1><div class="muted" style="margin:-6px 2px 12px;font-size:14px">แตะวงกลม = +1 · − เพื่อลด · แตะช่องเล็กเพื่อติ๊กย้อนหลัง · แตะชื่อเพื่อดูสถิติ ข้าม พัก หรือแก้ไข</div>'+habitList(false);
+  return '<h1>Habits</h1><div class="muted" style="margin:-6px 2px 12px;font-size:14px">แตะวงกลม = +1 · − เพื่อลด · แตะปุ่มวันเพื่อติ๊กย้อนหลัง · แตะชื่อเพื่อดูสถิติ ข้าม พัก หรือแก้ไข · กดค้างแล้วลากเพื่อเรียงลำดับ</div>'+habitList(false);
 }
 function heatGrid(h){
-  var start=weekStart(addD(S.today,-7*16)), out='', d=start;
+  var start=weekStart(addD(S.today,-7*11)), out='', d=start;
   while(d<=addD(weekStart(S.today),6)){
     var st=dayState(h,d), k=countOf(h.id,d), fut=d>S.today;
     out+='<i class="'+(fut?'fut':st==='done'?'l2':st==='skip'?'sk':st==='off'?'off':k>0?'l1':'')+(d===S.today?' today':'')+'" title="'+d+'" onclick="cycleDay(\''+h.id+'\',\''+d+'\')"></i>';
@@ -725,6 +775,7 @@ function openHabit(h){
     +'<div class="actions">'+(isNew?'':'<button class="btn danger" onclick="delHabit(\''+h.id+'\')">ลบ</button>')+'<button class="btn" onclick="submitHabit()">บันทึก</button></div>';
   var sh=document.getElementById('sheet'), y=sh.scrollTop, wasOpen=sh.classList.contains('open');
   openSheet(html); if(wasOpen) sh.scrollTop=y;
+  var g=sh.querySelector('.grid'); if(g) g.scrollLeft=g.scrollWidth;
 }
 function toggleWd(w,el){
   var i=S.form.days.indexOf(w); if(i>=0)S.form.days.splice(i,1); else S.form.days.push(w);
@@ -739,10 +790,71 @@ function submitHabit(){
   f.per_week=document.getElementById('h_week').value;
   var pz=document.getElementById('h_pause'); if(pz) f.paused_until=pz.value;
   closeSheet();
-  var tmp=!f.id; if(tmp){f.id='tmp'+Date.now();S.habits.push(f);} else Object.assign(byId(S.habits,f.id),f);
+  var tmp=!f.id; if(tmp){f.id='tmp'+Date.now();f.order=S.habits.reduce(function(m,x){return Math.max(m,+x.order||0);},0)+1;S.habits.push(f);} else Object.assign(byId(S.habits,f.id),f);
   render(); var p=Object.assign({},f); if(tmp) delete p.id;
   call('saveHabit',p).then(function(id){f.id=id;render();toast('บันทึกแล้ว');});
 }
+/* ---- กดค้างที่ habit แล้วลากเพื่อเรียงลำดับ ---- */
+var DG=null;
+function dgPoint(e){var t=e.touches?e.touches[0]:e;return t?{x:t.clientX,y:t.clientY}:null;}
+function dgStart(e){
+  if(S.view!=='habits'||DG) return;
+  if(e.type==='mousedown'&&e.button!==0) return;
+  var card=e.target.closest&&e.target.closest('.card.habit[data-id]');
+  if(!card||e.target.closest('button,.ring')) return;
+  var p=dgPoint(e); if(!p) return;
+  DG={card:card,x0:p.x,y0:p.y,y:p.y,on:false,timer:setTimeout(dgLift,450)};
+}
+function dgLift(){
+  if(!DG) return; var c=DG.card;
+  DG.on=true; DG.grab=DG.y-c.getBoundingClientRect().top;
+  c.classList.add('dragging');
+  if(navigator.vibrate) navigator.vibrate(15);
+  DG.scroll=setInterval(function(){
+    if(!DG||!DG.on) return; var dy=DG.y<90?-10:DG.y>innerHeight-150?10:0;
+    if(dy){scrollBy(0,dy);dgPlace();}
+  },30);
+}
+function dgPlace(){
+  var c=DG.card; c.style.transform='';
+  var r=c.getBoundingClientRect(), top=DG.y-DG.grab;
+  var prev=c.previousElementSibling, next=c.nextElementSibling;
+  if(prev&&prev.dataset.id){var pr=prev.getBoundingClientRect(); if(top<pr.top+pr.height/2){c.parentNode.insertBefore(c,prev);r=c.getBoundingClientRect();}}
+  if(next&&next.dataset.id){var nr=next.getBoundingClientRect(); if(top+r.height>nr.top+nr.height/2){c.parentNode.insertBefore(next,c);r=c.getBoundingClientRect();}}
+  c.style.transform='translateY('+((top-r.top)/(FS||1))+'px)';
+}
+function dgMove(e){
+  if(!DG) return; var p=dgPoint(e); if(!p) return;
+  if(!DG.on){ if(Math.abs(p.x-DG.x0)>8||Math.abs(p.y-DG.y0)>8) dgCancel(); return; }
+  if(e.cancelable) e.preventDefault();
+  DG.y=p.y; dgPlace();
+}
+function dgCancel(){ if(DG){clearTimeout(DG.timer);clearInterval(DG.scroll);} DG=null; }
+function dgEnd(e){
+  if(!DG) return; var on=DG.on, c=DG.card; dgCancel();
+  if(!on) return;
+  if(e&&e.cancelable) e.preventDefault();
+  S.noClick=Date.now();
+  c.classList.remove('dragging'); c.style.transform='';
+  var ids=[].map.call(c.parentNode.querySelectorAll('.card.habit[data-id]'),function(x){return x.dataset.id;});
+  var changed=[];
+  ids.forEach(function(id,i){var h=byId(S.habits,id); if(h&&+h.order!==i+1){h.order=i+1; if(String(h.id).indexOf('tmp')!==0) changed.push(h.id);}});
+  sortHabits(); render();
+  if(!changed.length) return;
+  setSync(true);
+  changed.reduce(function(pr,id){return pr.then(function(){return call('saveHabit',{id:id,order:byId(S.habits,id).order});});},Promise.resolve())
+    .then(function(){setSync(false);toast('บันทึกลำดับแล้ว');}).catch(function(){});
+}
+document.addEventListener('touchstart',dgStart,{passive:true});
+document.addEventListener('touchmove',dgMove,{passive:false});
+document.addEventListener('touchend',dgEnd,{passive:false});
+document.addEventListener('touchcancel',function(){if(DG&&DG.on){DG.card.classList.remove('dragging');DG.card.style.transform='';}dgCancel();render();});
+document.addEventListener('mousedown',dgStart);
+document.addEventListener('mousemove',dgMove);
+document.addEventListener('mouseup',dgEnd);
+document.addEventListener('click',function(e){if(S.noClick&&Date.now()-S.noClick<400){e.stopPropagation();e.preventDefault();}},true);
+document.addEventListener('contextmenu',function(e){if(DG||(e.target.closest&&e.target.closest('.card.habit')))e.preventDefault();});
+
 function delHabit(id){
   if(!confirm('ลบ habit นี้?'))return;
   S.habits=S.habits.filter(function(h){return String(h.id)!==String(id);});
