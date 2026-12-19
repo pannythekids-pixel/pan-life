@@ -217,6 +217,9 @@
   .ptodo .task[data-k]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:#fff}
   .ptodo .task.dragging{position:relative;z-index:30;box-shadow:0 8px 20px rgba(0,0,0,.18);border-radius:10px}
   .pcard.pdone{opacity:.55}
+  .achips{display:flex;gap:7px;overflow-x:auto;margin:0 -16px 10px;padding:0 16px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.achips::-webkit-scrollbar{display:none}
+  .achips button{flex:none;display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:18px;padding:7px 12px;font:inherit;font-size:14px;white-space:nowrap;-webkit-appearance:none}
+  .achips button small{color:var(--sub);font-size:12px}.achips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}.achips button.on small{color:#bbb}
   .atts{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
   .att{position:relative;width:84px;height:84px;border-radius:12px;overflow:hidden;background:#ECECEF;display:grid;place-items:center;font-size:11px;color:var(--sub);cursor:zoom-in}
   .att img{width:100%;height:100%;object-fit:cover;display:block}
@@ -496,6 +499,7 @@ function render(){
     el.value=x.v; if(x.f){el.focus(); try{el.setSelectionRange(x.s,x.e);}catch(e){}}
   });
   navProj();
+  var ac=app.querySelector('.achips button.on'); if(ac&&ac.scrollIntoView) ac.parentNode.scrollLeft=Math.max(0,ac.offsetLeft-ac.parentNode.offsetLeft-40);
 }
 function fabAdd(){
   if(S.view==='events') return openEvent();
@@ -1100,7 +1104,8 @@ function viewArea(){
   var cnt={open:0,active:0,wait:0,pause:0,maybe:0,done:0,all:all.length}; all.forEach(function(t){var g=pStage(t);cnt[g]++;if(g!=='done')cnt.open++;});
   list.sort(function(x,y){return (pStage(x)==='done')-(pStage(y)==='done')||tOrd(x)-tOrd(y)||String(x.due||'9999').localeCompare(String(y.due||'9999'));});
   var h='<h1>'+areaEmoji(a)+' '+esc(a)+'</h1>'
-    +'<div class="toolbar"><div class="seg">'+AREAS.map(function(x){return '<button class="'+(x===a?'on':'')+'" onclick="openArea(\''+esc(x)+'\')">'+areaEmoji(x)+(S.wide?' '+esc(x):'')+'</button>';}).join('')+'</div>'
+    +(S.wide?'<div class="toolbar"><div class="seg">'+AREAS.map(function(x){return '<button class="'+(x===a?'on':'')+'" onclick="openArea(\''+esc(x)+'\')">'+areaEmoji(x)+' '+esc(x)+'</button>';}).join('')+'</div>'
+      :'<div class="achips">'+AREAS.map(function(x){var n=projOf(x).filter(function(t){var g=pStage(t);return g==='active'||g==='wait';}).length;return '<button class="'+(x===a?'on':'')+'" data-a="'+esc(x)+'" onclick="openArea(\''+esc(x)+'\')">'+areaEmoji(x)+' '+esc(x)+' <small>'+n+'</small></button>';}).join('')+'</div><div class="toolbar">')
     +(a===MONEY?'</div>'+moneyBlock()+'<h2>📁 โปรเจกต์การเงิน</h2><div class="toolbar">':'')
     +'<div class="seg pseg">'+[['open','','ยังไม่เสร็จ']].concat(PST).concat([['all','','ทั้งหมด']]).map(function(x){return '<button title="'+x[2]+'" class="'+(S.pstage===x[0]?'on':'')+'" onclick="S.pstage=\''+x[0]+'\';render()">'+(x[1]?x[1]+(S.wide?' '+x[2]:''):x[2])+' '+cnt[x[0]]+'</button>';}).join('')+'</div>'
     +'<div class="seg">'+[['card','▦ Card'],['list','☰ List']].map(function(x){return '<button class="'+(S.pview===x[0]?'on':'')+'" onclick="S.pview=\''+x[0]+'\';lsSet(\'pl_pview\',\''+x[0]+'\');render()">'+x[1]+'</button>';}).join('')+'</div></div>'
