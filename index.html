@@ -216,6 +216,17 @@
   .ptodo .task[data-k]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:#fff}
   .ptodo .task.dragging{position:relative;z-index:30;box-shadow:0 8px 20px rgba(0,0,0,.18);border-radius:10px}
   .pcard.pdone{opacity:.55}
+  .msum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 6px}
+  .msum>div{background:var(--card);border-radius:16px;padding:11px 14px}
+  .msum small{display:block;color:var(--sub);font-size:12px}.msum b{font-size:22px}
+  .msum .in b,.mamt.in{color:#2E9E4F}.msum .out b,.mamt.out{color:#D64545}
+  .mamt{flex:none;font-weight:700;font-size:15px;align-self:center;white-space:nowrap}
+  .mrow{display:flex;align-items:flex-start;gap:10px;padding:9px 2px;background:var(--card);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .mrow+.mrow{border-top:1px solid var(--line)}
+  .mrow.dragging{position:relative;z-index:30;box-shadow:0 10px 26px rgba(0,0,0,.2);border-radius:12px}
+  .mrow .t{flex:1;min-width:0}.mrow .t .n{word-wrap:break-word}
+  .madd input:first-child{flex:1 1 100%}body.wide .madd input:first-child{flex:1 1 200px}
+  .madd{flex-wrap:wrap}.madd .mamtin{flex:0 0 96px;width:96px}.madd .mdate{flex:0 0 auto;width:auto;font-size:13px}
   .hitem[data-h]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:var(--card)}
   .hitem+.hitem>.task:first-child{border-top:1px solid var(--line)}
   .hitem.dragging{position:relative;z-index:30;box-shadow:0 10px 26px rgba(0,0,0,.2);border-radius:12px}
@@ -715,6 +726,7 @@ function taskRow(t,withChildren,grip){
   if(t.cal_id) meta.push('📆');
   if(t.repeat) meta.push('🔁 '+repLabel(t.repeat));
   if(t.time) meta.push('🕐 '+esc(t.time));
+  if((t.money==='in'||t.money==='out')&&amt(t)) meta.push('<span class="pill" style="color:'+(t.money==='in'?'#2E9E4F':'#D64545')+';font-weight:600">'+(t.money==='in'?'+':'−')+baht(amt(t))+'</span>');
   if(c&&!(S.view==='tasks'&&S.taskMode==='cat')) meta.push('<span class="pill">'+c.emoji+' '+esc(c.name)+'</span>');
   if(t.due){var dd=daysBetween(S.today,t.due);meta.push('<span class="pill'+(dd<0&&!done?' over':'')+'">ส่ง '+shortDate(t.due)+'</span>');}
   else if(t.date && t.date<S.today && !done) meta.push('<span class="pill over">ค้างจาก '+shortDate(t.date)+'</span>');
@@ -985,7 +997,7 @@ function moveTasks(ids,ch){
 function periodName(c){for(var i=0;i<PERIODS.length;i++)if(PERIODS[i][0]===c)return PERIODS[i][1];return c;}
 
 /* ================= PROJECTS: หัวข้อใหญ่ → โปรเจกต์ → to do ================= */
-var AREAS=['งานวิจัย','Lecture/Present','AI / App'];
+var AREAS=['งานวิจัย','Lecture/Present','AI / App','การเงิน'];
 S.area=AREAS[0]; S.pstage='open';
 var PST=[['active','🟢','กำลังทำ'],['wait','⏳','รอคนอื่น'],['pause','⏸️','พักไว้'],['maybe','💭','รอตัดสินใจ'],['done','✅','เสร็จแล้ว']];
 function pstOf(k){for(var i=0;i<PST.length;i++)if(PST[i][0]===k)return PST[i];return PST[0];}
@@ -1031,12 +1043,51 @@ function kidOrderSave(list){
     .then(function(){setSync(false);toast('บันทึกลำดับแล้ว');}).catch(function(){});
 }
 function kidToggle(kid,ev){ev.stopPropagation();toggleTask(kid);}
+/* ================= การเงิน: รอรับ / ต้องจ่าย ================= */
+var MONEY='การเงิน';
+function isMoney(t){return t&&(t.money==='in'||t.money==='out')&&!String(t.parent||"");}
+function amt(t){var n=parseFloat(String(t.amount==null?'':t.amount).replace(/[,฿\s]/g,''));return isNaN(n)?0:n;}
+function baht(n){return '฿'+Math.round(n).toLocaleString('en-US');}
+function moneyList(k){return S.tasks.filter(function(t){return isMoney(t)&&t.money===k&&t.status!=='done';}).sort(function(a,b){return tOrd(a)-tOrd(b)||String(a.date||a.due||'9999').localeCompare(String(b.date||b.due||'9999'));});}
+function moneyRow(t){
+  var k=t.money, d=t.date||t.due, late=d&&d<S.today, a=amt(t), sub=[];
+  if(d) sub.push('<span class="pill'+(late?' over':'')+'">'+(late?'เลยกำหนด ':k==='in'?'คาด ':'')+shortDate(d)+'</span>');
+  if(t.repeat) sub.push('🔁 '+repLabel(t.repeat));
+  var nt=String(t.note||'').split('\n')[0]; if(nt) sub.push(esc(nt));
+  return '<div class="mrow" data-id="'+esc(t.id)+'"><div class="chk" style="border-color:'+(k==='in'?'var(--green)':'#FF6B6B')+'" onclick="toggleTask(\''+t.id+'\')"></div>'
+    +'<div class="t" onclick="openTask(byId(S.tasks,\''+t.id+'\'))"><div class="n">'+esc(t.task)+'</div>'+(sub.length?'<div class="meta">'+sub.join(' ')+'</div>':'')+'</div>'
+    +'<div class="mamt '+k+'">'+(a?(k==='in'?'+':'−')+baht(a):'<span class="muted" style="font-weight:400;font-size:12px">ใส่จำนวน</span>')+'</div>'+GRIP+'</div>';
+}
+function moneyBlock(){
+  var ins=moneyList('in'), outs=moneyList('out');
+  var si=ins.reduce(function(m,t){return m+amt(t);},0), so=outs.reduce(function(m,t){return m+amt(t);},0);
+  function sec(k,title,hint,list){
+    return '<h2>'+title+' <small>'+hint+'</small></h2><div class="card mcard"><div class="mbox">'+(list.length?list.map(moneyRow).join(''):'<div class="empty">ยังไม่มีรายการ</div>')+'</div>'
+      +'<form class="quick madd" onsubmit="addMoney(\''+k+'\');return false"><input id="mn_'+k+'" autocomplete="off" placeholder="'+(k==='in'?'+ รอรับเงินอะไร… (จากใคร)':'+ ต้องจ่าย / โอนอะไร…')+'">'
+      +'<input id="ma_'+k+'" type="text" inputmode="decimal" autocomplete="off" placeholder="฿ จำนวน" class="mamtin"><input id="md_'+k+'" type="date" class="mdate" title="'+(k==='in'?'คาดว่าจะได้รับ':'กำหนดจ่าย')+'"><button type="submit" class="chip">เพิ่ม</button></form></div>';
+  }
+  // ประวัติรายเดือน
+  var hist={}; S.tasks.forEach(function(t){if(isMoney(t)&&t.status==='done'&&t.done_at){var m=String(t.done_at).slice(0,7);hist[m]=hist[m]||{in:0,out:0,n:0};hist[m][t.money]+=amt(t);hist[m].n++;}});
+  var months=Object.keys(hist).sort().reverse(), ho=lsGet('pl_mhist')==='1';
+  var hh=months.length?'<h2 style="cursor:pointer" onclick="lsSet(\'pl_mhist\',\''+(ho?'0':'1')+'\');render()">'+(ho?'▾':'▸')+' ประวัติที่รับ / จ่ายแล้ว <small>'+months.length+' เดือน</small></h2>'
+    +(ho?'<div class="card">'+months.map(function(m){var x=hist[m],d=pd(m+'-01');return '<div class="task"><div class="t"><div class="n">'+TH_MONTHS[d.getMonth()]+' '+(d.getFullYear()+543)+'</div><div class="meta">'+x.n+' รายการ</div></div><div class="mamt in">+'+baht(x.in)+'</div><div class="mamt out" style="margin-left:10px">−'+baht(x.out)+'</div></div>';}).join('')+'</div>':''):'';
+  return '<div class="msum"><div class="in"><small>💵 รอรับ '+ins.length+' รายการ</small><b>'+baht(si)+'</b></div><div class="out"><small>💸 ต้องจ่าย / โอน '+outs.length+' รายการ</small><b>'+baht(so)+'</b></div></div>'
+    +sec('in','💵 รอรับเงิน','ติ๊ก = ได้รับแล้ว',ins)+sec('out','💸 ต้องจ่าย / โอน','ติ๊ก = จ่ายแล้ว',outs)+hh;
+}
+function addMoney(k){
+  var n=document.getElementById('mn_'+k), a=document.getElementById('ma_'+k), d=document.getElementById('md_'+k), v=n.value.trim(); if(!v) return toast('ใส่ชื่อรายการก่อนครับ');
+  var am=String(a.value).replace(/[,฿\s]/g,''), dd=d.value; n.value='';a.value='';d.value='';
+  var mo=moneyList(k).reduce(function(m,x){return Math.max(m,tOrd(x)===9999?0:tOrd(x));},0);
+  saveTask({task:v,category:MONEY,money:k,amount:am,date:dd,due:'',quadrant:k==='out'?'Q1':'Q3',status:'todo',period:'',order:mo?mo+1:''});
+  setTimeout(function(){var x=document.getElementById('mn_'+k);if(x)x.focus();},50);
+}
 function viewArea(){
   var a=S.area, all=projOf(a), list=all.filter(function(t){var g=pStage(t);return S.pstage==='all'||(S.pstage==='open'?g!=='done':g===S.pstage);});
   var cnt={open:0,active:0,wait:0,pause:0,maybe:0,done:0,all:all.length}; all.forEach(function(t){var g=pStage(t);cnt[g]++;if(g!=='done')cnt.open++;});
   list.sort(function(x,y){return (pStage(x)==='done')-(pStage(y)==='done')||tOrd(x)-tOrd(y)||String(x.due||'9999').localeCompare(String(y.due||'9999'));});
   var h='<h1>'+areaEmoji(a)+' '+esc(a)+'</h1>'
     +'<div class="toolbar"><div class="seg">'+AREAS.map(function(x){return '<button class="'+(x===a?'on':'')+'" onclick="openArea(\''+esc(x)+'\')">'+areaEmoji(x)+(S.wide?' '+esc(x):'')+'</button>';}).join('')+'</div>'
+    +(a===MONEY?'</div>'+moneyBlock()+'<h2>📁 โปรเจกต์การเงิน</h2><div class="toolbar">':'')
     +'<div class="seg pseg">'+[['open','','ยังไม่เสร็จ']].concat(PST).concat([['all','','ทั้งหมด']]).map(function(x){return '<button title="'+x[2]+'" class="'+(S.pstage===x[0]?'on':'')+'" onclick="S.pstage=\''+x[0]+'\';render()">'+(x[1]?x[1]+(S.wide?' '+x[2]:''):x[2])+' '+cnt[x[0]]+'</button>';}).join('')+'</div>'
     +'<div class="seg">'+[['card','▦ Card'],['list','☰ List']].map(function(x){return '<button class="'+(S.pview===x[0]?'on':'')+'" onclick="S.pview=\''+x[0]+'\';lsSet(\'pl_pview\',\''+x[0]+'\');render()">'+x[1]+'</button>';}).join('')+'</div></div>'
     +'<div class="pnew"><input id="np" autocomplete="off" placeholder="+ โปรเจกต์ใหม่ใน '+esc(a)+'…" onkeydown="if(event.key===\'Enter\')newProject()"><button class="chip" onclick="newProject()">เพิ่ม</button></div>';
@@ -1044,7 +1095,7 @@ function viewArea(){
   else if(S.pview==='list') h+='<div class="plist">'+list.map(projRow).join('')+'</div>';
   else h+='<div class="pcards">'+list.map(projCard).join('')+'</div>';
   // งานเดี่ยวในหมวดนี้
-  var loose=S.tasks.filter(function(t){return !String(t.parent||"")&&!isProj(t)&&!isIdea(t)&&t.status!=='done'&&t.category===a;});
+  var loose=S.tasks.filter(function(t){return !String(t.parent||"")&&!isProj(t)&&!isIdea(t)&&!isMoney(t)&&t.status!=='done'&&t.category===a;});
   if(loose.length){ var lo=lsGet('pl_loose')==='1';
     h+='<h2 style="cursor:pointer" onclick="lsSet(\'pl_loose\',\''+(lo?'0':'1')+'\');render()">'+(lo?'▾':'▸')+' งานเดี่ยวในหมวดนี้ <small>'+loose.length+'</small></h2>';
     if(lo) h+='<div class="card">'+loose.map(function(t){return '<div class="task"><div class="t" onclick="openTask(byId(S.tasks,\''+t.id+'\'))"><div class="n">'+esc(t.task)+'</div></div><button class="chip" onclick="toggleTask(\''+t.id+'\')">✓ เสร็จ</button><button class="chip" onclick="makeProject(\''+t.id+'\')">📁 โปรเจกต์</button><button class="chip" style="color:var(--red)" onclick="delLoose(\''+t.id+'\')">🗑</button></div>';}).join('')+'</div>';
@@ -1156,6 +1207,8 @@ function openTask(t){
     +'<div class="field"><label>ทำซ้ำ</label><select id="f_rep">'+REPEATS.map(function(r){return '<option value="'+r[0]+'"'+((f.repeat||'')===r[0]?' selected':'')+'>'+r[1]+'</option>';}).join('')+'</select></div>'
     +'<div class="field"><label>เป็นงานย่อยของ</label><select id="f_parent"><option value="">- ไม่ใช่งานย่อย -</option>'+parents.map(function(p){return '<option value="'+p.id+'"'+(String(p.id)===String(f.parent||"")?' selected':'')+'>'+esc(p.task)+'</option>';}).join('')+'</select></div>'
     +'<div class="field"><label>โน้ต</label><textarea id="f_note" rows="2">'+esc(f.note)+'</textarea></div>'
+    +'<div class="row2"><div class="field"><label>💰 เงิน</label><select id="f_money">'+[['','ไม่เกี่ยว'],['in','💵 รอรับ'],['out','💸 ต้องจ่าย']].map(function(x){return '<option value="'+x[0]+'"'+((f.money||'')===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></div>'
+    +'<div class="field"><label>จำนวน (บาท)</label><input id="f_amount" inputmode="decimal" value="'+esc(f.amount)+'" placeholder="0"></div></div>'
     +'<div class="field"><label><input type="checkbox" id="f_proj" '+(isProj(f)?'checked':'')+' style="width:auto"> 📁 เป็นโปรเจกต์ (ไปอยู่ในหน้าโปรเจกต์ของหมวดนี้)</label></div>'
     +(isNew||f.status==='done'?'':'<div class="actions" style="margin-bottom:10px">'+(f.date===S.today||(f.date&&f.date<S.today)
         ?'<button class="btn ghost" onclick="setTaskDate(\''+t.id+'\',\'\')">🌙 ไม่ทำวันนี้ (เก็บไว้ทีหลัง)</button>'
@@ -1178,6 +1231,7 @@ function submitTask(){
   f.parent=document.getElementById('f_parent').value; f.note=document.getElementById('f_note').value;
   f.repeat=document.getElementById('f_rep').value;
   f.kind=document.getElementById('f_proj').checked?'project':'';
+  f.money=document.getElementById('f_money').value; f.amount=String(document.getElementById('f_amount').value).replace(/[,฿\s]/g,'');
   f.status=f.status||'todo';
   closeSheet(); saveTask(f);
 }
@@ -1588,10 +1642,10 @@ function dgStart(e){
   var mode='habit', card=null;
   var kid=e.target.closest('#sheet .ptodo .task[data-k]');
   var hi=!kid&&S.view==='home'&&e.target.closest('#app .hitem[data-h]');
-  var pc=!kid&&S.view==='proj'&&e.target.closest('#app .pcard[data-id],#app .prow[data-id]');
+  var pc=!kid&&S.view==='proj'&&e.target.closest('#app .pcard[data-id],#app .prow[data-id],#app .mrow[data-id]');
   if(kid){ if(e.target.closest('.chk,.dpk,button,input')) return; mode='kid'; card=kid; }
   else if(hi){ if(e.target.closest('.chk,button,input,select')) return; mode='home'; card=hi; }
-  else if(pc){ if(e.target.closest('.pkc,.pchev,button,input')) return; mode='proj'; card=pc; }
+  else if(pc){ if(e.target.closest('.pkc,.pchev,.chk,button,input')) return; mode='proj'; card=pc; }
   else { if(S.view!=='habits') return; card=e.target.closest('.card.habit[data-id]'); if(!card||e.target.closest('button,.ring,input')) return; }
   var p=dgPoint(e); if(!p) return;
   var now=!!e.target.closest('.grip'); // ที่จับ ⠿ = ลากได้ทันที ไม่ต้องกดค้าง
@@ -1673,7 +1727,7 @@ document.addEventListener('mousedown',dgStart);
 document.addEventListener('mousemove',dgMove);
 document.addEventListener('mouseup',dgEnd);
 document.addEventListener('click',function(e){if(S.noClick&&Date.now()-S.noClick<400){e.stopPropagation();e.preventDefault();}},true);
-document.addEventListener('contextmenu',function(e){if(DG||(e.target.closest&&e.target.closest('.card.habit,.ptodo .task,.pcard,.prow,.hitem[data-h]')))e.preventDefault();});
+document.addEventListener('contextmenu',function(e){if(DG||(e.target.closest&&e.target.closest('.card.habit,.ptodo .task,.pcard,.prow,.mrow,.hitem[data-h]')))e.preventDefault();});
 
 function delHabit(id){
   if(!confirm('ลบ habit นี้?'))return;
