@@ -217,6 +217,8 @@
   .ptodo .task[data-k]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:#fff}
   .ptodo .task.dragging{position:relative;z-index:30;box-shadow:0 8px 20px rgba(0,0,0,.18);border-radius:10px}
   .pcard.pdone{opacity:.55}
+  #navproj button{position:relative}#navproj .grip{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:15px;padding:4px;opacity:0}#navproj button:hover .grip,#navproj button.dragging .grip{opacity:1}#navproj button:hover small,#navproj button.dragging small{opacity:0}
+  #navproj button.dragging{background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.15);position:relative;z-index:5}
   .addarea{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:var(--sub);font:inherit;font-size:14px;padding:8px 12px;border-radius:10px;cursor:pointer;text-align:left}
   .addarea:hover{background:#E9E9EE}
   .aform{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin:6px 4px;box-shadow:0 4px 16px rgba(0,0,0,.08);text-align:left;color:var(--ink)}
@@ -1098,7 +1100,7 @@ function areaEmoji(a){var c=cat(a);return c?c.emoji:'📁';}
 function navProj(){
   var el=document.getElementById('navproj'); if(!el) return;
   el.innerHTML=AREAS.map(function(a){var n=projOf(a).filter(function(t){var g=pStage(t);return g==='active'||g==='wait';}).length;
-    return '<button data-v="proj" data-a="'+esc(a)+'" class="'+(S.view==='proj'&&S.area===a?'on':'')+'" onclick="openArea(\''+esc(a)+'\')"><span>'+areaEmoji(a)+'</span>'+esc(a)+'<small>'+n+'</small></button>';}).join('')
+    return '<button data-v="proj" data-a="'+esc(a)+'" class="'+(S.view==='proj'&&S.area===a?'on':'')+'" onclick="openArea(\''+esc(a)+'\')"><span>'+areaEmoji(a)+'</span>'+esc(a)+'<small>'+n+'</small>'+GRIP+'</button>';}).join('')
     +(S.aform?aFormHTML():'<button class="addarea" onclick="aOpen()">＋ เพิ่มหัวข้อ</button>');
 }
 function openArea(a){S.area=a||S.area||AREAS[0];go('proj');}
@@ -1217,6 +1219,15 @@ function homeOrderSave(c){
   setSync(true);
   keys.reduce(function(pr,x){return pr.then(function(){return call('saveTask',Object.assign({id:x},changed[x]));});},Promise.resolve())
     .then(function(){setSync(false);if(pch==null)toast('บันทึกลำดับแล้ว');}).catch(function(){});
+}
+/* ลากหัวข้อโปรเจกต์ในแถบซ้าย (Mac) เพื่อเรียงลำดับ เก็บเลขลำดับในคอลัมน์ area ของ Categories */
+function areaOrderSave(box){
+  var names=[].map.call(box.querySelectorAll('button[data-a]'),function(x){return x.dataset.a;}), changed=[];
+  names.forEach(function(n,i){var c=cat(n); if(c&&Number(c.area)!==i+1){c.area=i+1; changed.push(c);}});
+  setAreas(); render(); if(!changed.length) return;
+  setSync(true);
+  changed.reduce(function(pr,c){return pr.then(function(){return api('saveCategory',[{name:c.name,area:c.area,old:c.name}]);});},Promise.resolve())
+    .then(function(){setSync(false);toast('บันทึกลำดับแล้ว');}).catch(function(e){setSync(false);toast('บันทึกไม่สำเร็จ: '+e.message);});
 }
 function projOrderSave(box){
   var ids=[].map.call(box.querySelectorAll('[data-id]'),function(x){return x.dataset.id;}), changed=[];
@@ -1865,8 +1876,10 @@ function dgStart(e){
   var mode='habit', card=null;
   var kid=e.target.closest('#sheet .ptodo .task[data-k]');
   var hi=!kid&&S.view==='home'&&e.target.closest('#app .hitem[data-h]');
-  var pc=!kid&&S.view==='proj'&&e.target.closest('#app .pcard[data-id],#app .prow[data-id],#app .mrow[data-id]');
+  var ar=!kid&&S.wide&&e.target.closest('#navproj button[data-a]');
+  var pc=!kid&&!ar&&S.view==='proj'&&e.target.closest('#app .pcard[data-id],#app .prow[data-id],#app .mrow[data-id]');
   if(kid){ if(e.target.closest('.chk,.dpk,button,input')) return; mode='kid'; card=kid; }
+  else if(ar){ mode='area'; card=ar; }
   else if(hi){ if(e.target.closest('.chk,button,input,select')) return; mode='home'; card=hi; }
   else if(pc){ if(e.target.closest('.pkc,.pchev,.chk,button,input')) return; mode='proj'; card=pc; }
   else { if(S.view!=='habits') return; card=e.target.closest('.card.habit[data-id]'); if(!card||e.target.closest('button,.ring,input')) return; }
@@ -1875,7 +1888,7 @@ function dgStart(e){
   if(now&&e.cancelable&&e.type==='mousedown') e.preventDefault();
   DG={card:card,mode:mode,z:mode==='kid'?1:(FS||1),x0:p.x,y0:p.y,x:p.x,y:p.y,on:false,timer:setTimeout(dgLift,now?0:450)};
 }
-function dgKey(o){return o&&o.dataset&&(o.dataset.id||o.dataset.k);}
+function dgKey(o){return o&&o.dataset&&(o.dataset.id||o.dataset.k||o.dataset.a);}
 function dgLift(){
   if(!DG) return; var c=DG.card;
   DG.on=true; var rr=c.getBoundingClientRect(); DG.grab=DG.y-rr.top; DG.gx=DG.x-rr.left;
@@ -1931,6 +1944,7 @@ function dgEnd(e){
   c.classList.remove('dragging'); c.style.transform='';
   if(mode==='kid') return kidOrderSave(c.parentNode);
   if(mode==='proj') return projOrderSave(c.parentNode);
+  if(mode==='area') return areaOrderSave(c.parentNode);
   if(mode==='home'){document.body.classList.remove('hdrag'); return homeOrderSave(c);}
   var ids=[];[].forEach.call(c.parentNode.querySelectorAll('.card.habit[data-id]'),function(x){if(x.dataset.ids)ids=ids.concat(x.dataset.ids.split(','));else ids.push(x.dataset.id);});
   S.habits.forEach(function(h){if(ids.indexOf(String(h.id))<0)ids.push(String(h.id));});
