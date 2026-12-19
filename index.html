@@ -216,6 +216,25 @@
   .ptodo .task[data-k]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:#fff}
   .ptodo .task.dragging{position:relative;z-index:30;box-shadow:0 8px 20px rgba(0,0,0,.18);border-radius:10px}
   .pcard.pdone{opacity:.55}
+  .grip{flex:none;align-self:center;color:#AEAEB2;font-size:19px;line-height:1;padding:4px 2px 4px 4px;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+  .grip:hover{color:var(--sub)}
+  .dragging .grip{cursor:grabbing;color:var(--sub)}
+  .pcard{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .pcard.dragging,.prow.dragging{position:relative;z-index:30;box-shadow:0 12px 30px rgba(0,0,0,.22)}
+  .pcard .ph .grip{margin:-4px -4px -4px 0;align-self:flex-start}
+  .plist{background:var(--card);border-radius:18px;padding:4px 12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .prow{border-bottom:1px solid var(--line);padding:9px 0;background:var(--card);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .prow:last-child{border-bottom:0}
+  .prow .pr1{display:flex;align-items:center;gap:8px}
+  .prow .pchev{flex:none;width:22px;height:22px;border:0;background:none;color:var(--sub);font-size:13px;cursor:pointer;padding:0}
+  .prow .pname{flex:1;min-width:0;font-weight:600;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .prow .pmini{flex:none;width:60px;height:5px;border-radius:3px;background:#ECECEF;overflow:hidden}
+  .prow .pmini i{display:block;height:100%;background:var(--green)}
+  .prow .pcnt{flex:none;font-size:12px;color:var(--sub);min-width:30px;text-align:right}
+  .prow .pr2{display:flex;gap:6px;align-items:center;margin:3px 0 0 30px;font-size:12px;color:#55555C;min-width:0}
+  .prow .pr2 .nx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .prow .pnext{margin:6px 0 2px 30px;max-height:none}
+  .prow.pdone{opacity:.55}
   .pcard .stg{font-size:11px;padding:1px 7px;border-radius:8px;background:var(--gold-soft);color:#A87A0C;font-weight:600}
   .pnew{display:flex;gap:6px;margin:0 0 12px}.pnew input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;background:#fff}
   .ptodo .task{padding:7px 2px}
@@ -939,12 +958,15 @@ function kidToggle(kid,ev){ev.stopPropagation();toggleTask(kid);}
 function viewArea(){
   var a=S.area, all=projOf(a), list=all.filter(function(t){return S.pstage==='all'||pStage(t)===S.pstage;});
   var cnt={active:0,wait:0,done:0}; all.forEach(function(t){cnt[pStage(t)]++;});
-  list.sort(function(x,y){var o={active:0,wait:1,done:2};return o[pStage(x)]-o[pStage(y)]||String(x.due||'9999').localeCompare(String(y.due||'9999'));});
+  list.sort(function(x,y){var o={active:0,wait:1,done:2};return o[pStage(x)]-o[pStage(y)]||tOrd(x)-tOrd(y)||String(x.due||'9999').localeCompare(String(y.due||'9999'));});
   var h='<h1>'+areaEmoji(a)+' '+esc(a)+'</h1>'
     +'<div class="toolbar"><div class="seg">'+AREAS.map(function(x){return '<button class="'+(x===a?'on':'')+'" onclick="openArea(\''+esc(x)+'\')">'+areaEmoji(x)+(S.wide?' '+esc(x):'')+'</button>';}).join('')+'</div>'
-    +'<div class="seg">'+[['active','กำลังทำ'],['wait','รอคนอื่น'],['done','เสร็จแล้ว'],['all','ทั้งหมด']].map(function(x){return '<button class="'+(S.pstage===x[0]?'on':'')+'" onclick="S.pstage=\''+x[0]+'\';render()">'+x[1]+(x[0]!=='all'?' '+cnt[x[0]]:'')+'</button>';}).join('')+'</div></div>'
+    +'<div class="seg">'+[['active','กำลังทำ'],['wait','รอคนอื่น'],['done','เสร็จแล้ว'],['all','ทั้งหมด']].map(function(x){return '<button class="'+(S.pstage===x[0]?'on':'')+'" onclick="S.pstage=\''+x[0]+'\';render()">'+x[1]+(x[0]!=='all'?' '+cnt[x[0]]:'')+'</button>';}).join('')+'</div>'
+    +'<div class="seg">'+[['card','▦ Card'],['list','☰ List']].map(function(x){return '<button class="'+(S.pview===x[0]?'on':'')+'" onclick="S.pview=\''+x[0]+'\';lsSet(\'pl_pview\',\''+x[0]+'\');render()">'+x[1]+'</button>';}).join('')+'</div></div>'
     +'<div class="pnew"><input id="np" placeholder="+ โปรเจกต์ใหม่ใน '+esc(a)+'…" onkeydown="if(event.key===\'Enter\')newProject()"><button class="chip" onclick="newProject()">เพิ่ม</button></div>';
-  h+='<div class="pcards">'+(list.length?list.map(projCard).join(''):'<div class="card"><div class="empty">ยังไม่มีโปรเจกต์ในแท็บนี้</div></div>')+'</div>';
+  if(!list.length) h+='<div class="card"><div class="empty">ยังไม่มีโปรเจกต์ในแท็บนี้</div></div>';
+  else if(S.pview==='list') h+='<div class="plist">'+list.map(projRow).join('')+'</div>';
+  else h+='<div class="pcards">'+list.map(projCard).join('')+'</div>';
   // งานเดี่ยวในหมวดนี้
   var loose=S.tasks.filter(function(t){return !String(t.parent||"")&&!isProj(t)&&!isIdea(t)&&t.status!=='done'&&t.category===a;});
   if(loose.length){ var lo=lsGet('pl_loose')==='1';
@@ -958,11 +980,38 @@ function projCard(t){
   var next=k.filter(function(x){return x.status!=='done';});
   var pct=k.length?Math.round(d/k.length*100):(st==='done'?100:0);
   var meta=[k.length?d+'/'+k.length+' งาน':'ยังไม่มี to do']; if(t.due) meta.push('ส่ง '+shortDate(t.due)); if(st==='done'&&t.done_at) meta=['เสร็จ '+shortDate(t.done_at)];
-  return '<div class="pcard'+(st==='done'?' pdone':'')+'" onclick="openProject(\''+t.id+'\')"><div class="ph">'+(st==='done'?'✅':'📁')+' <span>'+esc(t.task)+'</span>'
-    +(st==='wait'?' <span class="stg">รอ</span>':'')+'<small>'+meta.join(' · ')+'</small></div>'
+  return '<div class="pcard'+(st==='done'?' pdone':'')+'" data-id="'+esc(t.id)+'" onclick="openProject(\''+t.id+'\')"><div class="ph">'+(st==='done'?'✅':'📁')+' <span>'+esc(t.task)+'</span>'
+    +(st==='wait'?' <span class="stg">รอ</span>':'')+'<small>'+meta.join(' · ')+'</small>'+GRIP+'</div>'
     +'<div class="pbar"><i style="width:'+pct+'%"></i></div>'
     +(next.length&&st!=='done'?'<div class="pnext">'+next.map(function(x){var late=x.date&&x.date<S.today;return '<div class="pk"><span class="pkc" onclick="kidToggle(\''+x.id+'\',event)"></span><span>'+esc(x.task)+(x.date?' <span class="pill'+(late?' over':'')+'">'+(late?'ค้าง ':'')+shortDate(x.date)+'</span>':'')+'</span></div>';}).join('')+'</div>':'')
     +'</div>';
+}
+S.pview=lsGet('pl_pview')||'card'; S.popen={};
+function projRow(t){
+  var k=kidsOf(t.id), d=k.filter(function(x){return x.status==='done';}).length, st=pStage(t);
+  var next=k.filter(function(x){return x.status!=='done';}), open=!!S.popen[t.id];
+  var pct=k.length?Math.round(d/k.length*100):(st==='done'?100:0);
+  var info=[]; if(st==='wait') info.push('<span class="stg" style="font-size:11px;padding:1px 7px;border-radius:8px;background:var(--gold-soft);color:#A87A0C;font-weight:600;flex:none">⏳ รอ</span>');
+  if(t.due) info.push('<span class="pill'+(t.due<S.today&&st!=='done'?' over':'')+'" style="flex:none">ส่ง '+shortDate(t.due)+'</span>');
+  if(st==='done') info.push('<span class="nx">เสร็จ'+(t.done_at?' '+shortDate(t.done_at):'')+'</span>');
+  else if(next.length&&!open) info.push('<span class="nx">ถัดไป: '+esc(next[0].task)+'</span>');
+  else info.push('<span class="nx muted">ยังไม่มี to do</span>');
+  return '<div class="prow'+(st==='done'?' pdone':'')+'" data-id="'+esc(t.id)+'"><div class="pr1">'
+    +'<button class="pchev" onclick="pToggleRow(\''+t.id+'\')">'+(next.length?(open?'▾':'▸'):'')+'</button>'
+    +'<div class="pname" onclick="openProject(\''+t.id+'\')">'+esc(t.task)+'</div>'
+    +'<div class="pmini"><i style="width:'+pct+'%"></i></div><div class="pcnt">'+(k.length?d+'/'+k.length:'')+'</div>'+GRIP+'</div>'
+    +'<div class="pr2">'+info.join('')+'</div>'
+    +(open&&next.length?'<div class="pnext">'+next.map(function(x){var late=x.date&&x.date<S.today;return '<div class="pk"><span class="pkc" onclick="kidToggle(\''+x.id+'\',event)"></span><span>'+esc(x.task)+(x.date?' <span class="pill'+(late?' over':'')+'">'+(late?'ค้าง ':'')+shortDate(x.date)+'</span>':'')+'</span></div>';}).join('')+'</div>':'')
+    +'</div>';
+}
+function pToggleRow(id){if(S.popen[id])delete S.popen[id];else S.popen[id]=1;render();}
+function projOrderSave(box){
+  var ids=[].map.call(box.querySelectorAll('[data-id]'),function(x){return x.dataset.id;}), changed=[];
+  ids.forEach(function(id,i){var t=byId(S.tasks,id); if(t&&tOrd(t)!==i+1){t.order=i+1; if(String(id).indexOf('tmp')!==0) changed.push(id);}});
+  render(); if(!changed.length) return;
+  setSync(true);
+  changed.reduce(function(pr,id){return pr.then(function(){return call('saveTask',{id:id,order:byId(S.tasks,id).order});});},Promise.resolve())
+    .then(function(){setSync(false);toast('บันทึกลำดับแล้ว');}).catch(function(){});
 }
 function newProject(){
   var el=document.getElementById('np'), v=el.value.trim(); if(!v) return;
@@ -985,11 +1034,11 @@ function openProject(id){
     +'<div class="field"><div class="opts">'+[['active','▶︎ กำลังทำ'],['wait','⏳ รอคนอื่น'],['done','✅ เสร็จแล้ว']].map(function(x){return '<button class="'+(st===x[0]?'on':'')+'" onclick="pSetStage(\''+id+'\',\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div></div>'
     +'<div class="row2"><div class="field"><label>กำหนดส่ง</label><input type="date" value="'+esc(t.due)+'" onchange="pUpdate(\''+id+'\',{due:this.value})"></div>'
     +'<div class="field"><label>หัวข้อ</label><select onchange="pUpdate(\''+id+'\',{category:this.value})">'+AREAS.concat(S.categories.map(function(c){return c.name;}).filter(function(n){return AREAS.indexOf(n)<0;})).map(function(n){return '<option'+(n===t.category?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select></div></div>'
-    +'<div class="period">To do ของโปรเจกต์ <span class="muted" style="font-weight:400;font-size:11px">· กดค้างแล้วลากเพื่อสลับลำดับ</span></div><div class="ptodo" data-p="'+esc(id)+'">'
+    +'<div class="period">To do ของโปรเจกต์ <span class="muted" style="font-weight:400;font-size:11px">· กดค้าง หรือลากที่ ⠿ เพื่อสลับลำดับ</span></div><div class="ptodo" data-p="'+esc(id)+'">'
     +k.map(function(x){var dn=x.status==='done', late=x.date&&x.date<S.today&&!dn;
       return '<div class="task'+(dn?' isdone':'')+'"'+(dn?'':' data-k="'+esc(x.id)+'"')+'><div class="chk'+(dn?' done':'')+'" onclick="toggleTask(\''+x.id+'\');openProject(\''+id+'\')">'+(dn?'✓':'')+'</div>'
         +'<div class="t" onclick="openTask(byId(S.tasks,\''+x.id+'\'))"><div class="n">'+esc(x.task)+'</div></div>'
-        +(dn?'':'<label class="dpk'+(late?' over':'')+'">'+(x.date?(late?'ค้าง ':'📅 ')+shortDate(x.date):'📅 ลงวัน')+'<input type="date" value="'+esc(x.date)+'" onchange="pKidDate(\''+x.id+'\',\''+id+'\',this.value)"></label>')+'</div>';}).join('')
+        +(dn?'':'<label class="dpk'+(late?' over':'')+'">'+(x.date?(late?'ค้าง ':'📅 ')+shortDate(x.date):'📅 ลงวัน')+'<input type="date" value="'+esc(x.date)+'" onchange="pKidDate(\''+x.id+'\',\''+id+'\',this.value)"></label>'+GRIP)+'</div>';}).join('')
     +'</div><form class="quick" onsubmit="addKid(\''+id+'\');return false"><input id="pk" enterkeyhint="done" autocomplete="off" placeholder="+ เพิ่ม to do… (Enter เพื่อเพิ่มต่อ)"><button type="submit" class="chip">เพิ่ม</button></form>'
     +'<div class="field" style="margin-top:14px"><label>โน้ตโปรเจกต์ (ลิงก์, ไอเดีย, ผู้ร่วมงาน)</label><textarea rows="4" onchange="pUpdate(\''+id+'\',{note:this.value})">'+esc(t.note)+'</textarea></div>'
     +'<div class="actions"><button class="btn ghost" onclick="openTask(byId(S.tasks,\''+id+'\'))">แก้ไขแบบละเอียด</button><button class="btn ghost" style="flex:none" onclick="if(confirm(\'เปลี่ยนกลับเป็นงานธรรมดา?\')){closeSheet();var t=byId(S.tasks,\''+id+'\');t.kind=\'\';render();call(\'saveTask\',{id:\''+id+'\',kind:\'\'});}">ไม่ใช่โปรเจกต์</button></div>';
@@ -1234,7 +1283,7 @@ function numRow(h,compact){
     +(meta.length?'<div class="meta">'+meta.join(' · ')+'</div>':'')
     +(heat?'<div class="wk numwk">'+heat+'</div>':'')+'</div>'
     +'<input class="numin'+(v!=null?' has':'')+'" type="number" inputmode="decimal" step="0.1" min="0" placeholder="'+(prev?prev.v:u||'0')+'" value="'+(v!=null?v:'')+'" onkeydown="if(event.key===\'Enter\')this.blur()" onchange="setNum(\''+h.id+'\',S.today,this.value)">'
-    +'</div>';
+    +(compact?'':GRIP)+'</div>';
 }
 function setNum(id,d,val){
   var n=parseFloat(String(val).replace(',','.'));
@@ -1285,7 +1334,7 @@ function habitRow(h,compact,inGroup){
       +(heat?'<div class="wk">'+heat+'</div>':'')+'</div>'
       +(c>0?'<button class="minus" onclick="tickHabit(\''+h.id+'\',-1)">−</button>':'')
       +'<div class="hcount">'+(skip?'ข้าม':c+'/'+need+'×')+'</div>'
-      +'<div class="ring'+(skip?' skip':full?' full':c>0?' part':'')+'" onclick="tickHabit(\''+h.id+'\')">'+(skip?'⏭':full?'✓':c>0?c:'')+'</div></div>';
+      +'<div class="ring'+(skip?' skip':full?' full':c>0?' part':'')+'" onclick="tickHabit(\''+h.id+'\')">'+(skip?'⏭':full?'✓':c>0?c:'')+'</div>'+(compact||inGroup?'':GRIP)+'</div>';
 }
 /* habit ที่ group เดียวกันและตั้ง fold = TRUE จะรวมเป็นแถวเดียว */
 function isFold(h){return h.fold===true||String(h.fold).toUpperCase()==='TRUE';}
@@ -1324,7 +1373,7 @@ function groupRow(g,mem,compact){
     +(open?'':'<div class="meta">'+names+'</div>')
     +'<div class="gdots">'+dots+'</div></div>'
     +'<div class="hcount">'+done+'/'+due.length+'</div>'
-    +'<div class="ring'+(full?' full':some?' part':'')+'" style="'+(some&&!full?'font-size:12px':'')+'" onclick="tickGroup(\''+esc(ids)+'\')">'+(full?'✓':some?done+'/'+due.length:'')+'</div></div>';
+    +'<div class="ring'+(full?' full':some?' part':'')+'" style="'+(some&&!full?'font-size:12px':'')+'" onclick="tickGroup(\''+esc(ids)+'\')">'+(full?'✓':some?done+'/'+due.length:'')+'</div>'+(compact?'':GRIP)+'</div>';
   if(open) h+='<div class="gsubs">'+mem.map(function(m){return habitRow(m,compact,true);}).join('')+'</div>';
   return h+'</div>';
 }
@@ -1348,7 +1397,7 @@ function viewHabits(){
     +'<button class="'+(S.habitMode==='list'?'on':'')+'" onclick="setHabitMode(\'list\')">☰ List</button>'
     +'<button class="'+(S.habitMode==='heat'?'on':'')+'" onclick="setHabitMode(\'heat\')">▦ Heat map</button></div></div>';
   if(S.habitMode==='heat') return '<h1>Habits</h1>'+seg+heatView();
-  return '<h1>Habits</h1>'+seg+'<div class="muted" style="margin:-6px 2px 12px;font-size:14px">แตะวงกลม = +1 · − เพื่อลด · แตะปุ่มวันเพื่อติ๊กย้อนหลัง · แตะชื่อเพื่อดูสถิติ ข้าม พัก หรือแก้ไข · กดค้างแล้วลากเพื่อเรียงลำดับ</div>'+habitList(false);
+  return '<h1>Habits</h1>'+seg+'<div class="muted" style="margin:-6px 2px 12px;font-size:14px">แตะวงกลม = +1 · − เพื่อลด · แตะปุ่มวันเพื่อติ๊กย้อนหลัง · แตะชื่อเพื่อดูสถิติ ข้าม พัก หรือแก้ไข · กดค้าง หรือลากที่ ⠿ เพื่อเรียงลำดับ</div>'+habitList(false);
 }
 /* Heat map: 26 สัปดาห์ต่อ habit */
 function heatView(){
@@ -1444,7 +1493,7 @@ function submitHabit(){
   call('saveHabit',p).then(function(id){f.id=id;render();toast('บันทึกแล้ว');});
 }
 /* ---- กดค้างที่ habit แล้วลากเพื่อเรียงลำดับ ---- */
-var DG=null;
+var DG=null, GRIP='<span class="grip" title="ลากเพื่อย้าย">⠿</span>';
 function dgPoint(e){var t=e.touches?e.touches[0]:e;return t?{x:t.clientX,y:t.clientY}:null;}
 function dgStart(e){
   if(DG) return;
@@ -1452,10 +1501,14 @@ function dgStart(e){
   if(!e.target.closest) return;
   var mode='habit', card=null;
   var kid=e.target.closest('#sheet .ptodo .task[data-k]');
+  var pc=!kid&&S.view==='proj'&&e.target.closest('#app .pcard[data-id],#app .prow[data-id]');
   if(kid){ if(e.target.closest('.chk,.dpk,button,input')) return; mode='kid'; card=kid; }
+  else if(pc){ if(e.target.closest('.pkc,.pchev,button,input')) return; mode='proj'; card=pc; }
   else { if(S.view!=='habits') return; card=e.target.closest('.card.habit[data-id]'); if(!card||e.target.closest('button,.ring,input')) return; }
   var p=dgPoint(e); if(!p) return;
-  DG={card:card,mode:mode,z:mode==='kid'?1:(FS||1),x0:p.x,y0:p.y,x:p.x,y:p.y,on:false,timer:setTimeout(dgLift,450)};
+  var now=!!e.target.closest('.grip'); // ที่จับ ⠿ = ลากได้ทันที ไม่ต้องกดค้าง
+  if(now&&e.cancelable&&e.type==='mousedown') e.preventDefault();
+  DG={card:card,mode:mode,z:mode==='kid'?1:(FS||1),x0:p.x,y0:p.y,x:p.x,y:p.y,on:false,timer:setTimeout(dgLift,now?0:450)};
 }
 function dgKey(o){return o&&o.dataset&&(o.dataset.id||o.dataset.k);}
 function dgLift(){
@@ -1470,7 +1523,7 @@ function dgLift(){
 }
 function dgPlace(){
   var c=DG.card; c.style.transform='';
-  if(S.wide&&DG.mode!=='kid'){ // 2 คอลัมน์: หาการ์ดที่อยู่ใต้เมาส์แล้วสลับตำแหน่ง
+  if(S.wide&&(DG.mode==='habit'||(DG.mode==='proj'&&c.classList.contains('pcard')))){ // 2 คอลัมน์: หาการ์ดที่อยู่ใต้เมาส์แล้วสลับตำแหน่ง
     var all=[].slice.call(c.parentNode.children);
     for(var i=0;i<all.length;i++){var o=all[i]; if(o===c||!o.dataset||!o.dataset.id) continue;
       var q=o.getBoundingClientRect();
@@ -1499,6 +1552,7 @@ function dgEnd(e){
   S.noClick=Date.now();
   c.classList.remove('dragging'); c.style.transform='';
   if(mode==='kid') return kidOrderSave(c.parentNode);
+  if(mode==='proj') return projOrderSave(c.parentNode);
   var ids=[];[].forEach.call(c.parentNode.querySelectorAll('.card.habit[data-id]'),function(x){if(x.dataset.ids)ids=ids.concat(x.dataset.ids.split(','));else ids.push(x.dataset.id);});
   S.habits.forEach(function(h){if(ids.indexOf(String(h.id))<0)ids.push(String(h.id));});
   var changed=[];
@@ -1517,7 +1571,7 @@ document.addEventListener('mousedown',dgStart);
 document.addEventListener('mousemove',dgMove);
 document.addEventListener('mouseup',dgEnd);
 document.addEventListener('click',function(e){if(S.noClick&&Date.now()-S.noClick<400){e.stopPropagation();e.preventDefault();}},true);
-document.addEventListener('contextmenu',function(e){if(DG||(e.target.closest&&e.target.closest('.card.habit,.ptodo .task')))e.preventDefault();});
+document.addEventListener('contextmenu',function(e){if(DG||(e.target.closest&&e.target.closest('.card.habit,.ptodo .task,.pcard,.prow')))e.preventDefault();});
 
 function delHabit(id){
   if(!confirm('ลบ habit นี้?'))return;
