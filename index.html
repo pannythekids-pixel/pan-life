@@ -217,6 +217,22 @@
   .ptodo .task[data-k]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:#fff}
   .ptodo .task.dragging{position:relative;z-index:30;box-shadow:0 8px 20px rgba(0,0,0,.18);border-radius:10px}
   .pcard.pdone{opacity:.55}
+  .addarea{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:var(--sub);font:inherit;font-size:14px;padding:8px 12px;border-radius:10px;cursor:pointer;text-align:left}
+  .addarea:hover{background:#E9E9EE}
+  .aform{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin:6px 4px;box-shadow:0 4px 16px rgba(0,0,0,.08);text-align:left;color:var(--ink)}
+  .aform b{font-size:14px;display:block;margin-bottom:8px}
+  .aform input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+  .aform .em{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
+  .aform .em span{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;font-size:18px;cursor:pointer}
+  .aform .em span.on{background:#DCDCE3;box-shadow:inset 0 0 0 2px var(--ink)}
+  .aform .row{display:flex;gap:6px;align-items:center}
+  .aform button{border:0;border-radius:9px;padding:7px 12px;font:inherit;font-size:14px;background:#EEEEF2;color:var(--ink);cursor:pointer;-webkit-appearance:none}
+  .aform .ok{background:var(--ink);color:#fff}.aform .hide{background:none;color:#C0392B;padding-left:2px}
+  .aback{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 70px) 14px 0}
+  .aback .aform{width:100%;max-width:420px}
+  .aedit{border:0;background:none;color:var(--sub);font-size:22px;vertical-align:middle;cursor:pointer;padding:0 6px}
+  .aseg{flex-wrap:wrap}
+  .achips button.add{border-style:dashed;color:var(--sub)}
   .achips{display:flex;gap:7px;overflow-x:auto;margin:0 -16px 10px;padding:0 16px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.achips::-webkit-scrollbar{display:none}
   .achips button{flex:none;display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:18px;padding:7px 12px;font:inherit;font-size:14px;white-space:nowrap;-webkit-appearance:none}
   .achips button small{color:var(--sub);font-size:12px}.achips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}.achips button.on small{color:#bbb}
@@ -307,7 +323,7 @@
   body.wide{padding-left:230px}
   body.wide main{max-width:none;margin:0;padding:26px 34px 60px}
   body.wide .wonly{display:block!important}
-  body.wide nav{left:0;right:auto;top:0;bottom:0;width:230px;max-width:none;border-radius:0;flex-direction:column;padding:22px 14px;gap:3px;
+  body.wide nav{left:0;right:auto;top:0;bottom:0;width:230px;max-width:none;border-radius:0;flex-direction:column;padding:22px 14px;gap:3px;overflow-y:auto;
     box-shadow:none;border-right:1px solid var(--line);background:rgba(250,250,252,.95)}
   body.wide nav .brand{font-weight:800;font-size:22px;margin:0 8px 14px;letter-spacing:-.3px}
   body.wide nav .navq{width:100%;border:1px solid var(--line);border-radius:12px;padding:9px 10px;font:inherit;font-size:14px;background:#fff;margin-bottom:12px}
@@ -429,7 +445,7 @@ function call(fn){
 /* ---- เก็บข้อมูลล่าสุดไว้ในเครื่อง เปิดแอปแล้วใช้ได้ทันที แล้วค่อยซิงค์เบื้องหลัง ---- */
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
-function applyData(d){Object.keys(d).forEach(function(k){S[k]=d[k];});sortHabits();}
+function applyData(d){Object.keys(d).forEach(function(k){S[k]=d[k];});sortHabits();if(typeof setAreas==='function')setAreas();}
 function sortHabits(){
   if(!S.habits) return;
   S.habits.forEach(function(h,i){h._i=i;});
@@ -1015,7 +1031,44 @@ function moveTasks(ids,ch){
 function periodName(c){for(var i=0;i<PERIODS.length;i++)if(PERIODS[i][0]===c)return PERIODS[i][1];return c;}
 
 /* ================= PROJECTS: หัวข้อใหญ่ → โปรเจกต์ → to do ================= */
-var AREAS=['งานวิจัย','Lecture/Present','AI / App','การเงิน'];
+var AREAS0=['งานวิจัย','Lecture/Present','AI / App','การเงิน'], AREAS=AREAS0.slice();
+/* หัวข้อโปรเจกต์ = หมวดใน Categories ที่มีเลขลำดับในคอลัมน์ area */
+function setAreas(){
+  var c=S.categories.filter(function(x){return Number(x.area)>0;}).sort(function(x,y){return Number(x.area)-Number(y.area);});
+  var hasCol=S.categories.some(function(x){return 'area' in x&&x.area!==undefined;});
+  AREAS=hasCol?c.map(function(x){return x.name;}):AREAS0.slice();
+  if(AREAS.indexOf(S.area)<0) S.area=AREAS[0]||'';
+}
+var AEMO=['🏥','📋','👥','🎓','🫀','💊','🗂️','🏆','✈️','🏃','📚','🧾','⭐','🏠','💡','🎯','🧪','📝','🌱','🎨'];
+function aOpen(old){var c=old?cat(old):null; S.aform={old:old||'',emoji:c?c.emoji:AEMO[0]}; render(); setTimeout(function(){var i=document.getElementById('af_name');if(i){i.focus();i.select();var f=i.parentNode;if(S.wide&&f.scrollIntoView)f.scrollIntoView({block:'nearest'});}},60);}
+function aClose(){S.aform=null;render();}
+function aEmo(el,e){S.aform.emoji=e;var b=el.parentNode.children;for(var i=0;i<b.length;i++)b[i].classList.toggle('on',b[i]===el);var x=document.getElementById('af_emo');if(x)x.value=e;}
+function aFormHTML(){
+  var f=S.aform; if(!f) return '';
+  return '<div class="aform" onclick="event.stopPropagation()"><b>'+(f.old?'แก้หัวข้อ':'หัวข้อใหม่')+'</b>'
+    +'<input id="af_name" autocomplete="off" placeholder="ชื่อหัวข้อ เช่น งานกลาง Siriraj" value="'+esc(f.old)+'" onkeydown="if(event.key===\'Enter\'&&!event.isComposing)aSave();if(event.key===\'Escape\')aClose()">'
+    +'<div class="em">'+(AEMO.indexOf(f.emoji)<0?[f.emoji]:[]).concat(AEMO).map(function(e){return '<span class="'+(e===f.emoji?'on':'')+'" onclick="aEmo(this,\''+e+'\')">'+e+'</span>';}).join('')+'</div>'
+    +'<div class="row">'+(f.old?'<button class="hide" onclick="aHide()">ซ่อนหัวข้อ</button>':'')+'<span style="flex:1"></span><button onclick="aClose()">ยกเลิก</button><button class="ok" onclick="aSave()">'+(f.old?'บันทึก':'เพิ่ม')+'</button></div></div>';
+}
+function aSave(){
+  var f=S.aform, el=document.getElementById('af_name'), name=(el&&el.value||'').trim().replace(/['\\]/g,'');
+  if(!f||!name) return toast('พิมพ์ชื่อหัวข้อก่อนครับ');
+  var old=f.old, c=cat(old||name), other=old&&name!==old&&cat(name);
+  if(other) return toast('มีหมวดชื่อนี้แล้ว');
+  if(old===MONEY&&name!==old) return toast('หัวข้อการเงินเปลี่ยนชื่อไม่ได้ (ใช้คำนวณยอดเงิน)');
+  if(!old&&c&&Number(c.area)>0){S.aform=null;return openArea(name);}
+  var ord=old&&c&&Number(c.area)>0?Number(c.area):Math.max.apply(null,[0].concat(S.categories.map(function(x){return Number(x.area)||0;})))+1;
+  if(c){c.name=name;c.emoji=f.emoji;c.area=ord;} else S.categories.push({name:name,emoji:f.emoji,color:'#90A4AE',area:ord});
+  if(old&&old!==name){S.tasks.forEach(function(t){if(t.category===old)t.category=name;});S.events.forEach(function(e){if(e.category===old)e.category=name;});}
+  S.aform=null; setAreas(); S.area=name; go('proj');
+  api('saveCategory',[{name:name,emoji:f.emoji,area:ord,old:old}]).then(function(){toast(old?'บันทึกแล้ว':'เพิ่มหัวข้อแล้ว');}).catch(function(e){toast('บันทึกไม่สำเร็จ: '+e.message);});
+}
+function aHide(){
+  var f=S.aform,c=f&&cat(f.old); if(!c) return;
+  if(!confirm('ซ่อนหัวข้อ "'+c.name+'"? โปรเจกต์ข้างในยังอยู่ใน Sheet และใช้หมวดนี้ได้ตามเดิม')) return;
+  c.area=''; S.aform=null; setAreas(); go('proj');
+  api('saveCategory',[{name:c.name,area:null,old:c.name}]).then(function(){toast('ซ่อนแล้ว');}).catch(function(e){toast('บันทึกไม่สำเร็จ: '+e.message);});
+}
 S.area=AREAS[0]; S.pstage='open';
 var PST=[['active','🟢','กำลังทำ'],['wait','⏳','รอคนอื่น'],['pause','⏸️','พักไว้'],['maybe','💭','รอตัดสินใจ'],['done','✅','เสร็จแล้ว']];
 function pstOf(k){for(var i=0;i<PST.length;i++)if(PST[i][0]===k)return PST[i];return PST[0];}
@@ -1045,7 +1098,8 @@ function areaEmoji(a){var c=cat(a);return c?c.emoji:'📁';}
 function navProj(){
   var el=document.getElementById('navproj'); if(!el) return;
   el.innerHTML=AREAS.map(function(a){var n=projOf(a).filter(function(t){var g=pStage(t);return g==='active'||g==='wait';}).length;
-    return '<button data-v="proj" data-a="'+esc(a)+'" class="'+(S.view==='proj'&&S.area===a?'on':'')+'" onclick="openArea(\''+esc(a)+'\')"><span>'+areaEmoji(a)+'</span>'+esc(a)+'<small>'+n+'</small></button>';}).join('');
+    return '<button data-v="proj" data-a="'+esc(a)+'" class="'+(S.view==='proj'&&S.area===a?'on':'')+'" onclick="openArea(\''+esc(a)+'\')"><span>'+areaEmoji(a)+'</span>'+esc(a)+'<small>'+n+'</small></button>';}).join('')
+    +(S.aform?aFormHTML():'<button class="addarea" onclick="aOpen()">＋ เพิ่มหัวข้อ</button>');
 }
 function openArea(a){S.area=a||S.area||AREAS[0];go('proj');}
 function kidsOf(id){return S.tasks.filter(function(t){return String(t.parent||"")===String(id);}).sort(kidSort);}
@@ -1103,9 +1157,9 @@ function viewArea(){
   var a=S.area, all=projOf(a), list=all.filter(function(t){var g=pStage(t);return S.pstage==='all'||(S.pstage==='open'?g!=='done':g===S.pstage);});
   var cnt={open:0,active:0,wait:0,pause:0,maybe:0,done:0,all:all.length}; all.forEach(function(t){var g=pStage(t);cnt[g]++;if(g!=='done')cnt.open++;});
   list.sort(function(x,y){return (pStage(x)==='done')-(pStage(y)==='done')||tOrd(x)-tOrd(y)||String(x.due||'9999').localeCompare(String(y.due||'9999'));});
-  var h='<h1>'+areaEmoji(a)+' '+esc(a)+'</h1>'
-    +(S.wide?'<div class="toolbar"><div class="seg">'+AREAS.map(function(x){return '<button class="'+(x===a?'on':'')+'" onclick="openArea(\''+esc(x)+'\')">'+areaEmoji(x)+' '+esc(x)+'</button>';}).join('')+'</div>'
-      :'<div class="achips">'+AREAS.map(function(x){var n=projOf(x).filter(function(t){var g=pStage(t);return g==='active'||g==='wait';}).length;return '<button class="'+(x===a?'on':'')+'" data-a="'+esc(x)+'" onclick="openArea(\''+esc(x)+'\')">'+areaEmoji(x)+' '+esc(x)+' <small>'+n+'</small></button>';}).join('')+'</div><div class="toolbar">')
+  var h='<h1>'+areaEmoji(a)+' '+esc(a)+' <button class="aedit" title="แก้หัวข้อ" onclick="aOpen(\''+esc(a)+'\')">⋯</button></h1>'+(!S.wide&&S.aform?'<div class="aback" onclick="aClose()">'+aFormHTML()+'</div>':'')
+    +(S.wide?'<div class="toolbar"><div class="seg aseg">'+AREAS.map(function(x){return '<button class="'+(x===a?'on':'')+'" onclick="openArea(\''+esc(x)+'\')">'+areaEmoji(x)+' '+esc(x)+'</button>';}).join('')+'</div>'
+      :'<div class="achips">'+AREAS.map(function(x){var n=projOf(x).filter(function(t){var g=pStage(t);return g==='active'||g==='wait';}).length;return '<button class="'+(x===a?'on':'')+'" data-a="'+esc(x)+'" onclick="openArea(\''+esc(x)+'\')">'+areaEmoji(x)+' '+esc(x)+' <small>'+n+'</small></button>';}).join('')+'<button class="add" onclick="aOpen()">＋ เพิ่ม</button></div><div class="toolbar">')
     +(a===MONEY?'</div>'+moneyBlock()+'<h2>📁 โปรเจกต์การเงิน</h2><div class="toolbar">':'')
     +'<div class="seg pseg">'+[['open','','ยังไม่เสร็จ']].concat(PST).concat([['all','','ทั้งหมด']]).map(function(x){return '<button title="'+x[2]+'" class="'+(S.pstage===x[0]?'on':'')+'" onclick="S.pstage=\''+x[0]+'\';render()">'+(x[1]?x[1]+(S.wide?' '+x[2]:''):x[2])+' '+cnt[x[0]]+'</button>';}).join('')+'</div>'
     +'<div class="seg">'+[['card','▦ Card'],['list','☰ List']].map(function(x){return '<button class="'+(S.pview===x[0]?'on':'')+'" onclick="S.pview=\''+x[0]+'\';lsSet(\'pl_pview\',\''+x[0]+'\');render()">'+x[1]+'</button>';}).join('')+'</div></div>'
