@@ -437,7 +437,18 @@ function setWide(){S.wide=!!(WIDE_MQ&&WIDE_MQ.matches);document.body.classList.t
 setWide(); if(WIDE_MQ){var _wl=function(){setWide();if(S.today)render();}; if(WIDE_MQ.addEventListener)WIDE_MQ.addEventListener('change',_wl);else if(WIDE_MQ.addListener)WIDE_MQ.addListener(_wl);}
 function render(){
   var html = ({home:viewHome,tasks:viewTasks,proj:viewArea,events:viewEvents,habits:viewHabits,library:viewLibrary,week:viewWeek,search:viewSearch})[S.view]();
-  document.getElementById('app').innerHTML = html;
+  var app=document.getElementById('app'), keep=[], ae=document.activeElement, fk=null;
+  // เก็บสิ่งที่กำลังพิมพ์ไว้ก่อนวาดหน้าใหม่ (เช่นตอนข้อมูลซิงก์เสร็จระหว่างพิมพ์)
+  function ikey(el){return el.id||el.getAttribute('placeholder')||el.name||'';}
+  [].forEach.call(app.querySelectorAll('input:not([type]),input[type=text],input[type=search],textarea'),function(el){
+    var k=ikey(el); if(!k) return; var f=el===ae;
+    if(f||(el.value&&/^(np|qt|nq|ni|pk)$/.test(el.id))) keep.push({k:k,v:el.value,f:f,s:f?el.selectionStart:0,e:f?el.selectionEnd:0});
+  });
+  app.innerHTML = html;
+  keep.forEach(function(x){
+    var el=[].filter.call(app.querySelectorAll('input,textarea'),function(o){return ikey(o)===x.k;})[0]; if(!el) return;
+    el.value=x.v; if(x.f){el.focus(); try{el.setSelectionRange(x.s,x.e);}catch(e){}}
+  });
   navProj();
 }
 function fabAdd(){
@@ -507,7 +518,7 @@ function openQuotes(){
   var h='<h3>เลือก quote ที่กำลังโฟกัส</h3><div class="muted" style="font-size:13px;margin:-6px 0 10px">ติ๊กเพื่อให้โชว์ในหน้าวันนี้ เอาติ๊กออกเพื่อซ่อน</div>'
     +S.quotes.map(function(q){return '<div class="task"><div class="chk'+(qOn(q)?' done':'')+'" onclick="toggleQuote(\''+q.id+'\',this)">'+(qOn(q)?'✓':'')+'</div>'
       +'<div class="t"><div class="n">'+esc(q.quote)+'</div></div><button class="minus" onclick="delQuote(\''+q.id+'\',this)">×</button></div>';}).join('')
-    +'<div class="quick"><input id="nq" placeholder="เพิ่ม quote ใหม่…" onkeydown="if(event.key===\'Enter\')addQuote()"><button class="chip" onclick="addQuote()">เพิ่ม</button></div>'
+    +'<div class="quick"><input id="nq" autocomplete="off" placeholder="เพิ่ม quote ใหม่…" onkeydown="if(event.key===\'Enter\')addQuote()"><button class="chip" onclick="addQuote()">เพิ่ม</button></div>'
     +'<div class="actions" style="margin-top:14px"><button class="btn" onclick="closeSheet()">เสร็จ</button></div>';
   openSheet(h);
 }
@@ -618,7 +629,7 @@ function todayTasks(){
   if(hd()!==S.today&&!S.calDays[hd()]) out+='<div class="empty">กำลังอ่าน Google Calendar…</div>';
   else if(hd()===S.today&&!S.calLoaded) out+='<div class="empty">กำลังอ่าน Google Calendar…</div>';
   out+='<div class="quick"><select id="qp">'+PERIODS.map(function(p){return '<option value="'+p[0]+'">'+p[1]+'</option>';}).join('')+'</select>'
-     +'<input id="qt" placeholder="เพิ่มงาน'+(hd()===S.today?'วันนี้':'วัน'+TH_DAYS[pd(hd()).getDay()]+' '+shortDate(hd()))+'…" onkeydown="if(event.key===\'Enter\')quickAdd()"><button class="chip" onclick="quickAdd()">เพิ่ม</button></div>';
+     +'<input id="qt" autocomplete="off" placeholder="เพิ่มงาน'+(hd()===S.today?'วันนี้':'วัน'+TH_DAYS[pd(hd()).getDay()]+' '+shortDate(hd()))+'…" onkeydown="if(event.key===\'Enter\')quickAdd()"><button class="chip" onclick="quickAdd()">เพิ่ม</button></div>';
   return out+'</div>';
 }
 S.pickPeriod='';S.pickCat='';S.pickDate='';
@@ -658,7 +669,7 @@ function setTaskDate(id,d){
 }
 function quickAdd(){
   var el=document.getElementById('qt'); var v=el.value.trim(); if(!v)return;
-  var p=document.getElementById('qp').value;
+  var p=document.getElementById('qp').value; el.value='';
   saveTask({task:v,period:p,date:hd(),quadrant:'Q1',status:'todo',category:''});
 }
 
@@ -771,7 +782,7 @@ function ideaBoard(){
   return h;
 }
 function addIdea(){
-  var el=document.getElementById('ni'), v=el.value.trim(); if(!v) return toast('พิมพ์ความคิดก่อนครับ');
+  var el=document.getElementById('ni'), v=el.value.trim(); if(!v) return toast('พิมพ์ความคิดก่อนครับ'); el.value='';
   var c=document.getElementById('nic').value;
   saveTask({task:v,category:c,status:'idea',quadrant:'',period:'',date:'',due:''});
   setTimeout(function(){var n=document.getElementById('ni');if(n)n.focus();},50);
@@ -993,7 +1004,7 @@ function viewArea(){
     +'<div class="toolbar"><div class="seg">'+AREAS.map(function(x){return '<button class="'+(x===a?'on':'')+'" onclick="openArea(\''+esc(x)+'\')">'+areaEmoji(x)+(S.wide?' '+esc(x):'')+'</button>';}).join('')+'</div>'
     +'<div class="seg pseg">'+[['open','','ยังไม่เสร็จ']].concat(PST).concat([['all','','ทั้งหมด']]).map(function(x){return '<button title="'+x[2]+'" class="'+(S.pstage===x[0]?'on':'')+'" onclick="S.pstage=\''+x[0]+'\';render()">'+(x[1]?x[1]+(S.wide?' '+x[2]:''):x[2])+' '+cnt[x[0]]+'</button>';}).join('')+'</div>'
     +'<div class="seg">'+[['card','▦ Card'],['list','☰ List']].map(function(x){return '<button class="'+(S.pview===x[0]?'on':'')+'" onclick="S.pview=\''+x[0]+'\';lsSet(\'pl_pview\',\''+x[0]+'\');render()">'+x[1]+'</button>';}).join('')+'</div></div>'
-    +'<div class="pnew"><input id="np" placeholder="+ โปรเจกต์ใหม่ใน '+esc(a)+'…" onkeydown="if(event.key===\'Enter\')newProject()"><button class="chip" onclick="newProject()">เพิ่ม</button></div>';
+    +'<div class="pnew"><input id="np" autocomplete="off" placeholder="+ โปรเจกต์ใหม่ใน '+esc(a)+'…" onkeydown="if(event.key===\'Enter\')newProject()"><button class="chip" onclick="newProject()">เพิ่ม</button></div>';
   if(!list.length) h+='<div class="card"><div class="empty">ยังไม่มีโปรเจกต์ในแท็บนี้</div></div>';
   else if(S.pview==='list') h+='<div class="plist">'+list.map(projRow).join('')+'</div>';
   else h+='<div class="pcards">'+list.map(projCard).join('')+'</div>';
@@ -1044,7 +1055,7 @@ function projOrderSave(box){
     .then(function(){setSync(false);toast('บันทึกลำดับแล้ว');}).catch(function(){});
 }
 function newProject(){
-  var el=document.getElementById('np'), v=el.value.trim(); if(!v) return;
+  var el=document.getElementById('np'), v=el.value.trim(); if(!v) return; el.value='';
   saveTask({task:v,category:S.area,kind:'project',quadrant:'Q2',status:'todo',period:'',date:'',due:''});
 }
 function delLoose(id){var t=byId(S.tasks,id);if(!confirm('ลบงาน "'+t.task+'"?'))return;S.tasks=S.tasks.filter(function(x){return String(x.id)!==String(id)&&String(x.parent||"")!==String(id);});render();call('deleteTask',id).then(function(){toast('ลบแล้ว');});}
