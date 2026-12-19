@@ -216,6 +216,12 @@
   .ptodo .task[data-k]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:#fff}
   .ptodo .task.dragging{position:relative;z-index:30;box-shadow:0 8px 20px rgba(0,0,0,.18);border-radius:10px}
   .pcard.pdone{opacity:.55}
+  .hitem[data-h]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:var(--card)}
+  .hitem+.hitem>.task:first-child{border-top:1px solid var(--line)}
+  .hitem.dragging{position:relative;z-index:30;box-shadow:0 10px 26px rgba(0,0,0,.2);border-radius:12px}
+  .hzone.empty{display:none}
+  body.hdrag .hzone.empty{display:block}
+  body.hdrag .hzone.empty .hlist{min-height:38px;border:1.5px dashed var(--line);border-radius:10px;margin:2px 0 6px}
   .calinfo{display:flex;align-items:center;gap:8px;background:#F4EFE9;color:#6B5B4B;border-radius:10px;padding:7px 11px;margin:2px 0 8px;font-size:14px;font-weight:600}
   .calinfo small{margin-left:auto;font-weight:400;font-size:11px;color:#9A8B7C;white-space:nowrap}
   .calinfo.sm{font-size:11px;padding:4px 7px;margin:0 0 6px;font-weight:600}
@@ -640,13 +646,19 @@ function todayTasks(){
       if(lo) late.sort(function(a,b){return String(a.date||a.due).localeCompare(String(b.date||b.due));}).forEach(function(t){out+=taskRow(t,true);});
     }
   }
+  var canDrag=!(S.sel&&S.view==='home');
   PERIODS.forEach(function(p){
     var items=list.filter(function(t){return (t.period||'Other')===p[0];})
       .concat(calPending().filter(function(c){return c.period===p[0];}))
-      .sort(function(a,b){return String(a.time||'99').localeCompare(String(b.time||'99'));});
-    if(!items.length)return; any=true;
-    out+='<div class="period">'+p[1]+'</div>';
-    items.forEach(function(t){out+=t.cal_id&&!t.id?calRow(t):taskRow(t,true);});
+      .sort(function(a,b){return String(a.time||'99').localeCompare(String(b.time||'99'))||tOrd(a)-tOrd(b);});
+    if(items.length) any=true;
+    out+='<div class="hzone'+(items.length?'':' empty')+'" data-p="'+p[0]+'"><div class="period">'+p[1]+'</div><div class="hlist">';
+    items.forEach(function(t){
+      if(t.cal_id&&!t.id) return out+='<div class="hitem">'+calRow(t)+'</div>';
+      var mv=canDrag&&!t.time&&t.status!=='done';
+      out+='<div class="hitem"'+(mv?' data-h="'+esc(t.id)+'"':'')+'>'+taskRow(t,true,mv)+'</div>';
+    });
+    out+='</div></div>';
   });
   if(!any) out+='<div class="empty">ยังไม่มีงานของ'+(hd()===S.today?'วันนี้':'วันนี้ที่เลือก')+' เพิ่มด้านล่างได้เลย</div>';
   if(hd()!==S.today&&!S.calDays[hd()]) out+='<div class="empty">กำลังอ่าน Google Calendar…</div>';
@@ -698,7 +710,7 @@ function quickAdd(){
 
 /* ================= TASKS ================= */
 function children(id){return S.tasks.filter(function(t){return String(t.parent||"")===String(id);});}
-function taskRow(t,withChildren){
+function taskRow(t,withChildren,grip){
   var done=t.status==='done', c=cat(t.category), meta=[];
   if(t.cal_id) meta.push('📆');
   if(t.repeat) meta.push('🔁 '+repLabel(t.repeat));
@@ -713,10 +725,10 @@ function taskRow(t,withChildren){
     var on=!!S.sel[t.id];
     return '<div class="task'+(on?' picked':'')+'" onclick="toggleSel(\''+t.id+'\')"><div class="chk selc'+(on?' on':'')+'">'+(on?'✓':'')+'</div>'
       +'<div class="t"><div class="n">'+esc(t.task)+'</div>'+(meta.length?'<div class="meta">'+meta.join(' ')+'</div>':'')+'</div></div>'; }
-  var h='<div class="task'+(done?' isdone':'')+(String(t.parent||"")?' sub':'')+'"'+(S.wide&&!String(t.parent||"")?' draggable="true" ondragstart="dragTask(event,\''+t.id+'\')"':'')+'>'
+  var h='<div class="task'+(done?' isdone':'')+(String(t.parent||"")?' sub':'')+'"'+(S.wide&&S.view!=='home'&&!String(t.parent||"")?' draggable="true" ondragstart="dragTask(event,\''+t.id+'\')"':'')+'>'
     +'<div class="chk'+(done?' done':'')+'" style="border-color:'+(QUADS[t.quadrant]||QUADS.Q2).color+'" onclick="toggleTask(\''+t.id+'\')">'+(done?'✓':'')+'</div>'
     +'<div class="t" onclick="openTask(byId(S.tasks,\''+t.id+'\'))"><div class="n">'+esc(t.task)+'</div>'
-    +(meta.length?'<div class="meta">'+meta.join(' ')+'</div>':'')+'</div></div>';
+    +(meta.length?'<div class="meta">'+meta.join(' ')+'</div>':'')+'</div>'+(grip?GRIP:'')+'</div>';
   if(withChildren) kids.forEach(function(k){ if(S.showDone||k.status!=='done'||S.view==='home') h+=taskRow(k,false); });
   return h;
 }
@@ -1069,6 +1081,19 @@ function projRow(t){
     +'</div>';
 }
 function pToggleRow(id){if(S.popen[id])delete S.popen[id];else S.popen[id]=1;render();}
+function homeOrderSave(c){
+  var zone=c.closest('.hzone'); if(!zone){render();return;}
+  var p=zone.dataset.p, id=c.dataset.h, t=byId(S.tasks,id), pch=null;
+  if(t&&(t.period||'Other')!==p){ t.period=p; pch=p; }
+  var ids=[].map.call(zone.querySelectorAll('.hitem[data-h]'),function(x){return x.dataset.h;}), changed={};
+  ids.forEach(function(x,i){var o=byId(S.tasks,x); if(o&&tOrd(o)!==i+1){o.order=i+1; changed[x]={order:i+1};}});
+  if(pch!=null){changed[id]=changed[id]||{}; changed[id].period=pch;}
+  render(); var keys=Object.keys(changed); if(!keys.length) return;
+  if(pch!=null) toast('ย้ายไป'+periodName(pch)+'แล้ว');
+  setSync(true);
+  keys.reduce(function(pr,x){return pr.then(function(){return call('saveTask',Object.assign({id:x},changed[x]));});},Promise.resolve())
+    .then(function(){setSync(false);if(pch==null)toast('บันทึกลำดับแล้ว');}).catch(function(){});
+}
 function projOrderSave(box){
   var ids=[].map.call(box.querySelectorAll('[data-id]'),function(x){return x.dataset.id;}), changed=[];
   ids.forEach(function(id,i){var t=byId(S.tasks,id); if(t&&tOrd(t)!==i+1){t.order=i+1; if(String(id).indexOf('tmp')!==0) changed.push(id);}});
@@ -1562,8 +1587,10 @@ function dgStart(e){
   if(!e.target.closest) return;
   var mode='habit', card=null;
   var kid=e.target.closest('#sheet .ptodo .task[data-k]');
+  var hi=!kid&&S.view==='home'&&e.target.closest('#app .hitem[data-h]');
   var pc=!kid&&S.view==='proj'&&e.target.closest('#app .pcard[data-id],#app .prow[data-id]');
   if(kid){ if(e.target.closest('.chk,.dpk,button,input')) return; mode='kid'; card=kid; }
+  else if(hi){ if(e.target.closest('.chk,button,input,select')) return; mode='home'; card=hi; }
   else if(pc){ if(e.target.closest('.pkc,.pchev,button,input')) return; mode='proj'; card=pc; }
   else { if(S.view!=='habits') return; card=e.target.closest('.card.habit[data-id]'); if(!card||e.target.closest('button,.ring,input')) return; }
   var p=dgPoint(e); if(!p) return;
@@ -1576,6 +1603,10 @@ function dgLift(){
   if(!DG) return; var c=DG.card;
   DG.on=true; var rr=c.getBoundingClientRect(); DG.grab=DG.y-rr.top; DG.gx=DG.x-rr.left;
   c.classList.add('dragging');
+  if(DG.mode==='home'){ // แสดงช่วงที่ว่างให้วางได้ แล้วเลื่อนจอชดเชยให้งานยังอยู่ใต้นิ้ว
+    var t0=c.getBoundingClientRect().top; document.body.classList.add('hdrag');
+    var r2=c.getBoundingClientRect(); if(r2.top!==t0) window.scrollBy(0,r2.top-t0);
+    DG.grab=Math.min(DG.grab,c.getBoundingClientRect().height-4);}
   if(navigator.vibrate) navigator.vibrate(15);
   DG.scroll=setInterval(function(){
     if(!DG||!DG.on) return; var dy=DG.y<90?-10:DG.y>innerHeight-150?10:0;
@@ -1584,6 +1615,15 @@ function dgLift(){
 }
 function dgPlace(){
   var c=DG.card; c.style.transform='';
+  if(DG.mode==='home'){ // ลากได้ทั้งในช่วงเดียวกันและข้ามช่วง
+    var zs=[].slice.call(document.querySelectorAll('#app .hzone')), y=DG.y, zone=null, best=1e9;
+    zs.forEach(function(z){var r=z.getBoundingClientRect(), dd=y<r.top?r.top-y:y>r.bottom?y-r.bottom:0; if(dd<best||(dd===0&&best===0)){best=dd;zone=z;}});
+    if(zone){ var hl=zone.querySelector('.hlist'), before=null, kids=[].slice.call(hl.children);
+      for(var i=0;i<kids.length;i++){var o=kids[i]; if(o===c) continue; var q=o.getBoundingClientRect(); if(y<q.top+q.height/2){before=o;break;}}
+      if(c.parentNode!==hl||c.nextSibling!==before) hl.insertBefore(c,before); }
+    var rr=c.getBoundingClientRect(); c.style.transform='translateY('+((y-DG.grab-rr.top)/DG.z)+'px)';
+    return;
+  }
   if(S.wide&&(DG.mode==='habit'||(DG.mode==='proj'&&c.classList.contains('pcard')))){ // 2 คอลัมน์: หาการ์ดที่อยู่ใต้เมาส์แล้วสลับตำแหน่ง
     var all=[].slice.call(c.parentNode.children);
     for(var i=0;i<all.length;i++){var o=all[i]; if(o===c||!o.dataset||!o.dataset.id) continue;
@@ -1614,6 +1654,7 @@ function dgEnd(e){
   c.classList.remove('dragging'); c.style.transform='';
   if(mode==='kid') return kidOrderSave(c.parentNode);
   if(mode==='proj') return projOrderSave(c.parentNode);
+  if(mode==='home'){document.body.classList.remove('hdrag'); return homeOrderSave(c);}
   var ids=[];[].forEach.call(c.parentNode.querySelectorAll('.card.habit[data-id]'),function(x){if(x.dataset.ids)ids=ids.concat(x.dataset.ids.split(','));else ids.push(x.dataset.id);});
   S.habits.forEach(function(h){if(ids.indexOf(String(h.id))<0)ids.push(String(h.id));});
   var changed=[];
@@ -1627,12 +1668,12 @@ function dgEnd(e){
 document.addEventListener('touchstart',dgStart,{passive:true});
 document.addEventListener('touchmove',dgMove,{passive:false});
 document.addEventListener('touchend',dgEnd,{passive:false});
-document.addEventListener('touchcancel',function(){var m=DG&&DG.mode;if(DG&&DG.on){DG.card.classList.remove('dragging');DG.card.style.transform='';}dgCancel();if(m!=='kid')render();});
+document.addEventListener('touchcancel',function(){document.body.classList.remove('hdrag');var m=DG&&DG.mode;if(DG&&DG.on){DG.card.classList.remove('dragging');DG.card.style.transform='';}dgCancel();if(m!=='kid')render();});
 document.addEventListener('mousedown',dgStart);
 document.addEventListener('mousemove',dgMove);
 document.addEventListener('mouseup',dgEnd);
 document.addEventListener('click',function(e){if(S.noClick&&Date.now()-S.noClick<400){e.stopPropagation();e.preventDefault();}},true);
-document.addEventListener('contextmenu',function(e){if(DG||(e.target.closest&&e.target.closest('.card.habit,.ptodo .task,.pcard,.prow')))e.preventDefault();});
+document.addEventListener('contextmenu',function(e){if(DG||(e.target.closest&&e.target.closest('.card.habit,.ptodo .task,.pcard,.prow,.hitem[data-h]')))e.preventDefault();});
 
 function delHabit(id){
   if(!confirm('ลบ habit นี้?'))return;
