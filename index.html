@@ -216,6 +216,15 @@
   .ptodo .task[data-k]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:#fff}
   .ptodo .task.dragging{position:relative;z-index:30;box-shadow:0 8px 20px rgba(0,0,0,.18);border-radius:10px}
   .pcard.pdone{opacity:.55}
+  .pst{flex:none;border:0;background:none;padding:0 2px;font-size:15px;line-height:1.2;cursor:pointer;border-radius:6px}
+  .pst:hover{background:#ECECEF}
+  .pdim{opacity:.6}
+  .pseg{overflow-x:auto;max-width:100%;scrollbar-width:none}.pseg::-webkit-scrollbar{display:none}
+  .pseg button{white-space:nowrap}
+  #pstmenu{position:fixed;z-index:200;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:6px;display:none;min-width:170px}
+  #pstmenu button{display:flex;gap:10px;width:100%;border:0;background:none;font:inherit;font-size:15px;padding:9px 10px;border-radius:9px;text-align:left;cursor:pointer;color:var(--ink)}
+  #pstmenu button:hover,#pstmenu button.on{background:#F2F2F7}
+  #pstmenu button.on{font-weight:600}
   .grip{flex:none;align-self:center;color:#AEAEB2;font-size:19px;line-height:1;padding:4px 2px 4px 4px;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
   .grip:hover{color:var(--sub)}
   .dragging .grip{cursor:grabbing;color:var(--sub)}
@@ -231,9 +240,9 @@
   .prow .pmini{flex:none;width:60px;height:5px;border-radius:3px;background:#ECECEF;overflow:hidden}
   .prow .pmini i{display:block;height:100%;background:var(--green)}
   .prow .pcnt{flex:none;font-size:12px;color:var(--sub);min-width:30px;text-align:right}
-  .prow .pr2{display:flex;gap:6px;align-items:center;margin:3px 0 0 30px;font-size:12px;color:#55555C;min-width:0}
+  .prow .pr2{display:flex;gap:6px;align-items:center;margin:3px 0 0 56px;font-size:12px;color:#55555C;min-width:0}
   .prow .pr2 .nx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-  .prow .pnext{margin:6px 0 2px 30px;max-height:none}
+  .prow .pnext{margin:6px 0 2px 56px;max-height:none}
   .prow.pdone{opacity:.55}
   .pcard .stg{font-size:11px;padding:1px 7px;border-radius:8px;background:var(--gold-soft);color:#A87A0C;font-weight:600}
   .pnew{display:flex;gap:6px;margin:0 0 12px}.pnew input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;background:#fff}
@@ -931,14 +940,35 @@ function periodName(c){for(var i=0;i<PERIODS.length;i++)if(PERIODS[i][0]===c)ret
 
 /* ================= PROJECTS: หัวข้อใหญ่ → โปรเจกต์ → to do ================= */
 var AREAS=['งานวิจัย','Lecture/Present','AI / App'];
-S.area=AREAS[0]; S.pstage='active';
+S.area=AREAS[0]; S.pstage='open';
+var PST=[['active','🟢','กำลังทำ'],['wait','⏳','รอคนอื่น'],['pause','⏸️','พักไว้'],['maybe','💭','รอตัดสินใจ'],['done','✅','เสร็จแล้ว']];
+function pstOf(k){for(var i=0;i<PST.length;i++)if(PST[i][0]===k)return PST[i];return PST[0];}
+function pstBtn(t){var x=pstOf(pStage(t));return '<button class="pst" title="'+x[2]+' · กดเพื่อเปลี่ยนสถานะ" onclick="pStMenu(\''+t.id+'\',event)">'+x[1]+'</button>';}
+function pStMenu(id,ev){
+  ev.stopPropagation(); ev.preventDefault();
+  var m=document.getElementById('pstmenu'); if(!m){m=document.createElement('div');m.id='pstmenu';document.body.appendChild(m);
+    document.addEventListener('click',function(e){if(!e.target.closest('#pstmenu,.pst'))m.style.display='none';});
+    addEventListener('scroll',function(){m.style.display='none';},true);}
+  var cur=pStage(byId(S.tasks,id));
+  m.innerHTML=PST.map(function(x){return '<button class="'+(x[0]===cur?'on':'')+'" onclick="pQuick(\''+id+'\',\''+x[0]+'\')"><span>'+x[1]+'</span>'+x[2]+'</button>';}).join('');
+  m.style.display='block';
+  var r=ev.currentTarget.getBoundingClientRect(), w=m.offsetWidth, h=m.offsetHeight;
+  m.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';
+  m.style.top=(r.bottom+6+h>innerHeight-8?Math.max(8,r.top-h-6):r.bottom+6)+'px';
+}
+function pStCh(st){return st==='done'?{status:'done',done_at:S.today,stage:''}:{status:'todo',done_at:'',stage:st==='active'?'':st};}
+function pQuick(id,st){
+  document.getElementById('pstmenu').style.display='none';
+  var t=byId(S.tasks,id), ch=pStCh(st); Object.assign(t,ch); render();
+  call('saveTask',Object.assign({id:id},ch)).then(function(){toast(pstOf(st)[1]+' '+pstOf(st)[2]);});
+}
 function isProj(t){return t&&t.kind==='project';}
 function projOf(area){return S.tasks.filter(function(t){return isProj(t)&&!String(t.parent||"")&&t.category===area;});}
-function pStage(t){return t.status==='done'?'done':t.stage==='wait'?'wait':'active';}
+function pStage(t){return t.status==='done'?'done':['wait','pause','maybe'].indexOf(t.stage)>=0?t.stage:'active';}
 function areaEmoji(a){var c=cat(a);return c?c.emoji:'📁';}
 function navProj(){
   var el=document.getElementById('navproj'); if(!el) return;
-  el.innerHTML=AREAS.map(function(a){var n=projOf(a).filter(function(t){return pStage(t)!=='done';}).length;
+  el.innerHTML=AREAS.map(function(a){var n=projOf(a).filter(function(t){var g=pStage(t);return g==='active'||g==='wait';}).length;
     return '<button data-v="proj" data-a="'+esc(a)+'" class="'+(S.view==='proj'&&S.area===a?'on':'')+'" onclick="openArea(\''+esc(a)+'\')"><span>'+areaEmoji(a)+'</span>'+esc(a)+'<small>'+n+'</small></button>';}).join('');
 }
 function openArea(a){S.area=a||S.area||AREAS[0];go('proj');}
@@ -956,12 +986,12 @@ function kidOrderSave(list){
 }
 function kidToggle(kid,ev){ev.stopPropagation();toggleTask(kid);}
 function viewArea(){
-  var a=S.area, all=projOf(a), list=all.filter(function(t){return S.pstage==='all'||pStage(t)===S.pstage;});
-  var cnt={active:0,wait:0,done:0}; all.forEach(function(t){cnt[pStage(t)]++;});
-  list.sort(function(x,y){var o={active:0,wait:1,done:2};return o[pStage(x)]-o[pStage(y)]||tOrd(x)-tOrd(y)||String(x.due||'9999').localeCompare(String(y.due||'9999'));});
+  var a=S.area, all=projOf(a), list=all.filter(function(t){var g=pStage(t);return S.pstage==='all'||(S.pstage==='open'?g!=='done':g===S.pstage);});
+  var cnt={open:0,active:0,wait:0,pause:0,maybe:0,done:0,all:all.length}; all.forEach(function(t){var g=pStage(t);cnt[g]++;if(g!=='done')cnt.open++;});
+  list.sort(function(x,y){return (pStage(x)==='done')-(pStage(y)==='done')||tOrd(x)-tOrd(y)||String(x.due||'9999').localeCompare(String(y.due||'9999'));});
   var h='<h1>'+areaEmoji(a)+' '+esc(a)+'</h1>'
     +'<div class="toolbar"><div class="seg">'+AREAS.map(function(x){return '<button class="'+(x===a?'on':'')+'" onclick="openArea(\''+esc(x)+'\')">'+areaEmoji(x)+(S.wide?' '+esc(x):'')+'</button>';}).join('')+'</div>'
-    +'<div class="seg">'+[['active','กำลังทำ'],['wait','รอคนอื่น'],['done','เสร็จแล้ว'],['all','ทั้งหมด']].map(function(x){return '<button class="'+(S.pstage===x[0]?'on':'')+'" onclick="S.pstage=\''+x[0]+'\';render()">'+x[1]+(x[0]!=='all'?' '+cnt[x[0]]:'')+'</button>';}).join('')+'</div>'
+    +'<div class="seg pseg">'+[['open','','ยังไม่เสร็จ']].concat(PST).concat([['all','','ทั้งหมด']]).map(function(x){return '<button title="'+x[2]+'" class="'+(S.pstage===x[0]?'on':'')+'" onclick="S.pstage=\''+x[0]+'\';render()">'+(x[1]?x[1]+(S.wide?' '+x[2]:''):x[2])+' '+cnt[x[0]]+'</button>';}).join('')+'</div>'
     +'<div class="seg">'+[['card','▦ Card'],['list','☰ List']].map(function(x){return '<button class="'+(S.pview===x[0]?'on':'')+'" onclick="S.pview=\''+x[0]+'\';lsSet(\'pl_pview\',\''+x[0]+'\');render()">'+x[1]+'</button>';}).join('')+'</div></div>'
     +'<div class="pnew"><input id="np" placeholder="+ โปรเจกต์ใหม่ใน '+esc(a)+'…" onkeydown="if(event.key===\'Enter\')newProject()"><button class="chip" onclick="newProject()">เพิ่ม</button></div>';
   if(!list.length) h+='<div class="card"><div class="empty">ยังไม่มีโปรเจกต์ในแท็บนี้</div></div>';
@@ -980,8 +1010,8 @@ function projCard(t){
   var next=k.filter(function(x){return x.status!=='done';});
   var pct=k.length?Math.round(d/k.length*100):(st==='done'?100:0);
   var meta=[k.length?d+'/'+k.length+' งาน':'ยังไม่มี to do']; if(t.due) meta.push('ส่ง '+shortDate(t.due)); if(st==='done'&&t.done_at) meta=['เสร็จ '+shortDate(t.done_at)];
-  return '<div class="pcard'+(st==='done'?' pdone':'')+'" data-id="'+esc(t.id)+'" onclick="openProject(\''+t.id+'\')"><div class="ph">'+(st==='done'?'✅':'📁')+' <span>'+esc(t.task)+'</span>'
-    +(st==='wait'?' <span class="stg">รอ</span>':'')+'<small>'+meta.join(' · ')+'</small>'+GRIP+'</div>'
+  return '<div class="pcard'+(st==='done'?' pdone':st==='pause'||st==='maybe'?' pdim':'')+'" data-id="'+esc(t.id)+'" onclick="openProject(\''+t.id+'\')"><div class="ph">'+pstBtn(t)+'<span>'+esc(t.task)+'</span>'
+    +'<small>'+meta.join(' · ')+'</small>'+GRIP+'</div>'
     +'<div class="pbar"><i style="width:'+pct+'%"></i></div>'
     +(next.length&&st!=='done'?'<div class="pnext">'+next.map(function(x){var late=x.date&&x.date<S.today;return '<div class="pk"><span class="pkc" onclick="kidToggle(\''+x.id+'\',event)"></span><span>'+esc(x.task)+(x.date?' <span class="pill'+(late?' over':'')+'">'+(late?'ค้าง ':'')+shortDate(x.date)+'</span>':'')+'</span></div>';}).join('')+'</div>':'')
     +'</div>';
@@ -991,13 +1021,13 @@ function projRow(t){
   var k=kidsOf(t.id), d=k.filter(function(x){return x.status==='done';}).length, st=pStage(t);
   var next=k.filter(function(x){return x.status!=='done';}), open=!!S.popen[t.id];
   var pct=k.length?Math.round(d/k.length*100):(st==='done'?100:0);
-  var info=[]; if(st==='wait') info.push('<span class="stg" style="font-size:11px;padding:1px 7px;border-radius:8px;background:var(--gold-soft);color:#A87A0C;font-weight:600;flex:none">⏳ รอ</span>');
+  var info=[]; if(st!=='active'&&st!=='done') info.push('<span style="flex:none;color:var(--sub)">'+pstOf(st)[2]+'</span>');
   if(t.due) info.push('<span class="pill'+(t.due<S.today&&st!=='done'?' over':'')+'" style="flex:none">ส่ง '+shortDate(t.due)+'</span>');
   if(st==='done') info.push('<span class="nx">เสร็จ'+(t.done_at?' '+shortDate(t.done_at):'')+'</span>');
   else if(next.length&&!open) info.push('<span class="nx">ถัดไป: '+esc(next[0].task)+'</span>');
   else info.push('<span class="nx muted">ยังไม่มี to do</span>');
-  return '<div class="prow'+(st==='done'?' pdone':'')+'" data-id="'+esc(t.id)+'"><div class="pr1">'
-    +'<button class="pchev" onclick="pToggleRow(\''+t.id+'\')">'+(next.length?(open?'▾':'▸'):'')+'</button>'
+  return '<div class="prow'+(st==='done'?' pdone':st==='pause'||st==='maybe'?' pdim':'')+'" data-id="'+esc(t.id)+'"><div class="pr1">'
+    +'<button class="pchev" onclick="pToggleRow(\''+t.id+'\')">'+(next.length?(open?'▾':'▸'):'')+'</button>'+pstBtn(t)
     +'<div class="pname" onclick="openProject(\''+t.id+'\')">'+esc(t.task)+'</div>'
     +'<div class="pmini"><i style="width:'+pct+'%"></i></div><div class="pcnt">'+(k.length?d+'/'+k.length:'')+'</div>'+GRIP+'</div>'
     +'<div class="pr2">'+info.join('')+'</div>'
@@ -1020,10 +1050,7 @@ function newProject(){
 function delLoose(id){var t=byId(S.tasks,id);if(!confirm('ลบงาน "'+t.task+'"?'))return;S.tasks=S.tasks.filter(function(x){return String(x.id)!==String(id)&&String(x.parent||"")!==String(id);});render();call('deleteTask',id).then(function(){toast('ลบแล้ว');});}
 function makeProject(id){var t=byId(S.tasks,id);t.kind='project';render();call('saveTask',{id:id,kind:'project'}).then(function(){toast('เป็นโปรเจกต์แล้ว');});}
 function pUpdate(id,ch){var t=byId(S.tasks,id);Object.assign(t,ch);render();call('saveTask',Object.assign({id:id},ch));openProject(id);}
-function pSetStage(id,st){
-  if(st==='done') pUpdate(id,{status:'done',done_at:S.today,stage:''});
-  else pUpdate(id,{status:'todo',done_at:'',stage:st==='wait'?'wait':''});
-}
+function pSetStage(id,st){pUpdate(id,pStCh(st));}
 function openProject(id){
   var t=byId(S.tasks,id); if(!t) return;
   var k=kidsOf(id);
@@ -1031,7 +1058,7 @@ function openProject(id){
   var h='<input class="ptitle" value="'+esc(t.task)+'" onchange="if(this.value.trim())pUpdate(\''+id+'\',{task:this.value.trim()})">'
     +'<div class="muted" style="font-size:13px">'+areaEmoji(t.category)+' '+esc(t.category||'-')+' · '+d+'/'+k.length+' งานเสร็จ</div>'
     +'<div class="pbar"><i style="width:'+(k.length?Math.round(d/k.length*100):0)+'%"></i></div>'
-    +'<div class="field"><div class="opts">'+[['active','▶︎ กำลังทำ'],['wait','⏳ รอคนอื่น'],['done','✅ เสร็จแล้ว']].map(function(x){return '<button class="'+(st===x[0]?'on':'')+'" onclick="pSetStage(\''+id+'\',\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div></div>'
+    +'<div class="field"><div class="opts">'+PST.map(function(x){return '<button class="'+(st===x[0]?'on':'')+'" onclick="pSetStage(\''+id+'\',\''+x[0]+'\')">'+x[1]+' '+x[2]+'</button>';}).join('')+'</div></div>'
     +'<div class="row2"><div class="field"><label>กำหนดส่ง</label><input type="date" value="'+esc(t.due)+'" onchange="pUpdate(\''+id+'\',{due:this.value})"></div>'
     +'<div class="field"><label>หัวข้อ</label><select onchange="pUpdate(\''+id+'\',{category:this.value})">'+AREAS.concat(S.categories.map(function(c){return c.name;}).filter(function(n){return AREAS.indexOf(n)<0;})).map(function(n){return '<option'+(n===t.category?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select></div></div>'
     +'<div class="period">To do ของโปรเจกต์ <span class="muted" style="font-weight:400;font-size:11px">· กดค้าง หรือลากที่ ⠿ เพื่อสลับลำดับ</span></div><div class="ptodo" data-p="'+esc(id)+'">'
