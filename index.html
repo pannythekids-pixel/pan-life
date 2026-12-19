@@ -321,19 +321,29 @@
   .selrow>span{font-size:12px;color:var(--sub);flex:none;width:34px}
   .selrow .chip{flex:none}
   .selrow .dpk{position:relative;overflow:hidden}.selrow .dpk input{position:absolute;inset:0;opacity:0}
-  body.wide .selbar{left:250px;bottom:20px;max-width:760px}
+  body.wide .selbar{left:206px;bottom:20px;max-width:760px}
   /* ===== จอกว้าง (MacBook / iPad แนวนอน) ===== */
-  body.wide{padding-left:230px}
+  body.wide{padding-left:186px}
   body.wide main{max-width:none;margin:0;padding:26px 34px 60px}
   body.wide .wonly{display:block!important}
-  body.wide nav{left:0;right:auto;top:0;bottom:0;width:230px;max-width:none;border-radius:0;flex-direction:column;padding:22px 14px;gap:3px;overflow-y:auto;
+  body.wide nav{left:0;right:auto;top:0;bottom:0;width:186px;max-width:none;border-radius:0;flex-direction:column;padding:16px 10px;gap:1px;overflow-y:auto;
     box-shadow:none;border-right:1px solid var(--line);background:rgba(250,250,252,.95)}
-  body.wide nav .brand{font-weight:800;font-size:22px;margin:0 8px 14px;letter-spacing:-.3px}
-  body.wide nav .navq{width:100%;border:1px solid var(--line);border-radius:12px;padding:9px 10px;font:inherit;font-size:14px;background:#fff;margin-bottom:12px}
-  body.wide nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;padding:10px 12px;font-size:15px;border-radius:12px}
+  body.wide nav .brand{font-weight:800;font-size:18px;margin:0 8px 10px;letter-spacing:-.3px}
+  body.wide nav .navq{width:100%;border:1px solid var(--line);border-radius:10px;padding:7px 9px;font:inherit;font-size:12.5px;background:#fff;margin-bottom:8px}
+  body.wide nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:9px;padding:7px 10px;font-size:13px;border-radius:9px}
   body.wide nav button.wonly{display:flex!important}
-  body.wide nav button span{font-size:18px;width:22px;text-align:center}
-  body.wide nav .keys{margin-top:auto;font-size:11px;color:var(--sub);line-height:1.6;padding:0 8px}
+  body.wide nav button span{font-size:15px;width:18px;text-align:center}
+  body.wide nav .navcol{color:var(--sub);margin-top:6px}
+  body.wide #navproj button small{font-size:11.5px}body.wide .addarea{font-size:12.5px;padding:6px 10px}
+  /* แถบซ้ายแบบย่อ เหลือแต่ไอคอน */
+  body.wide.navmini{padding-left:62px}body.wide.navmini .selbar{left:82px}
+  body.wide.navmini nav{width:62px;padding:16px 8px;align-items:center}
+  body.wide.navmini nav .brand{font-size:15px;margin:0 0 10px}
+  body.wide.navmini nav .navq,body.wide.navmini nav .keys,body.wide.navmini nav .navsec,body.wide.navmini .addarea,body.wide.navmini #navproj small,body.wide.navmini #navproj .grip,body.wide.navmini .aform{display:none!important}
+  body.wide.navmini nav button{font-size:0;width:44px;padding:8px;justify-content:center;gap:0}
+  body.wide.navmini nav button span{font-size:17px;width:auto}
+  body.wide.navmini #navproj{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+  body.wide nav .keys{margin-top:auto;font-size:10px;color:var(--sub);line-height:1.6;padding:0 8px}
   body.wide .fab{right:30px;bottom:30px}
   body.wide .sheet{left:auto;right:0;top:0;bottom:0;width:460px;max-width:none;max-height:none;margin:0;border-radius:22px 0 0 22px;
     transform:translateX(105%);padding:24px 22px;box-shadow:-8px 0 30px rgba(0,0,0,.12)}
@@ -396,6 +406,7 @@
   <button data-v="proj" class="monly" onclick="openArea(S.area)"><span>📁</span>โปรเจกต์</button>
   <button data-v="library" onclick="go('library')"><span>📚</span>คลัง</button>
   <div class="wonly navsec">โปรเจกต์</div><div class="wonly" id="navproj"></div>
+  <button class="wonly navcol" id="navcol" onclick="toggleNav()"><span>«</span>ย่อแถบ</button>
   <div class="wonly keys">ปุ่มลัด: N งานใหม่ · I จดความคิด · 1–7 สลับหน้า · / ค้นหา · Esc ปิด</div>
 </nav>
 <div class="backdrop" id="backdrop" onclick="closeSheet()"></div>
@@ -999,7 +1010,7 @@ document.addEventListener('keydown',function(e){
   var k=e.key.toLowerCase(), views=['home','tasks','week','events','habits','library','proj'];
   if(k==='n'){e.preventDefault();openTask({date:S.view==='home'?hd():''});}
   else if(k==='i'){e.preventDefault();S.taskMode='idea';go('tasks');setTimeout(function(){var n=document.getElementById('ni');if(n)n.focus();},30);}
-  else if(k==='/'){var q=document.getElementById('navq');if(q&&S.wide){e.preventDefault();q.focus();}}
+  else if(k==='/'){var q=document.getElementById('navq');if(q&&S.wide){e.preventDefault();if(document.body.classList.contains('navmini'))toggleNav(false);q.focus();}}
   else if(/^[1-7]$/.test(k)){var v=views[+k-1]; if(v==='week'&&!S.wide) return; e.preventDefault(); go(v);}
 });
 
@@ -1098,10 +1109,16 @@ function isProj(t){return t&&t.kind==='project';}
 function projOf(area){return S.tasks.filter(function(t){return isProj(t)&&!String(t.parent||"")&&t.category===area;});}
 function pStage(t){return t.status==='done'?'done':['wait','pause','maybe'].indexOf(t.stage)>=0?t.stage:'active';}
 function areaEmoji(a){var c=cat(a);return c?c.emoji:'📁';}
+function toggleNav(v){
+  var on=v===undefined?!document.body.classList.contains('navmini'):v;
+  document.body.classList.toggle('navmini',on); lsSet('pl_navmini',on?'1':'');
+  var b=document.getElementById('navcol'); if(b) b.innerHTML=on?'<span>»</span>ขยายแถบ':'<span>«</span>ย่อแถบ';
+  [].forEach.call(document.querySelectorAll('#nav>button'),function(x){var sp=x.querySelector('span');x.title=x.textContent.slice(sp?sp.textContent.length:0).trim();});
+}
 function navProj(){
   var el=document.getElementById('navproj'); if(!el) return;
   el.innerHTML=AREAS.map(function(a){var n=projOf(a).filter(function(t){var g=pStage(t);return g==='active'||g==='wait';}).length;
-    return '<button data-v="proj" data-a="'+esc(a)+'" class="'+(S.view==='proj'&&S.area===a?'on':'')+'" onclick="openArea(\''+esc(a)+'\')"><span>'+areaEmoji(a)+'</span>'+esc(a)+'<small>'+n+'</small>'+GRIP+'</button>';}).join('')
+    return '<button title="'+esc(a)+'" data-v="proj" data-a="'+esc(a)+'" class="'+(S.view==='proj'&&S.area===a?'on':'')+'" onclick="openArea(\''+esc(a)+'\')"><span>'+areaEmoji(a)+'</span>'+esc(a)+'<small>'+n+'</small>'+GRIP+'</button>';}).join('')
     +(S.aform?aFormHTML():'<button class="addarea" onclick="aOpen()">＋ เพิ่มหัวข้อ</button>');
 }
 function openArea(a){S.area=a||S.area||AREAS[0];go('proj');}
@@ -1971,6 +1988,7 @@ document.addEventListener('touchmove',dgMove,{passive:false});
 document.addEventListener('touchend',dgEnd,{passive:false});
 document.addEventListener('touchcancel',function(){document.body.classList.remove('hdrag');var m=DG&&DG.mode;if(DG&&DG.on){DG.card.classList.remove('dragging');DG.card.style.transform='';}dgCancel();if(m!=='kid')render();});
 document.addEventListener('mousedown',dgStart);
+toggleNav(!!lsGet('pl_navmini'));
 document.addEventListener('mousemove',dgMove);
 document.addEventListener('mouseup',dgEnd);
 document.addEventListener('click',function(e){if(S.noClick&&Date.now()-S.noClick<400){e.stopPropagation();e.preventDefault();}},true);
