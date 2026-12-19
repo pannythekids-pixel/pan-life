@@ -199,6 +199,23 @@
   .btn.ghost{background:#F0F0F3;color:var(--ink)}.btn.danger{background:#FFE5E3;color:var(--red);flex:none;padding:13px 16px}
   .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;border-radius:14px;font-size:14px;z-index:30;display:none}
   .wonly{display:none!important}
+  .numin{flex:none;width:86px;border:2px solid var(--green);border-radius:14px;padding:9px 8px;font:inherit;font-size:18px;font-weight:600;text-align:center;background:#fff}
+  .numin.has{background:var(--green);color:#fff}
+  .numwk button.l2 b{font-size:11px}
+  .numgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+  .numgrid label{display:flex;flex-direction:column;font-size:11px;color:var(--sub);margin:0}
+  .numgrid input{padding:7px;font-size:15px}
+  .latehead{display:flex;align-items:center;gap:6px;padding:6px 2px 8px;border-bottom:1px solid var(--line);margin-bottom:4px;flex-wrap:wrap}
+  .latehead span{flex:1;font-weight:700;font-size:14px;color:var(--red);cursor:pointer;min-width:150px}
+  .chk.selc{border-color:var(--q2)!important}.chk.selc.on{background:var(--q2)}
+  .task.picked{background:#F3F7FF;border-radius:10px}
+  .selbar{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 84px);max-width:620px;margin:0 auto;z-index:15;background:#fff;border-radius:20px;box-shadow:0 8px 30px rgba(0,0,0,.2);padding:10px 12px}
+  .selbar .selt{display:flex;align-items:center;gap:6px;margin-bottom:6px}.selbar .selt b{flex:1}
+  .selrow{display:flex;gap:6px;overflow-x:auto;padding:3px 0;align-items:center;scrollbar-width:none}.selrow::-webkit-scrollbar{display:none}
+  .selrow>span{font-size:12px;color:var(--sub);flex:none;width:34px}
+  .selrow .chip{flex:none}
+  .selrow .dpk{position:relative;overflow:hidden}.selrow .dpk input{position:absolute;inset:0;opacity:0}
+  body.wide .selbar{left:250px;bottom:20px;max-width:760px}
   /* ===== จอกว้าง (MacBook / iPad แนวนอน) ===== */
   body.wide{padding-left:230px}
   body.wide main{max-width:none;margin:0;padding:26px 34px 60px}
@@ -398,7 +415,7 @@ function homeWide(){
     +'<div>'+yearCard()+focusCard()+'<h2>Upcoming Events <small>'+upcoming().filter(cdOn).length+'</small></h2>'+eventList(upcoming().filter(cdOn).slice(0,6))+'</div></div>';
 }
 function homeTodo(){
-  return '<h2>To do '+(hd()===S.today?'วันนี้':'วัน'+TH_DAYS[pd(hd()).getDay()]+' '+shortDate(hd()))+' <small>'+todayDoneCount()+' <button class="chip" onclick="S.pickDate=hd()===S.today?\'\':hd();openPicker()">☀️ เลือกงานมาทำ</button></small></h2>'+dayStrip()+todayTasks();
+  return '<h2>To do '+(hd()===S.today?'วันนี้':'วัน'+TH_DAYS[pd(hd()).getDay()]+' '+shortDate(hd()))+' <small>'+todayDoneCount()+' <button class="chip'+(S.sel?' on':'')+'" onclick="S.sel?endSel():startSel([])">'+(S.sel?'ยกเลิก':'☑ เลือก')+'</button> <button class="chip" onclick="S.pickDate=hd()===S.today?\'\':hd();openPicker()">☀️ เลือกงานมาทำ</button></small></h2>'+dayStrip()+todayTasks()+selBar();
 }
 function yearCard(){
   var d=pd(S.today), y=d.getFullYear();
@@ -518,10 +535,21 @@ function doneCal(id){
   calOf(hd()).forEach(function(x){if(x.cal_id===id)c=x;});
   if(c) saveTask({task:c.title,period:c.period,time:c.time,date:hd(),quadrant:'Q1',status:'done',done_at:S.today,cal_id:c.cal_id,category:'',note:c.calendar});
 }
+function isLate(t){return t.status!=='done'&&!isIdea(t)&&((t.date&&t.date<S.today)||(!t.date&&t.due&&t.due<S.today));}
+function lateList(){return S.tasks.filter(function(t){return !String(t.parent)&&isLate(t);});}
 function todayTasks(){
   var list=S.tasks.filter(isTodayTask);
   var out='<div class="card">';
   var any=false;
+  if(hd()===S.today){
+    var late=list.filter(isLate); list=list.filter(function(t){return !isLate(t);});
+    if(late.length){ any=true; var lo=lsGet('pl_lateopen')==='1';
+      out+='<div class="latehead"><span onclick="lsSet(\'pl_lateopen\',\''+(lo?'0':'1')+'\');render()">'+(lo?'▾':'▸')+' ⏳ ค้างจากวันก่อน <b>'+late.length+'</b></span>'
+        +'<button class="chip" onclick="moveTasks(lateList().map(function(t){return t.id;}),{date:addD(S.today,1)})">→ พรุ่งนี้ทั้งหมด</button>'
+        +'<button class="chip" onclick="startSel(lateList().map(function(t){return t.id;}))">เลือก…</button></div>';
+      if(lo) late.sort(function(a,b){return String(a.date||a.due).localeCompare(String(b.date||b.due));}).forEach(function(t){out+=taskRow(t,true);});
+    }
+  }
   PERIODS.forEach(function(p){
     var items=list.filter(function(t){return (t.period||'Other')===p[0];})
       .concat(calPending().filter(function(c){return c.period===p[0];}))
@@ -590,6 +618,11 @@ function taskRow(t,withChildren){
   else if(t.date && t.date<S.today && !done) meta.push('<span class="pill over">ค้างจาก '+shortDate(t.date)+'</span>');
   var kids=children(t.id);
   if(kids.length) meta.push(kids.filter(function(k){return k.status==='done';}).length+'/'+kids.length+' งานย่อย');
+  var selm=S.sel&&S.view==='home';
+  if(selm){ if(String(t.parent)) return '';
+    var on=!!S.sel[t.id];
+    return '<div class="task'+(on?' picked':'')+'" onclick="toggleSel(\''+t.id+'\')"><div class="chk selc'+(on?' on':'')+'">'+(on?'✓':'')+'</div>'
+      +'<div class="t"><div class="n">'+esc(t.task)+'</div>'+(meta.length?'<div class="meta">'+meta.join(' ')+'</div>':'')+'</div></div>'; }
   var h='<div class="task'+(done?' isdone':'')+(String(t.parent)?' sub':'')+'"'+(S.wide&&!String(t.parent)?' draggable="true" ondragstart="dragTask(event,\''+t.id+'\')"':'')+'>'
     +'<div class="chk'+(done?' done':'')+'" style="border-color:'+(QUADS[t.quadrant]||QUADS.Q2).color+'" onclick="toggleTask(\''+t.id+'\')">'+(done?'✓':'')+'</div>'
     +'<div class="t" onclick="openTask(byId(S.tasks,\''+t.id+'\'))"><div class="n">'+esc(t.task)+'</div>'
@@ -819,6 +852,36 @@ document.addEventListener('keydown',function(e){
   else if(/^[1-6]$/.test(k)){var v=views[+k-1]; if(v==='week'&&!S.wide) return; e.preventDefault(); go(v);}
 });
 
+/* ================= เลือกหลายงานแล้วย้าย (แทน cut/paste) ================= */
+S.sel=null;
+function startSel(ids){S.sel={};(ids||[]).forEach(function(id){S.sel[id]=1;});if(S.view!=='home')go('home');else render();}
+function endSel(){S.sel=null;render();}
+function toggleSel(id){if(S.sel[id])delete S.sel[id];else S.sel[id]=1;render();}
+function selIds(){return S.sel?Object.keys(S.sel):[];}
+function selBar(){
+  if(!S.sel) return '';
+  var n=selIds().length, days=[];for(var i=0;i<7;i++)days.push(addD(S.today,i));
+  return '<div class="selbar"><div class="selt"><b>เลือก '+n+' งาน</b>'
+    +'<button class="chip" onclick="selAllVisible()">เลือกทั้งหมด</button><button class="chip" onclick="endSel()">ยกเลิก</button></div>'
+    +'<div class="selrow"><span>ย้ายไป</span>'+days.map(function(d,i){return '<button class="chip" '+(n?'':'disabled')+' onclick="moveTasks(selIds(),{date:\''+d+'\'})">'+(i===0?'วันนี้':i===1?'พรุ่งนี้':dayLabel(d))+'</button>';}).join('')
+    +'<label class="chip dpk">📅 เลือกวัน<input type="date" onchange="if(this.value)moveTasks(selIds(),{date:this.value})"></label>'
+    +'<button class="chip" onclick="moveTasks(selIds(),{date:\'\'})">เอาออกจากวัน</button></div>'
+    +'<div class="selrow"><span>ช่วง</span>'+PERIODS.map(function(p){return '<button class="chip" '+(n?'':'disabled')+' onclick="moveTasks(selIds(),{period:\''+(p[0]==='Other'?'':p[0])+'\'})">'+p[1]+'</button>';}).join('')+'</div></div>';
+}
+function selAllVisible(){
+  S.tasks.filter(isTodayTask).forEach(function(t){if(t.status!=='done')S.sel[t.id]=1;}); render();
+}
+function moveTasks(ids,ch){
+  if(!ids.length) return toast('ยังไม่ได้เลือกงาน');
+  ids.forEach(function(id){var t=byId(S.tasks,id); if(t) Object.assign(t,ch);});
+  S.sel=null; render();
+  var label='date' in ch?(ch.date?(ch.date===S.today?'วันนี้':ch.date===addD(S.today,1)?'พรุ่งนี้':'วัน'+TH_DAYS[pd(ch.date).getDay()]+' '+shortDate(ch.date)):'ไม่ลงวัน'):(ch.period?periodName(ch.period):'อื่นๆ');
+  toast('ย้าย '+ids.length+' งานไป'+label+'แล้ว'); setSync(true);
+  ids.reduce(function(pr,id){return pr.then(function(){return call('saveTask',Object.assign({id:id},ch));});},Promise.resolve())
+    .then(function(){setSync(false);}).catch(function(){});
+}
+function periodName(c){for(var i=0;i<PERIODS.length;i++)if(PERIODS[i][0]===c)return PERIODS[i][1];return c;}
+
 function openTask(t){
   t=t||{}; var isNew=!t.id;
   var parents=S.tasks.filter(function(x){return !String(x.parent)&&x.status!=='done'&&!isIdea(x)&&x.id!==t.id;});
@@ -1014,6 +1077,7 @@ function tickHabit(id,delta){
 /* ติ๊กย้อนหลัง: 0 → 1 … ครบ → ข้าม → 0 */
 function cycleDay(id,date){
   if(date>S.today) return;
+  if(isNum(byId(S.habits,id))) return openHabit(byId(S.habits,id));
   var h=byId(S.habits,id), c=logOf(id,date), n=c<0?0:c>=needOf(h)?-1:c+1;
   setLog(id,date,n);
   if(document.getElementById('sheet').classList.contains('open')) openHabit(h);
@@ -1026,7 +1090,59 @@ function schedText(h){
   if(isPaused(h,S.today)) t.push('⏸ พักถึง '+shortDate(h.paused_until));
   return t.join(' · ');
 }
+function isNum(h){return h&&h.type==='number';}
+function numVal(h,d){var v=logOf(h.id,d);return v>0?v:null;}
+function numBefore(h,d,maxBack){for(var i=1;i<=(maxBack||30);i++){var x=addD(d,-i),v=numVal(h,x);if(v!=null)return {d:x,v:v};}return null;}
+function fmtDelta(x){if(x==null||isNaN(x))return '';x=Math.round(x*10)/10;return (x>0?'▲':x<0?'▼':'±')+Math.abs(x).toFixed(1);}
+function numRow(h,compact){
+  var v=numVal(h,S.today), prev=numBefore(h,S.today,14), wk=null, st=streak(h), u=esc(h.unit||'');
+  for(var i=7;i<=10&&!wk;i++){var x=numVal(h,addD(S.today,-i));if(x!=null)wk={v:x};}
+  var meta=[]; var base=v!=null?v:null;
+  if(prev) meta.push((base!=null?'จาก '+shortDate(prev.d)+' '+fmtDelta(base-prev.v):'ล่าสุด '+prev.v+' '+u+' ('+shortDate(prev.d)+')'));
+  if(wk&&base!=null) meta.push('7 วัน '+fmtDelta(base-wk.v));
+  var heat='';
+  if(!compact) for(var k=6;k>=0;k--){var d=addD(S.today,-k),nv=numVal(h,d);
+    heat+='<button class="'+(nv!=null?'l2':'')+(d===S.today?' today':'')+'" onclick="event.stopPropagation();openHabit(byId(S.habits,\''+h.id+'\'))">'+WD[pd(d).getDay()]+'<b>'+(nv!=null?nv:+d.slice(8))+'</b></button>';}
+  return '<div class="card habit"'+(compact?'':' data-id="'+esc(h.id)+'"')+'>'
+    +'<div class="hicon">'+esc(h.icon||'⚖️')+'</div>'
+    +'<div class="t" onclick="openHabit(byId(S.habits,\''+h.id+'\'))"><div>'+esc(h.name)+(u?' <span class="muted">('+u+')</span>':'')+(st.n>1?' <span class="streak">🔥'+st.n+'</span>':'')+'</div>'
+    +(meta.length?'<div class="meta">'+meta.join(' · ')+'</div>':'')
+    +(heat?'<div class="wk numwk">'+heat+'</div>':'')+'</div>'
+    +'<input class="numin'+(v!=null?' has':'')+'" type="number" inputmode="decimal" step="0.1" min="0" placeholder="'+(prev?prev.v:u||'0')+'" value="'+(v!=null?v:'')+'" onkeydown="if(event.key===\'Enter\')this.blur()" onchange="setNum(\''+h.id+'\',S.today,this.value)">'
+    +'</div>';
+}
+function setNum(id,d,val){
+  var n=parseFloat(String(val).replace(',','.'));
+  if(isNaN(n)||n<=0){setLog(id,d,0);toast('ลบค่า '+shortDate(d)+' แล้ว');return;}
+  n=Math.round(n*10)/10; setLog(id,d,n); toast('บันทึก '+n+' '+(byId(S.habits,id).unit||'')+' แล้ว');
+  if(document.getElementById('sheet').classList.contains('open')) openHabit(byId(S.habits,id));
+}
+S.numRange=30;
+function numChart(h){
+  var R=S.numRange, pts=[];
+  for(var i=R-1;i>=0;i--){var d=addD(S.today,-i),v=numVal(h,d); if(v!=null) pts.push({i:R-1-i,v:v,d:d});}
+  if(!pts.length) return '<div class="empty">ยังไม่มีข้อมูล</div>';
+  var mn=Math.min.apply(null,pts.map(function(p){return p.v;})), mx=Math.max.apply(null,pts.map(function(p){return p.v;}));
+  if(mx-mn<1){var c=(mx+mn)/2;mn=c-0.5;mx=c+0.5;} var pad=(mx-mn)*0.15; mn-=pad; mx+=pad;
+  var W=320,H=140,L=34,T=8,B=20, x=function(i){return L+(W-L-6)*(R<=1?0:i/(R-1));}, y=function(v){return T+(H-T-B)*(1-(v-mn)/(mx-mn));};
+  var line=pts.map(function(p){return x(p.i).toFixed(1)+','+y(p.v).toFixed(1);}).join(' ');
+  var g='', ticks=[mx-pad,(mx+mn)/2,mn+pad];
+  ticks.forEach(function(t){g+='<line x1="'+L+'" x2="'+(W-6)+'" y1="'+y(t).toFixed(1)+'" y2="'+y(t).toFixed(1)+'" stroke="#EEE"/><text x="'+(L-4)+'" y="'+(y(t)+3).toFixed(1)+'" text-anchor="end" font-size="9" fill="#8E8E93">'+t.toFixed(1)+'</text>';});
+  g+='<text x="'+L+'" y="'+(H-5)+'" font-size="9" fill="#8E8E93">'+shortDate(addD(S.today,-(R-1)))+'</text><text x="'+(W-6)+'" y="'+(H-5)+'" font-size="9" fill="#8E8E93" text-anchor="end">วันนี้</text>';
+  var dots=pts.map(function(p){return '<circle cx="'+x(p.i).toFixed(1)+'" cy="'+y(p.v).toFixed(1)+'" r="2.6" fill="#B76E79"><title>'+shortDate(p.d)+' '+p.v+'</title></circle>';}).join('');
+  var first=pts[0].v,last=pts[pts.length-1].v;
+  return '<div class="opts" style="margin-bottom:6px">'+[30,90,180].map(function(r){return '<button class="'+(R===r?'on':'')+'" onclick="S.numRange='+r+';openHabit(byId(S.habits,\''+h.id+'\'))">'+r+' วัน</button>';}).join('')
+    +'<span class="muted" style="margin-left:auto;align-self:center;font-size:13px">ล่าสุด <b style="color:var(--ink)">'+last+'</b> '+esc(h.unit||'')+' · ช่วงนี้ '+fmtDelta(last-first)+'</span></div>'
+    +'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;background:#FAFAFC;border-radius:12px">'+g+'<polyline points="'+line+'" fill="none" stroke="#B76E79" stroke-width="2" stroke-linejoin="round"/>'+dots+'</svg>';
+}
+function numLogEditor(h){
+  var out='<div class="field" style="margin-top:10px"><label>แก้ค่าย้อนหลัง (เว้นว่าง = ลบ)</label><div class="numgrid">';
+  for(var i=0;i<14;i++){var d=addD(S.today,-i),v=numVal(h,d);
+    out+='<label><span>'+(i===0?'วันนี้':dayLabel(d))+'</span><input type="number" inputmode="decimal" step="0.1" value="'+(v!=null?v:'')+'" onchange="setNum(\''+h.id+'\',\''+d+'\',this.value)"></label>';}
+  return out+'</div></div>';
+}
 function habitRow(h,compact,inGroup){
+  if(isNum(h)) return numRow(h,compact);
     var need=needOf(h), raw=logOf(h.id,S.today), c=Math.max(0,raw), full=c>=need, skip=raw<0, st=streak(h);
     var heat='';
     if(!compact){
@@ -1151,7 +1267,8 @@ function openHabit(h){
   h=h||{times_per_day:1,active:true,icon:'⭐'}; var isNew=!h.id; S.form=JSON.parse(JSON.stringify(h));
   S.form.days=daysOf(h);
   var html='<h3>'+(isNew?'เพิ่ม Habit':esc(h.icon||'')+' '+esc(h.name))+'</h3>';
-  if(!isNew){
+  if(!isNew&&isNum(h)){ html+=numChart(h)+numLogEditor(h); }
+  else if(!isNew){
     var st=streak(h), ss=stats(h), skipped=logOf(h.id,S.today)<0;
     html+='<div class="stats"><div><b>🔥'+st.n+'</b><span>streak ('+st.unit+')</span></div>'
       +'<div><b>'+(ss.best==null?'-':ss.best)+'</b><span>streak ดีสุด</span></div>'
@@ -1165,6 +1282,8 @@ function openHabit(h){
   }
   html+='<div class="row2"><div class="field" style="flex:0 0 70px"><label>ไอคอน</label><input id="h_icon" value="'+esc(h.icon)+'"></div>'
     +'<div class="field"><label>ชื่อ</label><input id="h_name" value="'+esc(h.name)+'"></div></div>'
+    +'<div class="row2"><div class="field"><label>ชนิด</label><select id="h_type"><option value="">ติ๊กว่าทำแล้ว</option><option value="number"'+(isNum(h)?' selected':'')+'>ใส่ตัวเลข (เช่น น้ำหนัก)</option></select></div>'
+    +'<div class="field"><label>หน่วย (ถ้าเป็นตัวเลข)</label><input id="h_unit" value="'+esc(h.unit)+'" placeholder="kg"></div></div>'
     +'<div class="row2"><div class="field"><label>กลุ่ม</label><input id="h_group" value="'+esc(h.group)+'" placeholder="ผิว / ยา / สุขภาพ / เรียน"></div>'
     +'<div class="field"><label>ครั้งต่อวัน</label><input type="number" min="1" id="h_times" value="'+esc(h.times_per_day)+'"></div></div>'
     +'<div class="field"><label>ทำวันไหนบ้าง (ไม่เลือก = ทุกวัน)</label><div class="opts">'+WD.map(function(w){return '<button class="'+(S.form.days.indexOf(w)>=0?'on':'')+'" onclick="toggleWd(\''+w+'\',this)">'+w+'</button>';}).join('')+'</div></div>'
@@ -1190,6 +1309,7 @@ function submitHabit(){
   f.per_week=document.getElementById('h_week').value;
   var pz=document.getElementById('h_pause'); if(pz) f.paused_until=pz.value;
   f.fold=document.getElementById('h_fold').checked;
+  f.type=document.getElementById('h_type').value; f.unit=document.getElementById('h_unit').value;
   var mates=S.habits.filter(function(x){return f.group&&x.group===f.group&&String(x.id)!==String(f.id)&&isFold(x)!==f.fold;});
   mates.forEach(function(x){x.fold=f.fold;});
   mates.reduce(function(pr,x){return pr.then(function(){return call('saveHabit',{id:x.id,fold:f.fold});});},Promise.resolve()).catch(function(){});
@@ -1205,7 +1325,7 @@ function dgStart(e){
   if(S.view!=='habits'||DG) return;
   if(e.type==='mousedown'&&e.button!==0) return;
   var card=e.target.closest&&e.target.closest('.card.habit[data-id]');
-  if(!card||e.target.closest('button,.ring')) return;
+  if(!card||e.target.closest('button,.ring,input')) return;
   var p=dgPoint(e); if(!p) return;
   DG={card:card,x0:p.x,y0:p.y,x:p.x,y:p.y,on:false,timer:setTimeout(dgLift,450)};
 }
