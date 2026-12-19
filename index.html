@@ -624,8 +624,10 @@ function saveFocus(k,v){S.daily[k]=v;S.daily.date=S.today;call('saveDaily',S.dai
 S.homeDay='';S.calDays={};
 function hd(){return S.homeDay&&S.homeDay>=S.today?S.homeDay:S.today;}
 function isIdea(t){return t.status==='idea';}
+/* งานที่ยืนเองได้ในหน้า To do: ไม่มีงานแม่ หรือเป็น to do ของโปรเจกต์ (โปรเจกต์ไม่ได้ขึ้นพร้อมลูกทุกวัน) */
+function solo(t){var pid=String(t.parent||""); if(!pid) return true; var p=byId(S.tasks,pid); return !p||isProj(p);}
 function isTodayTask(t){
-  if(String(t.parent||"")||isIdea(t))return false;
+  if(!solo(t)||isIdea(t))return false;
   var d=hd();
   if(isProj(t)) return (t.date||t.due)===d; // โปรเจกต์ขึ้นเฉพาะวันที่ลงไว้ (หรือวันกำหนดส่ง) ไม่ค้างข้ามวัน
   if(d!==S.today) return t.date===d || (!t.date && t.due===d);
@@ -645,7 +647,7 @@ function calInfoBar(d){
   return a.map(function(c){return '<div class="calinfo"><span>'+esc(c.title)+'</span><small>'+esc(c.calendar)+'</small></div>';}).join('');
 }
 function dayCount(d){
-  var n=S.tasks.filter(function(t){return !String(t.parent||"")&&t.status!=='done'&&!isIdea(t)&&(t.date===d||(!t.date&&t.due===d));}).length;
+  var n=S.tasks.filter(function(t){return solo(t)&&t.status!=='done'&&!isIdea(t)&&(t.date===d||(!t.date&&t.due===d));}).length;
   // โปรเจกต์ที่มีทั้งวันจัดและกำหนดส่ง นับเฉพาะวันจัด (เงื่อนไขด้านบนนับแล้ว)
   var c=(d===S.today||S.calDays[d])?calPending(d).length:0;
   return {n:n,c:c};
@@ -693,7 +695,7 @@ function doneCal(id){
   if(c) saveTask({task:c.title,period:c.period,time:c.time,date:hd(),quadrant:'Q1',status:'done',done_at:S.today,cal_id:c.cal_id,category:'',note:c.calendar});
 }
 function isLate(t){return t.status!=='done'&&!isIdea(t)&&!isProj(t)&&((t.date&&t.date<S.today)||(!t.date&&t.due&&t.due<S.today));}
-function lateList(){return S.tasks.filter(function(t){return !String(t.parent||"")&&isLate(t);});}
+function lateList(){return S.tasks.filter(function(t){return solo(t)&&isLate(t);});}
 function todayTasks(){
   var list=S.tasks.filter(isTodayTask);
   var out='<div class="card">'+calInfoBar(hd());
@@ -716,7 +718,7 @@ function todayTasks(){
     out+='<div class="hzone'+(items.length?'':' empty')+'" data-p="'+p[0]+'"><div class="period">'+p[1]+'</div><div class="hlist">';
     items.forEach(function(t){
       if(t.cal_id&&!t.id) return out+='<div class="hitem">'+calRow(t)+'</div>';
-      var mv=canDrag&&!t.time&&t.status!=='done'&&!isProj(t);
+      var mv=canDrag&&!t.time&&t.status!=='done'&&!isProj(t)&&!String(t.parent||''); // to do ของโปรเจกต์เรียงในหน้าโปรเจกต์
       out+='<div class="hitem"'+(mv?' data-h="'+esc(t.id)+'"':'')+'>'+taskRow(t,true,mv)+'</div>';
     });
     out+='</div></div>';
@@ -783,14 +785,15 @@ function taskRow(t,withChildren,grip){
   else if(t.date && t.date<S.today && !done) meta.push('<span class="pill over">ค้างจาก '+shortDate(t.date)+'</span>');
   var kids=children(t.id);
   if(kids.length&&!isProj(t)) meta.push(kids.filter(function(k){return k.status==='done';}).length+'/'+kids.length+' งานย่อย');
+  var pj=isProj(t), pk0=String(t.parent||"")&&byId(S.tasks,t.parent), pkid=pk0&&isProj(pk0);
+  if(pkid) meta.unshift('<span class="pill pjp">📁 '+esc(pk0.task)+'</span>');
   var selm=S.sel&&S.view==='home';
-  if(selm){ if(String(t.parent||"")) return '';
+  if(selm){ if(String(t.parent||"")&&!pkid) return '';
     var on=!!S.sel[t.id];
     return '<div class="task'+(on?' picked':'')+'" onclick="toggleSel(\''+t.id+'\')"><div class="chk selc'+(on?' on':'')+'">'+(on?'✓':'')+'</div>'
       +'<div class="t"><div class="n">'+esc(t.task)+'</div>'+(meta.length?'<div class="meta">'+meta.join(' ')+'</div>':'')+'</div></div>'; }
-  var pj=isProj(t);
   if(pj){var pk=kidsOf(t.id); meta.unshift('<span class="pill pjp">โปรเจกต์ · '+pk.filter(function(k){return k.status==='done';}).length+'/'+pk.length+' งาน</span>'); if(t.date&&t.due&&t.due!==t.date) meta=meta.filter(function(m){return m.indexOf('ส่ง ')<0;}).concat(['<span class="pill">ส่ง '+shortDate(t.due)+'</span>']); else if(!t.date&&t.due) meta=meta.filter(function(m){return m.indexOf('ส่ง ')<0;}).concat(['<span class="pill">📌 วันกำหนดส่ง</span>']);}
-  var h='<div class="task'+(done?' isdone':'')+(pj?' pjrow':'')+(String(t.parent||"")?' sub':'')+'"'+(S.wide&&S.view!=='home'&&!String(t.parent||"")?' draggable="true" ondragstart="dragTask(event,\''+t.id+'\')"':'')+'>'
+  var h='<div class="task'+(done?' isdone':'')+(pj?' pjrow':'')+(String(t.parent||"")&&!pkid?' sub':'')+'"'+(S.wide&&S.view!=='home'&&!String(t.parent||"")?' draggable="true" ondragstart="dragTask(event,\''+t.id+'\')"':'')+'>'
     +'<div class="chk'+(done?' done':'')+'" style="border-color:'+(QUADS[t.quadrant]||QUADS.Q2).color+'" onclick="toggleTask(\''+t.id+'\')">'+(done?'✓':'')+'</div>'
     +'<div class="t" onclick="'+(pj?'openProject(\''+t.id+'\')':'openTask(byId(S.tasks,\''+t.id+'\'))')+'"><div class="n">'+(pj?'📁 ':'')+esc(t.task)+'</div>'
     +(meta.length?'<div class="meta">'+meta.join(' ')+'</div>':'')+'</div>'+(grip?GRIP:'')+'</div>';
@@ -968,8 +971,8 @@ function viewWeek(){
   back+='</div>';
   var cols=days.map(function(d){
     var x=pd(d), isT=d===S.today;
-    var list=S.tasks.filter(function(t){return !String(t.parent||"")&&!isIdea(t)&&(t.date===d||(!t.date&&t.due===d));});
-    var late=isT?S.tasks.filter(function(t){return !String(t.parent||"")&&!isIdea(t)&&!isProj(t)&&t.status!=='done'&&t.date&&t.date<S.today;}):[];
+    var list=S.tasks.filter(function(t){return solo(t)&&!isIdea(t)&&(t.date===d||(!t.date&&t.due===d));});
+    var late=isT?S.tasks.filter(function(t){return solo(t)&&!isIdea(t)&&!isProj(t)&&t.status!=='done'&&t.date&&t.date<S.today;}):[];
     var cal=d<S.today?[]:calPending(d);
     var open=list.filter(function(t){return t.status!=='done';}).length+cal.length;
     var c='<div class="wkday'+(isT?' today':'')+(x.getDay()===0||x.getDay()===6?' we':'')+'"><h4>'+TH_DAYS[x.getDay()]+' '+x.getDate()+'<span>'+open+' งาน</span></h4>'+(d<S.today?'':calInfo(d).map(function(e){return '<div class="calinfo sm">'+esc(e.title)+'</div>';}).join(''));
