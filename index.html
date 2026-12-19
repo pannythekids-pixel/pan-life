@@ -1177,9 +1177,18 @@ function openProject(id){
         +'<div class="t" onclick="openTask(byId(S.tasks,\''+x.id+'\'))"><div class="n">'+esc(x.task)+'</div></div>'
         +(dn?'':'<label class="dpk'+(late?' over':'')+'">'+(x.date?(late?'ค้าง ':'📅 ')+shortDate(x.date):'📅 ลงวัน')+'<input type="date" value="'+esc(x.date)+'" onchange="pKidDate(\''+x.id+'\',\''+id+'\',this.value)"></label>'+GRIP)+'</div>';}).join('')
     +'</div><form class="quick" onsubmit="addKid(\''+id+'\');return false"><input id="pk" enterkeyhint="done" autocomplete="off" placeholder="+ เพิ่ม to do… (Enter เพื่อเพิ่มต่อ)"><button type="submit" class="chip">เพิ่ม</button></form>'
-    +'<div class="field" style="margin-top:14px"><label>โน้ตโปรเจกต์ (ลิงก์, ไอเดีย, ผู้ร่วมงาน)</label><textarea rows="4" onchange="pUpdate(\''+id+'\',{note:this.value})">'+esc(t.note)+'</textarea></div>'
+    +'<div class="field" style="margin-top:14px"><label>โน้ตโปรเจกต์ (ลิงก์, ไอเดีย, ผู้ร่วมงาน)</label><textarea id="pnote" rows="4" oninput="pNoteDirty()" onkeydown="if(event.key===\'Enter\'&&(event.metaKey||event.ctrlKey)){event.preventDefault();pNoteSave(\''+id+'\')}" onchange="pNoteSave(\''+id+'\')">'+esc(t.note)+'</textarea>'
+    +'<div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:6px"><span id="pnst" class="muted" style="font-size:12px"></span><button class="chip" id="pnbtn" style="display:none" onclick="pNoteSave(\''+id+'\')">💾 บันทึกโน้ต</button></div></div>'
     +'<div class="actions"><button class="btn ghost" onclick="openTask(byId(S.tasks,\''+id+'\'))">แก้ไขแบบละเอียด</button><button class="btn ghost" style="flex:none" onclick="if(confirm(\'เปลี่ยนกลับเป็นงานธรรมดา?\')){closeSheet();var t=byId(S.tasks,\''+id+'\');t.kind=\'\';render();call(\'saveTask\',{id:\''+id+'\',kind:\'\'});}">ไม่ใช่โปรเจกต์</button></div>';
   var sh=document.getElementById('sheet'), y=sh.scrollTop, was=sh.classList.contains('open'); openSheet(h); if(was) sh.scrollTop=y;
+}
+function pNoteDirty(){var b=document.getElementById('pnbtn'),st=document.getElementById('pnst');if(b)b.style.display='';if(st)st.textContent='ยังไม่ได้บันทึก';}
+function pNoteSave(id){
+  var el=document.getElementById('pnote'); if(!el) return; var t=byId(S.tasks,id), v=el.value;
+  var b=document.getElementById('pnbtn'),st=document.getElementById('pnst');
+  if(String(t.note||'')===v){if(b)b.style.display='none';if(st)st.textContent='';return;}
+  t.note=v; render(); if(b)b.style.display='none'; if(st)st.textContent='กำลังบันทึก…';
+  call('saveTask',{id:id,note:v}).then(function(){var x=document.getElementById('pnst');if(x)x.textContent='✓ บันทึกแล้ว';});
 }
 function pKidDate(kid,pid,d){var t=byId(S.tasks,kid);t.date=d;render();call('saveTask',{id:kid,date:d}).then(function(){toast(d?'ลงวัน '+shortDate(d)+' แล้ว':'เอาออกจากวันแล้ว');});openProject(pid);}
 function addKid(pid){
