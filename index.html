@@ -220,6 +220,7 @@
   #navproj button{position:relative}#navproj .grip{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:15px;padding:4px;opacity:0}#navproj button:hover .grip,#navproj button.dragging .grip{opacity:1}#navproj button:hover small,#navproj button.dragging small{opacity:0}
   #navproj button.dragging{background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.15);position:relative;z-index:5}
   .task.pjrow{background:#F4F1FF;border-radius:12px;padding-left:8px;padding-right:8px}.task.pjrow .chk{border-color:#9575CD!important}.pill.pjp{background:#EDE7F6;color:#5E35B1}.wkc.pjrow{background:#F4F1FF}
+  .task.ghost{opacity:.55}.wkc.ghost{opacity:.55}
   .addarea{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:var(--sub);font:inherit;font-size:14px;padding:8px 12px;border-radius:10px;cursor:pointer;text-align:left}
   .addarea:hover{background:#E9E9EE}
   .aform{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin:6px 4px;box-shadow:0 4px 16px rgba(0,0,0,.08);text-align:left;color:var(--ink)}
@@ -626,6 +627,30 @@ function hd(){return S.homeDay&&S.homeDay>=S.today?S.homeDay:S.today;}
 function isIdea(t){return t.status==='idea';}
 /* งานที่ยืนเองได้ในหน้า To do: ไม่มีงานแม่ หรือเป็น to do ของโปรเจกต์ (โปรเจกต์ไม่ได้ขึ้นพร้อมลูกทุกวัน) */
 function solo(t){var pid=String(t.parent||""); if(!pid) return true; var p=byId(S.tasks,pid); return !p||isProj(p);}
+/* งานทำซ้ำ: แสดงรอบล่วงหน้า (ยังติ๊กไม่ได้) ในวันข้างหน้า จนถึงวันสิ้นสุด (until) */
+function repHits(t,d){
+  if(!t.repeat||t.status==='done'||!t.date||d<=t.date||d<=S.today) return false;
+  if(t.until&&d>t.until) return false; if(d>addD(S.today,90)) return false;
+  var a=pd(t.date), b=pd(d);
+  switch(t.repeat){
+    case 'daily': return true;
+    case 'weekly': return a.getDay()===b.getDay();
+    case 'monthly': return a.getDate()===b.getDate();
+    case 'month_end': return pd(addD(d,1)).getDate()===1;
+    case 'yearly': return a.getDate()===b.getDate()&&a.getMonth()===b.getMonth();
+  }
+  return false;
+}
+function ghostsOn(d){return S.tasks.filter(function(t){return solo(t)&&!isIdea(t)&&repHits(t,d);}).map(function(t){return Object.assign({},t,{ghost:true,date:d});});}
+function ghostRow(t){
+  var c=cat(t.category), pp=String(t.parent||"")&&byId(S.tasks,t.parent);
+  var meta=['<span class="pill">🔁 รอบล่วงหน้า</span>'];
+  if(t.time) meta.push('🕐 '+esc(t.time));
+  if(pp&&isProj(pp)) meta.push('<span class="pill pjp">📁 '+esc(pp.task)+'</span>');
+  if(c) meta.push('<span class="pill">'+c.emoji+' '+esc(c.name)+'</span>');
+  return '<div class="task ghost"><div class="chk" style="border-style:dashed" title="ติ๊กได้เมื่อถึงวัน"></div>'
+    +'<div class="t" onclick="openTask(byId(S.tasks,\''+t.id+'\'))"><div class="n">'+esc(t.task)+'</div><div class="meta">'+meta.join(' ')+'</div></div></div>';
+}
 function isTodayTask(t){
   if(!solo(t)||isIdea(t))return false;
   var d=hd();
@@ -649,6 +674,7 @@ function calInfoBar(d){
 function dayCount(d){
   var n=S.tasks.filter(function(t){return solo(t)&&t.status!=='done'&&!isIdea(t)&&(t.date===d||(!t.date&&t.due===d));}).length;
   // โปรเจกต์ที่มีทั้งวันจัดและกำหนดส่ง นับเฉพาะวันจัด (เงื่อนไขด้านบนนับแล้ว)
+  n+=ghostsOn(d).length;
   var c=(d===S.today||S.calDays[d])?calPending(d).length:0;
   return {n:n,c:c};
 }
@@ -697,7 +723,7 @@ function doneCal(id){
 function isLate(t){return t.status!=='done'&&!isIdea(t)&&!isProj(t)&&((t.date&&t.date<S.today)||(!t.date&&t.due&&t.due<S.today));}
 function lateList(){return S.tasks.filter(function(t){return solo(t)&&isLate(t);});}
 function todayTasks(){
-  var list=S.tasks.filter(isTodayTask);
+  var list=S.tasks.filter(isTodayTask).concat(ghostsOn(hd()));
   var out='<div class="card">'+calInfoBar(hd());
   var any=false;
   if(hd()===S.today){
@@ -718,6 +744,7 @@ function todayTasks(){
     out+='<div class="hzone'+(items.length?'':' empty')+'" data-p="'+p[0]+'"><div class="period">'+p[1]+'</div><div class="hlist">';
     items.forEach(function(t){
       if(t.cal_id&&!t.id) return out+='<div class="hitem">'+calRow(t)+'</div>';
+      if(t.ghost) return out+='<div class="hitem">'+ghostRow(t)+'</div>';
       var mv=canDrag&&!t.time&&t.status!=='done'&&!isProj(t)&&!String(t.parent||''); // to do ของโปรเจกต์เรียงในหน้าโปรเจกต์
       out+='<div class="hitem"'+(mv?' data-h="'+esc(t.id)+'"':'')+'>'+taskRow(t,true,mv)+'</div>';
     });
@@ -776,7 +803,7 @@ function children(id){return S.tasks.filter(function(t){return String(t.parent||
 function taskRow(t,withChildren,grip){
   var done=t.status==='done', c=cat(t.category), meta=[];
   if(t.cal_id) meta.push('🗓');
-  if(t.repeat) meta.push('🔁 '+repLabel(t.repeat));
+  if(t.repeat) meta.push('🔁 '+repLabel(t.repeat)+(t.until?' ถึง '+shortDate(t.until):''));
   if(t.time) meta.push('🕐 '+esc(t.time));
   if(fileIds(t).length) meta.push('📎'+fileIds(t).length);
   if((t.money==='in'||t.money==='out')&&amt(t)) meta.push('<span class="pill" style="color:'+(t.money==='in'?'#2E9E4F':'#D64545')+';font-weight:600">'+(t.money==='in'?'+':'−')+baht(amt(t))+'</span>');
@@ -937,6 +964,7 @@ function weekMon(){
 }
 function wkCard(t){
   var done=t.status==='done', c=cat(t.category), q=QUADS[t.quadrant]||QUADS.Q2;
+  if(t.ghost) return '<div class="wkc ghost" onclick="openTask(byId(S.tasks,\''+t.id+'\'))"><div class="chk" style="border-style:dashed"></div><div class="n">🔁 '+esc(t.task)+(t.time?' <span class="muted">'+esc(t.time)+'</span>':'')+'</div></div>';
   if(isProj(t)) return '<div class="wkc pjrow'+(done?' done':'')+'" draggable="true" ondragstart="dragTask(event,\''+t.id+'\')" onclick="openProject(\''+t.id+'\')">'
     +'<div class="chk'+(done?' done':'')+'" style="border-color:#9575CD" onclick="event.stopPropagation();toggleTask(\''+t.id+'\')">'+(done?'✓':'')+'</div>'
     +'<div class="n">📁 '+esc(t.task)+(t.time?' <span class="muted">'+esc(t.time)+'</span>':'')+'</div></div>';
@@ -971,7 +999,7 @@ function viewWeek(){
   back+='</div>';
   var cols=days.map(function(d){
     var x=pd(d), isT=d===S.today;
-    var list=S.tasks.filter(function(t){return solo(t)&&!isIdea(t)&&(t.date===d||(!t.date&&t.due===d));});
+    var list=S.tasks.filter(function(t){return solo(t)&&!isIdea(t)&&(t.date===d||(!t.date&&t.due===d));}).concat(ghostsOn(d));
     var late=isT?S.tasks.filter(function(t){return solo(t)&&!isIdea(t)&&!isProj(t)&&t.status!=='done'&&t.date&&t.date<S.today;}):[];
     var cal=d<S.today?[]:calPending(d);
     var open=list.filter(function(t){return t.status!=='done';}).length+cal.length;
@@ -1469,7 +1497,8 @@ function openTask(t){
     +'<div class="field"><label>เวลา (ถ้ามี)</label><input type="time" id="f_time" value="'+esc(f.time)+'"></div></div>'
     +'<div class="row2"><div class="field"><label>Deadline</label><input type="date" id="f_due" value="'+esc(f.due)+'"></div>'
     +'<div class="field"><label>หมวด</label><select id="f_cat"><option value="">-</option>'+S.categories.map(function(c){return '<option'+(c.name===f.category?' selected':'')+'>'+esc(c.name)+'</option>';}).join('')+'</select></div></div>'
-    +'<div class="field"><label>ทำซ้ำ</label><select id="f_rep">'+REPEATS.map(function(r){return '<option value="'+r[0]+'"'+((f.repeat||'')===r[0]?' selected':'')+'>'+r[1]+'</option>';}).join('')+'</select></div>'
+    +'<div class="row2"><div class="field"><label>ทำซ้ำ</label><select id="f_rep">'+REPEATS.map(function(r){return '<option value="'+r[0]+'"'+((f.repeat||'')===r[0]?' selected':'')+'>'+r[1]+'</option>';}).join('')+'</select></div>'
+    +'<div class="field"><label>ซ้ำถึงวันที่ (ไม่ใส่ = ไม่สิ้นสุด)</label><input type="date" id="f_until" value="'+esc(f.until)+'"></div></div>'
     +'<div class="field"><label>เป็นงานย่อยของ</label><select id="f_parent"><option value="">- ไม่ใช่งานย่อย -</option>'+parents.map(function(p){return '<option value="'+p.id+'"'+(String(p.id)===String(f.parent||"")?' selected':'')+'>'+esc(p.task)+'</option>';}).join('')+'</select></div>'
     +'<div class="field"><label>โน้ต</label><textarea id="f_note" rows="2">'+esc(f.note)+'</textarea></div>'
     +(isNew?'':attBlock(t))
@@ -1495,7 +1524,7 @@ function submitTask(){
   f.date=document.getElementById('f_date').value; f.time=document.getElementById('f_time').value;
   f.due=document.getElementById('f_due').value; f.category=document.getElementById('f_cat').value;
   f.parent=document.getElementById('f_parent').value; f.note=document.getElementById('f_note').value;
-  f.repeat=document.getElementById('f_rep').value;
+  f.repeat=document.getElementById('f_rep').value; f.until=f.repeat?document.getElementById('f_until').value:'';
   f.kind=document.getElementById('f_proj').checked?'project':'';
   f.money=document.getElementById('f_money').value; f.amount=String(document.getElementById('f_amount').value).replace(/[,฿\s]/g,'');
   f.status=f.status||'todo';
