@@ -1355,7 +1355,7 @@ function attUpload(tid,files){
       return call('saveTask',{id:tid,files:t.files}).then(function(){attRefresh(tid);render();});
     }).catch(function(e){toast('อัปโหลดไม่สำเร็จ: '+(e&&e.message||e));attRefresh(tid);});
   });
-  S.attQ.then(function(){setSync(false);toast('แนบรูปแล้ว');});
+  S.attQ.then(function(){setSync(false);attRefresh(tid);toast('แนบรูปแล้ว');});
 }
 function attPick(tid,inp){attUpload(tid,inp.files);inp.value='';}
 function attDel(tid,fid){
