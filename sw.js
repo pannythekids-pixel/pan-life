@@ -1,5 +1,5 @@
 // เก็บหน้าแอปไว้ในเครื่อง เปิดได้ทันที แล้วอัปเดตเวอร์ชันใหม่เบื้องหลัง
-const CACHE = 'pan-life-v21';
+const CACHE = 'pan-life-v22';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 // cache:'reload' = ข้าม HTTP cache ของเบราว์เซอร์ (GitHub Pages เก็บไว้ 10 นาที) ให้ได้ไฟล์ใหม่จริง
 self.addEventListener('install', e => {
@@ -7,7 +7,7 @@ self.addEventListener('install', e => {
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'pan-life-files').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
