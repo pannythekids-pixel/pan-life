@@ -216,6 +216,9 @@
   .ptodo .task[data-k]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:#fff}
   .ptodo .task.dragging{position:relative;z-index:30;box-shadow:0 8px 20px rgba(0,0,0,.18);border-radius:10px}
   .pcard.pdone{opacity:.55}
+  .calinfo{display:flex;align-items:center;gap:8px;background:#F4EFE9;color:#6B5B4B;border-radius:10px;padding:7px 11px;margin:2px 0 8px;font-size:14px;font-weight:600}
+  .calinfo small{margin-left:auto;font-weight:400;font-size:11px;color:#9A8B7C;white-space:nowrap}
+  .calinfo.sm{font-size:11px;padding:4px 7px;margin:0 0 6px;font-weight:600}
   .pst{flex:none;border:0;background:none;padding:0 2px;font-size:15px;line-height:1.2;cursor:pointer;border-radius:6px}
   .pst:hover{background:#ECECEF}
   .pdim{opacity:.6}
@@ -551,9 +554,16 @@ function isTodayTask(t){
   return (t.date && t.date<=S.today) || (t.due && t.due<=S.today);
 }
 function calOf(d){return d===S.today?S.cal:(S.calDays[d]||[]);}
+/* ปฏิทินที่เป็นแค่ข้อมูล ไม่ต้องติ๊ก (เช่น ตาราง Attending EP) */
+function isInfoCal(c){return /attending ep/i.test(c.calendar||'');}
+function calInfo(d){return calOf(d||hd()).filter(isInfoCal);}
 function calPending(d){
   var linked={}; S.tasks.forEach(function(t){if(t.cal_id)linked[t.cal_id]=1;});
-  return calOf(d||hd()).filter(function(c){return !linked[c.cal_id];});
+  return calOf(d||hd()).filter(function(c){return !linked[c.cal_id]&&!isInfoCal(c);});
+}
+function calInfoBar(d){
+  var a=calInfo(d); if(!a.length) return '';
+  return a.map(function(c){return '<div class="calinfo"><span>'+esc(c.title)+'</span><small>'+esc(c.calendar)+'</small></div>';}).join('');
 }
 function dayCount(d){
   var n=S.tasks.filter(function(t){return !String(t.parent||"")&&t.status!=='done'&&!isIdea(t)&&(t.date===d||(!t.date&&t.due===d));}).length;
@@ -606,7 +616,7 @@ function isLate(t){return t.status!=='done'&&!isIdea(t)&&((t.date&&t.date<S.toda
 function lateList(){return S.tasks.filter(function(t){return !String(t.parent||"")&&isLate(t);});}
 function todayTasks(){
   var list=S.tasks.filter(isTodayTask);
-  var out='<div class="card">';
+  var out='<div class="card">'+calInfoBar(hd());
   var any=false;
   if(hd()===S.today){
     var late=list.filter(isLate); list=list.filter(function(t){return !isLate(t);});
@@ -869,7 +879,7 @@ function viewWeek(){
     var late=isT?S.tasks.filter(function(t){return !String(t.parent||"")&&!isIdea(t)&&t.status!=='done'&&t.date&&t.date<S.today;}):[];
     var cal=d<S.today?[]:calPending(d);
     var open=list.filter(function(t){return t.status!=='done';}).length+cal.length;
-    var c='<div class="wkday'+(isT?' today':'')+(x.getDay()===0||x.getDay()===6?' we':'')+'"><h4>'+TH_DAYS[x.getDay()]+' '+x.getDate()+'<span>'+open+' งาน</span></h4>';
+    var c='<div class="wkday'+(isT?' today':'')+(x.getDay()===0||x.getDay()===6?' we':'')+'"><h4>'+TH_DAYS[x.getDay()]+' '+x.getDate()+'<span>'+open+' งาน</span></h4>'+(d<S.today?'':calInfo(d).map(function(e){return '<div class="calinfo sm">'+esc(e.title)+'</div>';}).join(''));
     if(late.length) c+='<div class="wkzone"><label style="color:var(--red)">ค้างจากก่อนหน้า ('+late.length+')</label>'+late.map(wkCard).join('')+'</div>';
     PERIODS.forEach(function(pp){
       var it=list.filter(function(t){return (t.period||'Other')===pp[0];}).sort(function(a,b){return String(a.time||'99').localeCompare(String(b.time||'99'));});
