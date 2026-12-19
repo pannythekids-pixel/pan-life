@@ -1719,6 +1719,15 @@ function dgEnd(e){
   changed.reduce(function(pr,id){return pr.then(function(){return call('saveHabit',{id:id,order:byId(S.habits,id).order});});},Promise.resolve())
     .then(function(){setSync(false);toast('บันทึกลำดับแล้ว');}).catch(function(){});
 }
+/* กด Enter ในช่องพิมพ์ของหน้าแก้ไข = บันทึก (ยกเว้นตอนกำลังเลือกคำจากแป้นพิมพ์) */
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Enter'||e.isComposing||e.keyCode===229||e.shiftKey) return;
+  var el=e.target; if(!el||el.tagName!=='INPUT'||!el.closest('#sheet')) return;
+  if(/^(checkbox|date|time|file)$/i.test(el.type)||el.closest('form')||el.getAttribute('onkeydown')) return;
+  if(el.classList.contains('ptitle')){e.preventDefault();el.blur();return;}
+  var btns=document.querySelectorAll('#sheet .actions .btn:not(.danger):not(.ghost)'), b=btns[btns.length-1];
+  if(b){e.preventDefault();el.blur();b.click();}
+});
 document.addEventListener('touchstart',dgStart,{passive:true});
 document.addEventListener('touchmove',dgMove,{passive:false});
 document.addEventListener('touchend',dgEnd,{passive:false});
