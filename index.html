@@ -81,7 +81,7 @@
   .seg button{border:0;background:transparent;padding:7px 12px;border-radius:9px;font:inherit;font-size:14px;color:var(--ink)}
   .seg button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
   .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
-  .chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:16px;padding:6px 11px;font-size:13px;white-space:nowrap}
+  .chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:16px;padding:6px 11px;font-size:13px;white-space:nowrap;color:var(--ink);-webkit-appearance:none;appearance:none}
   .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
   .matrix{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .quad{background:var(--card);border-radius:20px;padding:12px;min-height:180px}
@@ -190,7 +190,8 @@
   .field{margin-bottom:12px}
   .field label{display:block;font-size:13px;color:var(--sub);margin-bottom:5px}
   .field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;background:#FAFAFC}
-  .row2{display:flex;gap:10px}.row2>.field{flex:1}
+  .row2{display:flex;gap:10px}.row2>.field{flex:1;min-width:0}
+  .field input[type=date],.field input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:44px;text-align:left;box-sizing:border-box}
   .opts{display:flex;gap:6px;flex-wrap:wrap}
   .opts button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 12px;font:inherit;font-size:14px}
   .opts button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
