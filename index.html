@@ -247,6 +247,7 @@
   .achips button{flex:none;display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:18px;padding:7px 12px;font:inherit;font-size:14px;white-space:nowrap;-webkit-appearance:none}
   .achips button small{color:var(--sub);font-size:12px}.achips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}.achips button.on small{color:#bbb}
   .atts{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+  .attorig{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);margin-top:6px;cursor:pointer}.attorig input{width:auto;margin:0}
   .att{position:relative;width:84px;height:84px;border-radius:12px;overflow:hidden;background:#ECECEF;display:grid;place-items:center;font-size:11px;color:var(--sub);cursor:zoom-in}
   .att img{width:100%;height:100%;object-fit:cover;display:block}
   .att .x{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:12px;line-height:22px;padding:0;cursor:pointer}
@@ -1454,7 +1455,8 @@ function attBlock(t){
   var ids=fileIds(t);
   return '<div class="field" style="margin-top:12px"><label>📎 รูปแนบ <span class="muted" style="font-weight:400">· วางรูปด้วย ⌘V / Ctrl+V ได้</span></label>'
     +'<div class="atts" data-t="'+esc(t.id)+'">'+ids.map(function(f,i){return '<div class="att" data-f="'+esc(f)+'" onclick="attView(\''+t.id+'\','+i+')"><span>กำลังโหลด…</span><button class="x" onclick="event.stopPropagation();attDel(\''+t.id+'\',\''+esc(f)+'\')">✕</button></div>';}).join('')
-    +'<label class="att add">+ เพิ่มรูป<input type="file" accept="image/*" multiple onchange="attPick(\''+t.id+'\',this)"></label></div></div>';
+    +'<label class="att add">+ เพิ่มรูป<input type="file" accept="image/*" multiple onchange="attPick(\''+t.id+'\',this)"></label></div>'
+    +'<label class="attorig"><input type="checkbox"'+(lsGet('pl_attorig')==='1'?' checked':'')+' onchange="lsSet(\'pl_attorig\',this.checked?\'1\':\'\')"> เก็บต้นฉบับ (ไม่ย่อรูป ไฟล์ใหญ่ขึ้น)</label></div>';
 }
 function attImg(id){
   if(S.fileCache[id]) return Promise.resolve(S.fileCache[id]);
@@ -1474,13 +1476,19 @@ function attRefresh(tid){
   var box=document.querySelector('#sheet .atts[data-t="'+tid+'"]'); if(!box) return;
   var tmp=document.createElement('div'); tmp.innerHTML=attBlock(byId(S.tasks,tid)); box.parentNode.replaceWith(tmp.firstChild); attLoad();
 }
-function shrinkImg(file){ // ย่อด้านยาวไม่เกิน 2000px แล้วเป็น JPEG
+/* เตรียมรูปก่อนอัปโหลด: เล็กกว่า 1 MB ส่งไฟล์เดิม, ใหญ่กว่านั้นย่อด้านยาวเหลือ 2400px (JPEG 0.85) ยังซูมอ่านตัวหนังสือได้
+   ถ้าติ๊ก "เก็บต้นฉบับ" ส่งไฟล์เดิมทุกขนาด (ไฟล์ที่เบราว์เซอร์อ่านไม่ได้ เช่น HEIC จะแปลงเป็น JPEG ขนาดเต็มแทน) */
+var IMG_OK=/^image\/(jpeg|png|webp|gif)$/;
+function readB64(file){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(String(r.result).split(',')[1]);};r.onerror=function(){rej(new Error('อ่านไฟล์ไม่ได้'));};r.readAsDataURL(file);});}
+function prepImg(file){
+  var orig=lsGet('pl_attorig')==='1';
+  if(IMG_OK.test(file.type)&&(orig||file.size<1024*1024)) return readB64(file).then(function(b){return {b64:b,mime:file.type,ext:file.type.split('/')[1].replace('jpeg','jpg')};});
   return new Promise(function(res,rej){
     var u=URL.createObjectURL(file), im=new Image();
-    im.onload=function(){var M=2000,w=im.naturalWidth,h=im.naturalHeight,r=Math.min(1,M/Math.max(w,h));
+    im.onload=function(){var M=orig?1e5:2400,w=im.naturalWidth,h=im.naturalHeight,r=Math.min(1,M/Math.max(w,h));
       var c=document.createElement('canvas'); c.width=Math.round(w*r); c.height=Math.round(h*r);
       var g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(u);
-      res(c.toDataURL('image/jpeg',0.85).split(',')[1]);};
+      res({b64:c.toDataURL('image/jpeg',orig?0.92:0.85).split(',')[1],mime:'image/jpeg',ext:'jpg'});};
     im.onerror=function(){URL.revokeObjectURL(u);rej(new Error('อ่านรูปไม่ได้'));};
     im.src=u;
   });
@@ -1492,9 +1500,9 @@ function attUpload(tid,files){
   files.forEach(function(){if(box){var d=document.createElement('div');d.className='att up';d.textContent='กำลังอัปโหลด…';box.insertBefore(d,box.lastChild);}});
   toast('กำลังอัปโหลด '+files.length+' รูป…'); setSync(true);
   files.forEach(function(f){
-    S.attQ=S.attQ.then(function(){return shrinkImg(f);}).then(function(b64){
-      var nm=new Date().toISOString().slice(0,10)+'_'+(byId(S.tasks,tid).task||'pic').slice(0,30)+'.jpg';
-      return call('uploadFile',nm,'image/jpeg',b64);
+    S.attQ=S.attQ.then(function(){return prepImg(f);}).then(function(p){
+      var nm=new Date().toISOString().slice(0,10)+'_'+(byId(S.tasks,tid).task||'pic').slice(0,30)+'.'+p.ext;
+      return call('uploadFile',nm,p.mime,p.b64);
     }).then(function(fid){
       if(!fid) return; var t=byId(S.tasks,tid); t.files=fileIds(t).concat([fid]).join(',');
       return call('saveTask',{id:tid,files:t.files}).then(function(){attRefresh(tid);render();});
