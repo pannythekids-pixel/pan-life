@@ -448,7 +448,8 @@ var EN_MON = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV',
 function api(fn,args){
   var url=lsGet('pl_url'), key=lsGet('pl_key');
   if(!url||!key) return Promise.reject(new Error('ยังไม่ได้ตั้งค่า'));
-  S.pend=(S.pend||0)+1; function done(){S.pend=Math.max(0,S.pend-1);}
+  var wr=!/^(getAll|getCalendar|getFile|stamp)$/.test(fn); if(wr){S.wseq=(S.wseq||0)+1;S.wpend=(S.wpend||0)+1;}
+  S.pend=(S.pend||0)+1; function done(){S.pend=Math.max(0,S.pend-1); if(wr) S.wpend=Math.max(0,S.wpend-1);}
   return fetch(url,{method:'POST',body:JSON.stringify({key:key,fn:fn,args:args||[]})})
     .then(function(r){return r.json();})
     .then(function(j){done(); if(!j.ok) throw new Error(j.error); if(fn==='getAll'&&j.stamp) S.stamp=j.stamp; return j.result;},function(e){done(); throw e;});
@@ -483,8 +484,10 @@ function sortHabits(){
 }
 function setSync(on){S.syncing=on;var el=document.getElementById('sync');if(el)el.style.visibility=on?'visible':'hidden';}
 function load(){
-  setSync(true); S.lastLoad=Date.now();
+  setSync(true); S.lastLoad=Date.now(); var w0=S.wseq||0, busy=S.wpend>0;
   return call('getAll').then(function(json){
+    // มีการบันทึกเกิดขึ้นระหว่างดึงข้อมูล: ข้อมูลชุดนี้เก่ากว่าในเครื่อง อย่าเอามาทับ (ไม่งั้นแถวที่เพิ่งเพิ่มจะหายไปชั่วคราว) แล้วค่อยดึงใหม่
+    if(busy||(S.wseq||0)!==w0||S.wpend>0){ setSync(false); S.needLoad=true; return; }
     lsSet('pl_data',json);
     applyData(JSON.parse(json));
     setSync(false);
@@ -507,8 +510,8 @@ function autoSync(minGap){
    ถ้า Code.gs ยังไม่รองรับ จะใช้วิธีเดิม คือโหลดเต็มทุก 45 วินาที */
 function syncCheck(){
   if(document.hidden||!lsGet('pl_key')||!S.today||S.stampBusy) return;
-  if(S.noStamp) return autoSync(45000);
-  if(S.needLoad){ if(autoSync(0)) S.needLoad=false; return; } // รอจนพิมพ์/ลากเสร็จก่อน
+  if(S.needLoad){ if(autoSync(0)) S.needLoad=false; return; }
+  if(S.noStamp) return autoSync(45000); // รอจนพิมพ์/ลากเสร็จก่อน
   if(DG||S.pend) return;
   S.stampBusy=true;
   api('stamp').then(function(st){S.stampBusy=false;
