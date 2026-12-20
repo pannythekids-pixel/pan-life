@@ -314,6 +314,17 @@
   .pcard .stg{font-size:11px;padding:1px 7px;border-radius:8px;background:var(--gold-soft);color:#A87A0C;font-weight:600}
   .pnew{display:flex;gap:6px;margin:0 0 12px}.pnew input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;background:#fff}
   .ptodo .task{padding:7px 2px;cursor:pointer}
+  .task.rt{background:#E6F7F8;border-left:4px solid #0E9FAE;border-radius:10px;padding:8px 8px 8px 8px;margin:3px 0}
+  .task.rt .chk{border-color:#0E9FAE}
+  .task.rt .chk.done{background:#0E9FAE;border-color:#0E9FAE}
+  .task.rt .meta{color:#0E7F8B;font-weight:600}
+  .task.rt .t{cursor:pointer}
+  .rtb{font-size:10.5px;background:#0E9FAE;color:#fff;border-radius:8px;padding:1px 6px;margin-left:5px;font-weight:600;vertical-align:1px}
+  .zb{flex:none;margin-left:auto;background:#0E9FAE;color:#fff;border:0;border-radius:9px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:600;white-space:nowrap;text-decoration:none;cursor:pointer}
+  .zb.ghost{background:#fff;color:#0E7F8B;border:1px solid #9ED9DE}
+  .task.rt.rthol{background:#F4F4F6;border-left-color:#BBB}
+  .task.rt.rthol .n,.task.rt.rthol .meta{color:#999}
+  .task.rt.rthol .chk{border-color:#CCC;border-style:dashed}
   .pback{display:block;width:auto!important;margin:0 0 6px;padding:6px 12px;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ptodo .dpk{position:relative;overflow:hidden;flex:none;font-size:11px;color:var(--sub);border:1px solid var(--line);border-radius:9px;padding:2px 7px;cursor:pointer}
   .ptodo .dpk input{position:absolute;inset:0;opacity:0}
@@ -495,7 +506,7 @@ function load(){
     // หน้าต่างโปรเจกต์ที่เปิดค้างไว้: อัปเดตตามข้อมูลล่าสุด ถ้ายังไม่ได้พิมพ์แก้อะไร
     var sh=document.getElementById('sheet');
     if(S.pnOpen&&!S.pnDirty&&sh.classList.contains('open')&&!sh.contains(document.activeElement)) openProject(S.pnOpen);
-    loadCalendar();
+    loadCalendar(); loadHol();
   });
 }
 /* ซิงก์อัตโนมัติ: ดึงข้อมูลใหม่ทุก ~45 วินาทีตอนเปิดแอปอยู่ และทุกครั้งที่กลับมาที่หน้าต่าง
@@ -718,6 +729,7 @@ function dayCount(d){
   var n=S.tasks.filter(function(t){return solo(t)&&t.status!=='done'&&!isIdea(t)&&(t.date===d||(!t.date&&t.due===d));}).length;
   // โปรเจกต์ที่มีทั้งวันจัดและกำหนดส่ง นับเฉพาะวันจัด (เงื่อนไขด้านบนนับแล้ว)
   n+=ghostsOn(d).length;
+  n+=routinesOn(d).filter(function(r){return !r.hol&&countOf(r.rt.id,d)<needOf(r.rt);}).length;
   var c=(d===S.today||S.calDays[d])?calPending(d).length:0;
   return {n:n,c:c};
 }
@@ -750,8 +762,9 @@ function prefetchCal(){
     .then(function(){if(S.view==='home'){var y=scrollY;render();scrollTo(0,y);}});
 }
 function todayDoneCount(){
-  var list=S.tasks.filter(isTodayTask);
-  return list.filter(function(t){return t.status==='done';}).length+'/'+(list.length+calPending().length);
+  var list=S.tasks.filter(isTodayTask), rts=routinesOn(hd()).filter(function(r){return !r.hol;});
+  var rd=rts.filter(function(r){return countOf(r.rt.id,hd())>=needOf(r.rt);}).length;
+  return (list.filter(function(t){return t.status==='done';}).length+rd)+'/'+(list.length+calPending().length+rts.length);
 }
 function calRow(c){
   var meta=['🗓 '+(c.allDay?'ทั้งวัน':esc(c.time)+(c.end?'–'+esc(c.end):'')),esc(c.calendar)];
@@ -782,10 +795,12 @@ function todayTasks(){
   PERIODS.forEach(function(p){
     var items=list.filter(function(t){return (t.period||'Other')===p[0];})
       .concat(calPending().filter(function(c){return c.period===p[0];}))
+      .concat(routinesOn(hd()).filter(function(r){return r.period===p[0];}))
       .sort(function(a,b){return String(a.time||'99').localeCompare(String(b.time||'99'))||tOrd(a)-tOrd(b);});
     if(items.length) any=true;
     out+='<div class="hzone'+(items.length?'':' empty')+'" data-p="'+p[0]+'"><div class="period">'+p[1]+'</div><div class="hlist">';
     items.forEach(function(t){
+      if(t.rt) return out+='<div class="hitem">'+rtRow(t,hd())+'</div>';
       if(t.cal_id&&!t.id) return out+='<div class="hitem">'+calRow(t)+'</div>';
       if(t.ghost) return out+='<div class="hitem">'+ghostRow(t)+'</div>';
       var mv=canDrag&&!t.time&&t.status!=='done'&&!isProj(t)&&!String(t.parent||''); // to do ของโปรเจกต์เรียงในหน้าโปรเจกต์
@@ -1724,6 +1739,43 @@ function delEvent(id){
 /* ================= HABITS ================= */
 var WD=['อา','จ','อ','พ','พฤ','ศ','ส'];
 function hOn(h){return h.active===true||String(h.active).toUpperCase()==='TRUE';}
+function tru(v){return v===true||String(v).toUpperCase()==='TRUE';}
+/* Routine = habit ที่ขึ้นเป็นแถวใน To do (เช่น Zoom เช็คชื่อ) ตามวัน/เวลา งดวันหยุดราชการได้ */
+function isRt(h){return tru(h.routine);}
+function holOn(d){return (S.hol||{})[d]||'';}
+function rtLink(h){var u=String(h.link||'').trim();return /^https:\/\//i.test(u)?u:'';}
+function routinesOn(d){
+  return S.habits.filter(function(h){return isRt(h)&&hOn(h)&&!isPaused(h,d)&&(!daysOf(h).length||daysOf(h).indexOf(WD[pd(d).getDay()])>=0);})
+    .map(function(h){return {rt:h,period:h.period||tPer(h.time)||'Other',time:h.time||'',hol:tru(h.holiday_off)?holOn(d):''};});
+}
+function rtRow(r,d){
+  var h=r.rt, need=needOf(h), done=countOf(h.id,d)>=need, fut=d>S.today, link=rtLink(h);
+  var tm=h.time?esc(h.time)+(h.end?'–'+esc(h.end):''):'';
+  var pc=String(h.passcode||'').trim();
+  var meta=r.hol?'งดวันนี้ · '+esc(r.hol):done?'✓ เช็คชื่อแล้ว':(tm+(link?' · Zoom เช็คชื่อ':'')+(pc?' · รหัส '+esc(pc):''));
+  var chk=(r.hol||fut)?'<div class="chk" title="'+(r.hol?'วันหยุดราชการ':'ติ๊กได้เมื่อถึงวัน')+'"'+(fut&&!r.hol?' style="border-style:dashed"':'')+'></div>'
+    :'<div class="chk'+(done?' done':'')+'" onclick="rtTick(\''+h.id+'\',\''+d+'\')">'+(done?'✓':'')+'</div>';
+  var btn='';
+  if(!r.hol&&!done&&!fut) btn=link?'<a class="zb" href="'+esc(link)+'" target="_blank" rel="noopener" onclick="rtTick(\''+h.id+'\',\''+d+'\',1)">เข้า Zoom ↗</a>'
+    :'<button class="zb ghost" onclick="openHabit(byId(S.habits,\''+h.id+'\'))">＋ ลิงก์ Zoom</button>';
+  return '<div class="task rt'+(r.hol?' rthol':'')+(done?' isdone':'')+'">'+chk
+    +'<div class="t" onclick="openHabit(byId(S.habits,\''+h.id+'\'))"><div class="n">'+esc(h.icon||'🎥')+' '+esc(h.name)+(r.hol||done?'':'<span class="rtb">Routine</span>')+'</div><div class="meta">'+meta+'</div></div>'+btn+'</div>';
+}
+function rtTick(id,d,force){
+  var h=byId(S.habits,id), need=needOf(h), c=logOf(id,d);
+  if(force){ var pc=String(h.passcode||'').trim(); // คัดลอกรหัสไว้ วางในหน้า Zoom ได้เลย
+    if(pc&&navigator.clipboard) navigator.clipboard.writeText(pc).then(function(){toast('คัดลอกรหัส '+pc+' แล้ว');},function(){});
+    if(c<need) setLog(id,d,need); return; }
+  setLog(id,d,c>=need?0:need);
+}
+/* วันหยุดราชการไทย (จาก Google Calendar ผ่าน Apps Script) เก็บไว้ในเครื่อง ดึงใหม่วันละครั้ง */
+function loadHol(){
+  if(S.holAt===S.today||S.holBusy) return; S.holBusy=true;
+  api('getHolidays',[addD(S.today,-35),addD(S.today,90)]).then(function(json){
+    S.holBusy=false; try{S.hol=JSON.parse(json)||{};}catch(e){return;} S.holAt=S.today; lsSet('pl_hol',JSON.stringify({at:S.today,d:S.hol})); render();
+  },function(){S.holBusy=false;S.holAt=S.today;});
+}
+(function(){try{var x=JSON.parse(lsGet('pl_hol')||'null'); if(x){S.hol=x.d||{};}}catch(e){}})();
 function needOf(h){return +h.times_per_day||1;}
 function logOf(hid,date){
   for(var i=0;i<S.log.length;i++){var l=S.log[i];if(String(l.habit_id)===String(hid)&&l.date===date)return +l.count||0;}
@@ -1733,7 +1785,7 @@ function countOf(hid,date){return Math.max(0,logOf(hid,date));}
 function addD(date,n){var d=pd(date);d.setDate(d.getDate()+n);return ymd(d);}
 function daysOf(h){return String(h.days||'').split(',').map(function(x){return x.trim();}).filter(Boolean);}
 function isPaused(h,date){return !!h.paused_until && date<=h.paused_until;}
-function scheduled(h,date){var d=daysOf(h);return !d.length||d.indexOf(WD[pd(date).getDay()])>=0;}
+function scheduled(h,date){if(tru(h.holiday_off)&&holOn(date))return false; var d=daysOf(h);return !d.length||d.indexOf(WD[pd(date).getDay()])>=0;}
 function weekStart(date){var d=pd(date);d.setDate(d.getDate()-d.getDay());return ymd(d);}
 function weekDone(h,date){var s=weekStart(date),n=0;for(var i=0;i<7;i++){if(countOf(h.id,addD(s,i))>=needOf(h))n++;}return n;}
 /* สถานะของวัน: done, skip, off (ไม่ใช่วันที่ต้องทำ/พักอยู่), miss, open */
@@ -1752,7 +1804,7 @@ function dueToday(h){
   if(+h.per_week) return weekDone(h,S.today)<+h.per_week;
   return true;
 }
-function activeHabits(){return S.habits.filter(dueToday);}
+function activeHabits(){return S.habits.filter(function(h){return dueToday(h)&&!isRt(h);});}
 function habitDoneCount(){
   var a=activeHabits(); return a.filter(function(h){var st=dayState(h,S.today);return st==='done'||st==='skip';}).length+'/'+a.length;
 }
@@ -2021,6 +2073,11 @@ function openHabit(h){
     +'<div class="field"><label>ทำวันไหนบ้าง (ไม่เลือก = ทุกวัน)</label><div class="opts">'+WD.map(function(w){return '<button class="'+(S.form.days.indexOf(w)>=0?'on':'')+'" onclick="toggleWd(\''+w+'\',this)">'+w+'</button>';}).join('')+'</div></div>'
     +'<div class="field"><label>หรือกำหนดเป็นจำนวนครั้งต่อสัปดาห์ (เว้นว่าง = ไม่ใช้)</label><input type="number" min="1" max="7" id="h_week" value="'+esc(h.per_week)+'" placeholder="เช่น 3"></div>'
     +'<div class="field"><label>ช่วงเวลา</label><div class="opts">'+PERIODS.slice(0,4).map(function(p){return '<button class="'+(h.period===p[0]?'on':'')+'" onclick="pick(\'period\',\''+p[0]+'\',this)">'+p[1]+'</button>';}).join('')+'</div></div>'
+    +'<div class="card" style="background:#E6F7F8;margin:4px 0 12px"><div class="field"><label><input type="checkbox" id="h_rt" '+(isRt(h)?'checked':'')+' style="width:auto"> 🎥 Routine: แสดงเป็นแถวใน To do (ไม่อยู่ใน Today\'s Habits)</label></div>'
+    +'<div class="row2"><div class="field"><label>เริ่ม</label><input type="time" id="h_time" value="'+esc(h.time)+'"></div><div class="field"><label>ถึง</label><input type="time" id="h_end" value="'+esc(h.end)+'"></div></div>'
+    +'<div class="field"><label>ลิงก์ Zoom / ลิงก์เช็คชื่อ</label><input id="h_link" type="url" inputmode="url" placeholder="https://…zoom.us/j/…" value="'+esc(h.link)+'"></div>'
+    +'<div class="field"><label>รหัสเข้าห้อง (ถ้ามี · กดเข้า Zoom แล้วแอปคัดลอกให้)</label><input id="h_pc" autocomplete="off" value="'+esc(h.passcode)+'"></div>'
+    +'<div class="field" style="margin-bottom:0"><label><input type="checkbox" id="h_hol" '+(tru(h.holiday_off)?'checked':'')+' style="width:auto"> งดวันหยุดราชการไทย</label></div></div>'
     +'<div class="field"><label><input type="checkbox" id="h_fold" '+(isFold(h)?'checked':'')+' style="width:auto"> รวม habit ในกลุ่มเดียวกันเป็นแถวเดียว</label></div>'
     +'<div class="field"><label><input type="checkbox" id="h_active" '+(hOn(h)?'checked':'')+' style="width:auto"> ใช้งานอยู่ (แสดงใน Today\'s Habits)</label></div>'
     +'<div class="actions">'+(isNew?'':'<button class="btn danger" onclick="delHabit(\''+h.id+'\')">ลบ</button>')+'<button class="btn" onclick="submitHabit()">บันทึก</button></div>';
@@ -2042,6 +2099,10 @@ function submitHabit(){
   var pz=document.getElementById('h_pause'); if(pz) f.paused_until=pz.value;
   f.fold=document.getElementById('h_fold').checked;
   f.type=document.getElementById('h_type').value; f.unit=document.getElementById('h_unit').value;
+  f.routine=document.getElementById('h_rt').checked; f.time=document.getElementById('h_time').value; f.end=document.getElementById('h_end').value;
+  f.link=document.getElementById('h_link').value.trim(); f.holiday_off=document.getElementById('h_hol').checked; f.passcode=document.getElementById('h_pc').value.trim();
+  if(f.link&&!rtLink(f)) return toast('ลิงก์ต้องขึ้นต้นด้วย https://');
+  if(f.routine&&f.time&&!f.period) f.period=tPer(f.time);
   var mates=S.habits.filter(function(x){return f.group&&x.group===f.group&&String(x.id)!==String(f.id)&&isFold(x)!==f.fold;});
   mates.forEach(function(x){x.fold=f.fold;});
   mates.reduce(function(pr,x){return pr.then(function(){return call('saveHabit',{id:x.id,fold:f.fold});});},Promise.resolve()).catch(function(){});
