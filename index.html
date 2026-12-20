@@ -442,9 +442,10 @@ var EN_MON = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV',
 function api(fn,args){
   var url=lsGet('pl_url'), key=lsGet('pl_key');
   if(!url||!key) return Promise.reject(new Error('ยังไม่ได้ตั้งค่า'));
+  S.pend=(S.pend||0)+1; function done(){S.pend=Math.max(0,S.pend-1);}
   return fetch(url,{method:'POST',body:JSON.stringify({key:key,fn:fn,args:args||[]})})
     .then(function(r){return r.json();})
-    .then(function(j){if(!j.ok) throw new Error(j.error); return j.result;});
+    .then(function(j){done(); if(!j.ok) throw new Error(j.error); return j.result;},function(e){done(); throw e;});
 }
 /* รายการที่เพิ่งสร้าง (id ขึ้นต้น tmp) ต้องรอ id จริงจาก Sheet ก่อน ไม่งั้นจะเกิดแถวว่างซ้ำ */
 function isTmp(x){return typeof x==='string'&&x.indexOf('tmp')===0;}
@@ -476,15 +477,28 @@ function sortHabits(){
 }
 function setSync(on){S.syncing=on;var el=document.getElementById('sync');if(el)el.style.visibility=on?'visible':'hidden';}
 function load(){
-  setSync(true);
+  setSync(true); S.lastLoad=Date.now();
   return call('getAll').then(function(json){
     lsSet('pl_data',json);
     applyData(JSON.parse(json));
     setSync(false);
     render();
+    // หน้าต่างโปรเจกต์ที่เปิดค้างไว้: อัปเดตตามข้อมูลล่าสุด ถ้ายังไม่ได้พิมพ์แก้อะไร
+    var sh=document.getElementById('sheet');
+    if(S.pnOpen&&!S.pnDirty&&sh.classList.contains('open')&&!sh.contains(document.activeElement)) openProject(S.pnOpen);
     loadCalendar();
   });
 }
+/* ซิงก์อัตโนมัติ: ดึงข้อมูลใหม่ทุก ~45 วินาทีตอนเปิดแอปอยู่ และทุกครั้งที่กลับมาที่หน้าต่าง
+   ข้ามตอนกำลังพิมพ์ ลาก หรือยังมีการบันทึกค้างอยู่ เพื่อไม่ให้ข้อมูลที่กำลังแก้หาย */
+function autoSync(minGap){
+  if(document.hidden||DG||S.pend||!lsGet('pl_key')||!S.today) return;
+  var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+  if(Date.now()-(S.lastLoad||0)<minGap) return;
+  load().catch(function(){setSync(false);});
+}
+setInterval(function(){autoSync(45000);},15000);
+addEventListener('focus',function(){autoSync(8000);});
 function bootFromCache(){
   var c=lsGet('pl_data'); if(!c) return false;
   try{applyData(JSON.parse(c));}catch(e){return false;}
@@ -1331,7 +1345,8 @@ function tPer(v){if(!v)return '';var h=+v.split(':')[0];return h<12?'ช':h<16?'
 function pSetStage(id,st){pUpdate(id,pStCh(st));}
 function openProject(id){
   var t=byId(S.tasks,id); if(!t) return;
-  if(S.pnOpen!==id){S.pnEdit=null;S.pnOpen=id;}
+  if(S.pnOpen!==id){S.pnEdit=null;S.pnOpen=id;S.pnDirty=false;}
+  if(!S.pnDirty) S.pnBase=String(t.note||'');
   var k=kidsOf(id);
   var d=k.filter(function(x){return x.status==='done';}).length, st=pStage(t);
   var h='<input class="ptitle" value="'+esc(t.task)+'" onchange="if(this.value.trim())pUpdate(\''+id+'\',{task:this.value.trim()})">'
@@ -1366,6 +1381,9 @@ function pSaveAll(id){
   var t=byId(S.tasks,id), ch={}, ti=document.querySelector('#sheet .ptitle'), no=document.getElementById('pnote');
   if(ti&&ti.value.trim()&&ti.value.trim()!==t.task) ch.task=ti.value.trim();
   if(no&&no.value!==String(t.note||'')) ch.note=no.value;
+  if(ch.note!==undefined&&S.pnDirty){ var keep=ch;
+    return noteConflict(id).then(function(ok){ if(!ok){S.pnDirty=false;S.pnEdit=null;openProject(id);toast('โหลดโน้ตล่าสุดแล้ว');return;}
+      var t2=byId(S.tasks,id); closeSheet(); Object.assign(t2,keep); render(); call('saveTask',Object.assign({id:id},keep)).then(function(){toast('บันทึกแล้ว');}); }); }
   closeSheet();
   if(Object.keys(ch).length){Object.assign(t,ch);render();call('saveTask',Object.assign({id:id},ch)).then(function(){toast('บันทึกแล้ว');});}
   else toast('บันทึกแล้ว');
@@ -1373,12 +1391,28 @@ function pSaveAll(id){
 function linkify(v){return esc(v).replace(/(https?:\/\/[^\s<]+)/g,function(u){return '<a href="'+u+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">'+u+'</a>';}).replace(/\n/g,'<br>');}
 function pNoteEdit(id){S.pnEdit=id;openProject(id);setTimeout(function(){var e=document.getElementById('pnote');if(e){grow(e);e.focus();e.setSelectionRange(e.value.length,e.value.length);}},50);}
 function grow(el){el.style.height='auto';el.style.height=Math.max(96,el.scrollHeight+2)+'px';}
-function pNoteDirty(){var b=document.getElementById('pnbtn'),st=document.getElementById('pnst');if(b)b.style.display='';if(st)st.textContent='ยังไม่ได้บันทึก';}
+function pNoteDirty(){S.pnDirty=true;var b=document.getElementById('pnbtn'),st=document.getElementById('pnst');if(b)b.style.display='';if(st)st.textContent='ยังไม่ได้บันทึก';}
+function noteConflict(id){ // ดึงข้อมูลล่าสุดก่อนบันทึกโน้ต ถ้าอีกเครื่องแก้ไปแล้วให้ถามก่อนเขียนทับ
+  var base=S.pnBase;
+  return load().then(function(){var t=byId(S.tasks,id); if(!t) return false;
+    if(base!=null&&String(t.note||'')!==base) return confirm('โน้ตนี้ถูกแก้จากอีกเครื่องหลังจากเปิดหน้านี้\n\nกด OK = บันทึกของเครื่องนี้ทับ\nกด Cancel = ไม่บันทึก แล้วโหลดโน้ตล่าสุดมาแสดง');
+    return true;}).catch(function(){return true;});
+}
 function pNoteSave(id){
-  var el=document.getElementById('pnote'); if(!el) return; var t=byId(S.tasks,id), v=el.value;
+  var el=document.getElementById('pnote'); if(!el||S.pnSaving) return; var v0=el.value;
+  if(!S.pnDirty&&v0===String((byId(S.tasks,id)||{}).note||'')) return;
+  S.pnSaving=true;
+  var st0=document.getElementById('pnst'); if(st0) st0.textContent='กำลังเช็กข้อมูลล่าสุด…';
+  noteConflict(id).then(function(ok){ S.pnSaving=false;
+    if(!ok){S.pnDirty=false;S.pnEdit=null;openProject(id);toast('โหลดโน้ตล่าสุดแล้ว');return;}
+    var e2=document.getElementById('pnote'); if(e2) e2.value=v0; pNoteSave2(id,v0);
+  });
+}
+function pNoteSave2(id,v){
+  var el=document.getElementById('pnote'); var t=byId(S.tasks,id);
   var b=document.getElementById('pnbtn'),st=document.getElementById('pnst');
-  if(String(t.note||'')===v){if(b)b.style.display='none';if(st)st.textContent='';return;}
-  t.note=v; render(); if(b)b.style.display='none'; if(st)st.textContent='กำลังบันทึก…';
+  if(String(t.note||'')===v){S.pnDirty=false;if(b)b.style.display='none';if(st)st.textContent='';if(S.pnEdit===id){S.pnEdit=null;openProject(id);}return;}
+  t.note=v; S.pnDirty=false; S.pnBase=v; render(); if(b)b.style.display='none'; if(st)st.textContent='กำลังบันทึก…';
   call('saveTask',{id:id,note:v}).then(function(){var x=document.getElementById('pnst');if(x)x.textContent='✓ บันทึกแล้ว';});
   if(S.pnEdit===id&&document.getElementById('sheet').classList.contains('open')){S.pnEdit=null;openProject(id);}
 }
@@ -2159,7 +2193,7 @@ function openSheet(html){
   document.getElementById('backdrop').style.display='block';
   requestAnimationFrame(function(){s.classList.add('open');});
 }
-function closeSheet(){S.pnOpen=null;
+function closeSheet(){S.pnOpen=null;S.pnDirty=false;
   document.getElementById('sheet').classList.remove('open');
   document.getElementById('backdrop').style.display='none';
 }
