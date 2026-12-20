@@ -283,6 +283,10 @@
   .pdim{opacity:.6}
   .pseg{overflow-x:auto;max-width:100%;scrollbar-width:none}.pseg::-webkit-scrollbar{display:none}
   .pseg button{white-space:nowrap}
+  .atitle{border:0;background:none;font:inherit;color:inherit;padding:0;cursor:pointer;text-align:left}.atitle .caret{font-size:.55em;color:var(--sub);vertical-align:middle}
+  #areamenu{position:fixed;z-index:200;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:6px;display:none;min-width:230px;overflow:auto}
+  #areamenu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;font:inherit;font-size:16px;padding:10px 12px;border-radius:9px;text-align:left;cursor:pointer;color:var(--ink)}
+  #areamenu button small{margin-left:auto;color:var(--sub);font-size:13px}#areamenu button:hover,#areamenu button.on{background:#F2F2F7}#areamenu button.on{font-weight:600}#areamenu .add{color:var(--sub);border-top:1px solid var(--line);border-radius:0 0 9px 9px}
   #pstmenu{position:fixed;z-index:200;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:6px;display:none;min-width:170px}
   #pstmenu button{display:flex;gap:10px;width:100%;border:0;background:none;font:inherit;font-size:15px;padding:9px 10px;border-radius:9px;text-align:left;cursor:pointer;color:var(--ink)}
   #pstmenu button:hover,#pstmenu button.on{background:#F2F2F7}
@@ -1161,6 +1165,20 @@ S.area=AREAS[0]; S.pstage='open';
 var PST=[['active','🟢','กำลังทำ'],['wait','⏳','รอคนอื่น'],['pause','⏸️','พักไว้'],['maybe','💭','รอตัดสินใจ'],['info','📒','ข้อมูล'],['done','✅','เสร็จแล้ว']];
 function pstOf(k){for(var i=0;i<PST.length;i++)if(PST[i][0]===k)return PST[i];return PST[0];}
 function pstBtn(t){var x=pstOf(pStage(t));return '<button class="pst" title="'+x[2]+' · กดเพื่อเปลี่ยนสถานะ" onclick="pStMenu(\''+t.id+'\',event)">'+x[1]+'</button>';}
+/* กดชื่อหัวข้อ = เลือกหัวข้ออื่นจากรายการ (สะดวกกว่าปัดชิปเมื่อหัวข้อเยอะ) */
+function areaMenu(ev){
+  ev.stopPropagation(); ev.preventDefault();
+  var m=document.getElementById('areamenu'); if(!m){m=document.createElement('div');m.id='areamenu';document.body.appendChild(m);
+    document.addEventListener('click',function(e){if(!e.target.closest('#areamenu,.atitle'))m.style.display='none';});
+    addEventListener('scroll',function(){m.style.display='none';},true);}
+  m.innerHTML=AREAS.map(function(x){var n=projOf(x).filter(function(t){var g=pStage(t);return g==='active'||g==='wait';}).length;
+    return '<button class="'+(x===S.area?'on':'')+'" onclick="document.getElementById(\'areamenu\').style.display=\'none\';openArea(\''+esc(x)+'\')"><span>'+areaEmoji(x)+'</span>'+esc(x)+'<small>'+(n||'')+'</small></button>';}).join('')
+    +'<button class="add" onclick="document.getElementById(\'areamenu\').style.display=\'none\';aOpen()"><span>＋</span>เพิ่มหัวข้อ</button>';
+  m.style.display='block';
+  var r=ev.currentTarget.getBoundingClientRect(), w=m.offsetWidth;
+  m.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px'; m.style.top=(r.bottom+6)+'px';
+  m.style.maxHeight=(innerHeight-r.bottom-20)+'px';
+}
 function pStMenu(id,ev){
   ev.stopPropagation(); ev.preventDefault();
   var m=document.getElementById('pstmenu'); if(!m){m=document.createElement('div');m.id='pstmenu';document.body.appendChild(m);
@@ -1258,7 +1276,7 @@ function viewArea(){
   var a=S.area, all=projOf(a), list=all.filter(function(t){var g=pStage(t);return S.pstage==='all'||(S.pstage==='open'?g!=='done':g===S.pstage);});
   var cnt={open:0,active:0,wait:0,pause:0,maybe:0,info:0,done:0,all:all.length}; all.forEach(function(t){var g=pStage(t);cnt[g]++;if(g!=='done')cnt.open++;});
   list.sort(function(x,y){return (pStage(x)==='done')-(pStage(y)==='done')||tOrd(x)-tOrd(y)||String(x.due||'9999').localeCompare(String(y.due||'9999'));});
-  var h='<h1>'+areaEmoji(a)+' '+esc(a)+' <button class="aedit" title="แก้หัวข้อ" onclick="aOpen(\''+esc(a)+'\')">⋯</button></h1>'+(!S.wide&&S.aform?'<div class="aback" onclick="aClose()">'+aFormHTML()+'</div>':'')
+  var h='<h1><button class="atitle" onclick="areaMenu(event)">'+areaEmoji(a)+' '+esc(a)+' <span class="caret">▾</span></button> <button class="aedit" title="แก้หัวข้อ" onclick="aOpen(\''+esc(a)+'\')">⋯</button></h1>'+(!S.wide&&S.aform?'<div class="aback" onclick="aClose()">'+aFormHTML()+'</div>':'')
     +(S.wide?'<div class="toolbar"><div class="seg aseg">'+AREAS.map(function(x){return '<button class="'+(x===a?'on':'')+'" onclick="openArea(\''+esc(x)+'\')">'+areaEmoji(x)+' '+esc(x)+'</button>';}).join('')+'</div>'
       :'<div class="achips">'+AREAS.map(function(x){var n=projOf(x).filter(function(t){var g=pStage(t);return g==='active'||g==='wait';}).length;return '<button class="'+(x===a?'on':'')+'" data-a="'+esc(x)+'" onclick="openArea(\''+esc(x)+'\')">'+areaEmoji(x)+' '+esc(x)+' <small>'+n+'</small></button>';}).join('')+'<button class="add" onclick="aOpen()">＋ เพิ่ม</button></div><div class="toolbar">')
     +(a===MONEY?'</div>'+moneyBlock()+'<h2>📁 โปรเจกต์การเงิน</h2><div class="toolbar">':'')
