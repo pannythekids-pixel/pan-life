@@ -313,7 +313,7 @@
   .prow.pdone{opacity:.55}
   .pcard .stg{font-size:11px;padding:1px 7px;border-radius:8px;background:var(--gold-soft);color:#A87A0C;font-weight:600}
   .pnew{display:flex;gap:6px;margin:0 0 12px}.pnew input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;background:#fff}
-  .ptodo .task{padding:7px 2px}
+  .ptodo .task{padding:7px 2px;cursor:pointer}
   .pback{display:block;width:auto!important;margin:0 0 6px;padding:6px 12px;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ptodo .dpk{position:relative;overflow:hidden;flex:none;font-size:11px;color:var(--sub);border:1px solid var(--line);border-radius:9px;padding:2px 7px;cursor:pointer}
   .ptodo .dpk input{position:absolute;inset:0;opacity:0}
@@ -1397,8 +1397,8 @@ function openProject(id){
   var T=''
     +'<div class="period">To do ของโปรเจกต์ <span class="muted" style="font-weight:400;font-size:11px">· กดค้าง หรือลากที่ ⠿ เพื่อสลับลำดับ</span></div><div class="ptodo" data-p="'+esc(id)+'">'
     +k.map(function(x){var dn=x.status==='done', late=x.date&&x.date<S.today&&!dn;
-      return '<div class="task'+(dn?' isdone':'')+'"'+(dn?'':' data-k="'+esc(x.id)+'"')+'><div class="chk'+(dn?' done':'')+'" onclick="toggleTask(\''+x.id+'\');openProject(\''+id+'\')">'+(dn?'✓':'')+'</div>'
-        +'<div class="t" onclick="openTask(byId(S.tasks,\''+x.id+'\'))"><div class="n">'+esc(x.task)+'</div></div>'
+      return '<div class="task'+(dn?' isdone':'')+'"'+(dn?'':' data-k="'+esc(x.id)+'"')+' onclick="if(!event.target.closest(\'.chk,.dpk,.grip\'))openTask(byId(S.tasks,\''+x.id+'\'))"><div class="chk'+(dn?' done':'')+'" onclick="toggleTask(\''+x.id+'\');openProject(\''+id+'\')">'+(dn?'✓':'')+'</div>'
+        +'<div class="t"><div class="n">'+esc(x.task)+'</div></div>'
         +(dn?'':'<label class="dpk'+(late?' over':'')+'">'+(x.date?(late?'ค้าง ':'🗓 ')+shortDate(x.date):'🗓 ลงวัน')+'<input type="date" value="'+esc(x.date)+'" onchange="pKidDate(\''+x.id+'\',\''+id+'\',this.value)"></label>'+GRIP)+'</div>';}).join('')
     +'</div><form class="quick" onsubmit="addKid(\''+id+'\');return false"><input id="pk" enterkeyhint="done" autocomplete="off" placeholder="+ เพิ่ม to do… (Enter เพื่อเพิ่มต่อ)"><button type="submit" class="chip">เพิ่ม</button></form>';
   var rd=st==='info'&&String(t.note||'').trim()&&S.pnEdit!==id; // การ์ดข้อมูล: เปิดมาเป็นโหมดอ่าน
