@@ -26,6 +26,10 @@
   h1{font-size:32px;margin:2px 0 14px;font-weight:800;letter-spacing:-.5px}
   h2{font-size:19px;margin:22px 2px 10px;display:flex;justify-content:space-between;align-items:center}
   h2 small{color:var(--sub);font-weight:500;font-size:15px}
+  .fh{cursor:pointer;-webkit-user-select:none;user-select:none}.fh .fl{display:flex;align-items:center;flex:1;min-width:0}
+  .fh .ar,.yfold .ar{display:inline-block;width:18px;flex:none;color:var(--sub);font-size:13px}
+  .fsum{font-size:14px;color:var(--sub);font-weight:500;margin-left:8px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .yfold{display:flex;align-items:center;gap:6px;cursor:pointer;-webkit-user-select:none;user-select:none}
   .muted{color:var(--sub)}
   .date-line{color:#636366;font-size:15px;font-weight:500}
   .date-line .minus{color:#3A3A3C}
@@ -629,6 +633,14 @@ function homeWide(){
 function homeTodo(){
   return '<h2>To do '+(hd()===S.today?'วันนี้':'วัน'+TH_DAYS[pd(hd()).getDay()]+' '+shortDate(hd()))+' <small>'+todayDoneCount()+' <button class="chip'+(S.sel?' on':'')+'" onclick="S.sel?endSel():startSel([])">'+(S.sel?'ยกเลิก':'☑ เลือก')+'</button> <button class="chip" onclick="S.pickDate=hd()===S.today?\'\':hd();openPicker()">☀️ เลือกงานมาทำ</button></small></h2>'+dayStrip()+todayTasks()+selBar();
 }
+var FOLD=(function(){try{return JSON.parse(localStorage.pl_fold||'{}')}catch(e){return {}}})();
+function folded(k){return !S.wide&&!!FOLD[k];}
+function fold(k){FOLD[k]=!FOLD[k];try{localStorage.pl_fold=JSON.stringify(FOLD)}catch(e){}render();}
+function foldH(k,title,sum,right){
+  if(S.wide)return '<h2>'+title+(right?' <small>'+right+'</small>':'')+'</h2>';
+  var f=folded(k);
+  return '<h2 class="fh" onclick="if(!event.target.closest(\'button\'))fold(\''+k+'\')"><span class="fl"><span class="ar">'+(f?'▸':'▾')+'</span>'+title+(f&&sum?'<span class="fsum">'+sum+'</span>':'')+'</span>'+(right?'<small>'+right+'</small>':'')+'</h2>';
+}
 function yearCard(){
   var d=pd(S.today), y=d.getFullYear();
   var start=new Date(y,0,1), end=new Date(y+1,0,1);
@@ -640,13 +652,16 @@ function yearCard(){
     m+='<div class="month'+(i===d.getMonth()?' cur':'')+'"><i style="height:'+pct+'%"></i></div>';
     l+='<div'+(i===d.getMonth()?' style="color:var(--accent);font-weight:700"':'')+'>'+EN_MON[i].charAt(0)+EN_MON[i].slice(1).toLowerCase()+'</div>';
   }
-  return '<div class="card"><div style="display:flex;justify-content:space-between"><span class="muted">'+(y+543)+'</span><span style="color:var(--accent);font-weight:600">'+TH_MONTHS[d.getMonth()]+'</span></div>'
+  if(folded('year'))return '<div class="card yfold" onclick="fold(\'year\')"><span class="ar">▸</span><span class="muted">'+(y+543)+'</span><span style="flex:1;font-size:14px">ผ่านไป <b>'+elapsed+'</b> · เหลือ <b>'+(total-elapsed)+'</b> วัน</span><span style="color:var(--accent);font-weight:600">'+TH_MONTHS[d.getMonth()]+'</span></div>';
+  return '<div class="card"><div'+(S.wide?'':' class="yfold" onclick="fold(\'year\')"')+' style="display:flex;justify-content:space-between">'+(S.wide?'':'<span class="ar">▾</span>')+'<span class="muted" style="flex:1">'+(y+543)+'</span><span style="color:var(--accent);font-weight:600">'+TH_MONTHS[d.getMonth()]+'</span></div>'
     +'<div class="months">'+m+'</div><div class="mlabels">'+l+'</div>'
     +'<div class="split"><div><b>'+elapsed+'</b><span>ผ่านไป</span></div><div><b>'+(total-elapsed)+'</b><span>วันที่เหลือ</span></div></div></div>';
 }
 function focusCard(){
   var f=S.daily||{};
-  return '<h2>Daily focus</h2><div class="card focus">'
+  if(folded('focus')){var n=[1,2,3].filter(function(i){return String(f['top'+i]||'').trim();}).length;
+    return foldH('focus','Daily focus',(f.theme?'🎯 '+esc(f.theme)+' · ':'')+n+' ข้อ')+quoteCard();}
+  return foldH('focus','Daily focus')+'<div class="card focus">'
     +'<input class="theme" placeholder="ธีมของวันนี้ เช่น US guide vascular access" value="'+esc(f.theme)+'" onchange="saveFocus(\'theme\',this.value)">'
     +[1,2,3].map(function(i){return '<div class="top"><b>'+i+'</b><input placeholder="สิ่งสำคัญข้อ '+i+' ที่ทำแล้วถือว่าวันนี้สำเร็จ" value="'+esc(f['top'+i])+'" onchange="saveFocus(\'top'+i+'\',this.value)"></div>';}).join('')
     +'<div class="top" style="align-items:flex-start;padding-top:6px"><b>📚</b><textarea rows="2" style="flex:1;border:0;background:transparent;font:inherit;outline:none;resize:vertical" placeholder="EP / สิ่งที่เรียนวันนี้" onchange="saveFocus(\'learned\',this.value)">'+esc(f.learned)+'</textarea></div>'
@@ -655,7 +670,9 @@ function focusCard(){
 function qOn(q){return q.show===true||String(q.show).toUpperCase()==='TRUE';}
 function quoteCard(){
   var on=S.quotes.filter(qOn);
-  return '<h2>Mindset <small><button class="chip" onclick="openQuotes()">เลือก quote</button></small></h2>'
+  var hd2=foldH('mind','Mindset',on.length?'“'+esc(on[0].quote)+'”'+(on.length>1?' · '+on.length:''):'',' <button class="chip" onclick="openQuotes()">เลือก quote</button>');
+  if(folded('mind'))return hd2;
+  return hd2
     +'<div class="card">'+(on.length?on.map(function(q){return '<div class="quote" style="margin:6px 0;font-size:15px;color:var(--ink)">“'+esc(q.quote)+'”</div>';}).join('')
     :'<div class="empty">ยังไม่ได้เลือก quote กด "เลือก quote" เพื่อเลือกประโยคที่กำลังโฟกัส</div>')+'</div>';
 }
