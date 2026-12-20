@@ -445,7 +445,7 @@ function api(fn,args){
   S.pend=(S.pend||0)+1; function done(){S.pend=Math.max(0,S.pend-1);}
   return fetch(url,{method:'POST',body:JSON.stringify({key:key,fn:fn,args:args||[]})})
     .then(function(r){return r.json();})
-    .then(function(j){done(); if(!j.ok) throw new Error(j.error); return j.result;},function(e){done(); throw e;});
+    .then(function(j){done(); if(!j.ok) throw new Error(j.error); if(fn==='getAll'&&j.stamp) S.stamp=j.stamp; return j.result;},function(e){done(); throw e;});
 }
 /* รายการที่เพิ่งสร้าง (id ขึ้นต้น tmp) ต้องรอ id จริงจาก Sheet ก่อน ไม่งั้นจะเกิดแถวว่างซ้ำ */
 function isTmp(x){return typeof x==='string'&&x.indexOf('tmp')===0;}
@@ -492,13 +492,26 @@ function load(){
 /* ซิงก์อัตโนมัติ: ดึงข้อมูลใหม่ทุก ~45 วินาทีตอนเปิดแอปอยู่ และทุกครั้งที่กลับมาที่หน้าต่าง
    ข้ามตอนกำลังพิมพ์ ลาก หรือยังมีการบันทึกค้างอยู่ เพื่อไม่ให้ข้อมูลที่กำลังแก้หาย */
 function autoSync(minGap){
-  if(document.hidden||DG||S.pend||!lsGet('pl_key')||!S.today) return;
-  var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
-  if(Date.now()-(S.lastLoad||0)<minGap) return;
-  load().catch(function(){setSync(false);});
+  if(document.hidden||DG||S.pend||!lsGet('pl_key')||!S.today) return false;
+  var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
+  if(Date.now()-(S.lastLoad||0)<minGap) return false;
+  load().catch(function(){setSync(false);}); return true;
 }
-setInterval(function(){autoSync(45000);},15000);
-addEventListener('focus',function(){autoSync(8000);});
+/* เช็กเลข stamp จาก Apps Script ทุก 10 วินาที (เบามาก) โหลดข้อมูลเต็มเฉพาะตอนมีการเปลี่ยนจากที่อื่น
+   ถ้า Code.gs ยังไม่รองรับ จะใช้วิธีเดิม คือโหลดเต็มทุก 45 วินาที */
+function syncCheck(){
+  if(document.hidden||!lsGet('pl_key')||!S.today||S.stampBusy) return;
+  if(S.noStamp) return autoSync(45000);
+  if(S.needLoad){ if(autoSync(0)) S.needLoad=false; return; } // รอจนพิมพ์/ลากเสร็จก่อน
+  if(DG||S.pend) return;
+  S.stampBusy=true;
+  api('stamp').then(function(st){S.stampBusy=false;
+    if(S.stamp&&st!==S.stamp){S.needLoad=true;syncCheck();}
+    else if(!S.stamp) S.stamp=st;
+  },function(e){S.stampBusy=false; if(/ไม่รู้จักคำสั่ง/.test(e&&e.message||'')) S.noStamp=true;});
+}
+setInterval(syncCheck,10000);
+addEventListener('focus',function(){setTimeout(syncCheck,300);});
 function bootFromCache(){
   var c=lsGet('pl_data'); if(!c) return false;
   try{applyData(JSON.parse(c));}catch(e){return false;}
