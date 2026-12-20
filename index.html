@@ -190,6 +190,7 @@
   .field{margin-bottom:12px}
   .field label{display:block;font-size:13px;color:var(--sub);margin-bottom:5px}
   .field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;background:#FAFAFC}
+  #pnote{overflow:hidden;resize:none;line-height:1.55}
   .row2{display:flex;gap:10px}.row2>.field{flex:1;min-width:0}
   .field input[type=date],.field input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:44px;text-align:left;box-sizing:border-box}
   .opts{display:flex;gap:6px;flex-wrap:wrap}
@@ -1333,23 +1334,28 @@ function openProject(id){
   var h='<input class="ptitle" value="'+esc(t.task)+'" onchange="if(this.value.trim())pUpdate(\''+id+'\',{task:this.value.trim()})">'
     +'<div class="muted" style="font-size:13px">'+areaEmoji(t.category)+' '+esc(t.category||'-')+' · '+d+'/'+k.length+' งานเสร็จ</div>'
     +'<div class="pbar"><i style="width:'+(k.length?Math.round(d/k.length*100):0)+'%"></i></div>'
-    +'<div class="field"><div class="opts">'+PST.map(function(x){return '<button class="'+(st===x[0]?'on':'')+'" onclick="pSetStage(\''+id+'\',\''+x[0]+'\')">'+x[1]+' '+x[2]+'</button>';}).join('')+'</div></div>'
+    +'<div class="field"><div class="opts">'+PST.map(function(x){return '<button class="'+(st===x[0]?'on':'')+'" onclick="pSetStage(\''+id+'\',\''+x[0]+'\')">'+x[1]+' '+x[2]+'</button>';}).join('')+'</div></div>';
+  var D=''
     +'<div class="row2"><div class="field"><label>🗓 วันที่จัด / ลงวัน</label><input type="date" value="'+esc(t.date)+'" onchange="pUpdate(\''+id+'\',{date:this.value})"></div>'
     +'<div class="field"><label>🕐 เวลา (ไม่ใส่ก็ได้)</label><input type="time" value="'+esc(t.time)+'" onchange="pUpdate(\''+id+'\',{time:this.value,period:tPer(this.value)})"></div></div>'
     +'<div class="row2"><div class="field"><label>'+(st==='info'?'⏰ ครบกำหนด / ต่ออายุ <span class="muted" style="font-weight:400">· เตือนล่วงหน้า 7 วัน</span>':'กำหนดส่ง')+'</label><input type="date" value="'+esc(t.due)+'" onchange="pUpdate(\''+id+'\',{due:this.value})"></div>'
-    +'<div class="field"><label>หัวข้อ</label><select onchange="pUpdate(\''+id+'\',{category:this.value})">'+AREAS.concat(S.categories.map(function(c){return c.name;}).filter(function(n){return AREAS.indexOf(n)<0;})).map(function(n){return '<option'+(n===t.category?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select></div></div>'
+    +'<div class="field"><label>หัวข้อ</label><select onchange="pUpdate(\''+id+'\',{category:this.value})">'+AREAS.concat(S.categories.map(function(c){return c.name;}).filter(function(n){return AREAS.indexOf(n)<0;})).map(function(n){return '<option'+(n===t.category?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select></div></div>';
+  var T=''
     +'<div class="period">To do ของโปรเจกต์ <span class="muted" style="font-weight:400;font-size:11px">· กดค้าง หรือลากที่ ⠿ เพื่อสลับลำดับ</span></div><div class="ptodo" data-p="'+esc(id)+'">'
     +k.map(function(x){var dn=x.status==='done', late=x.date&&x.date<S.today&&!dn;
       return '<div class="task'+(dn?' isdone':'')+'"'+(dn?'':' data-k="'+esc(x.id)+'"')+'><div class="chk'+(dn?' done':'')+'" onclick="toggleTask(\''+x.id+'\');openProject(\''+id+'\')">'+(dn?'✓':'')+'</div>'
         +'<div class="t" onclick="openTask(byId(S.tasks,\''+x.id+'\'))"><div class="n">'+esc(x.task)+'</div></div>'
         +(dn?'':'<label class="dpk'+(late?' over':'')+'">'+(x.date?(late?'ค้าง ':'🗓 ')+shortDate(x.date):'🗓 ลงวัน')+'<input type="date" value="'+esc(x.date)+'" onchange="pKidDate(\''+x.id+'\',\''+id+'\',this.value)"></label>'+GRIP)+'</div>';}).join('')
-    +'</div><form class="quick" onsubmit="addKid(\''+id+'\');return false"><input id="pk" enterkeyhint="done" autocomplete="off" placeholder="+ เพิ่ม to do… (Enter เพื่อเพิ่มต่อ)"><button type="submit" class="chip">เพิ่ม</button></form>'
-    +'<div class="field" style="margin-top:14px"><label>โน้ตโปรเจกต์ (ลิงก์, ไอเดีย, ผู้ร่วมงาน)</label><textarea id="pnote" rows="4" oninput="pNoteDirty()" onkeydown="if(event.key===\'Enter\'&&(event.metaKey||event.ctrlKey)){event.preventDefault();pNoteSave(\''+id+'\')}" onchange="pNoteSave(\''+id+'\')">'+esc(t.note)+'</textarea>'
-    +'<div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:6px"><span id="pnst" class="muted" style="font-size:12px"></span><button class="chip" id="pnbtn" style="display:none" onclick="pNoteSave(\''+id+'\')">💾 บันทึกโน้ต</button></div></div>'
-    +attBlock(t)
+    +'</div><form class="quick" onsubmit="addKid(\''+id+'\');return false"><input id="pk" enterkeyhint="done" autocomplete="off" placeholder="+ เพิ่ม to do… (Enter เพื่อเพิ่มต่อ)"><button type="submit" class="chip">เพิ่ม</button></form>';
+  var N=''
+    +'<div class="field" style="margin-top:14px"><label>'+(st==='info'?'📝 โน้ต':'โน้ตโปรเจกต์ (ลิงก์, ไอเดีย, ผู้ร่วมงาน)')+'</label><textarea id="pnote" rows="4" oninput="pNoteDirty();grow(this)" onkeydown="if(event.key===\'Enter\'&&(event.metaKey||event.ctrlKey)){event.preventDefault();pNoteSave(\''+id+'\')}" onchange="pNoteSave(\''+id+'\')">'+esc(t.note)+'</textarea>'
+    +'<div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:6px"><span id="pnst" class="muted" style="font-size:12px"></span><button class="chip" id="pnbtn" style="display:none" onclick="pNoteSave(\''+id+'\')">💾 บันทึกโน้ต</button></div></div>';
+  var A=''
+    +attBlock(t);
+  h+=(st==='info'?N+A+D+T:D+T+N+A)
     +'<div class="actions"><button class="btn ghost" onclick="openTask(byId(S.tasks,\''+id+'\'))">แก้ไขแบบละเอียด</button><button class="btn ghost" style="flex:none" onclick="if(confirm(\'เปลี่ยนกลับเป็นงานธรรมดา?\')){closeSheet();var t=byId(S.tasks,\''+id+'\');t.kind=\'\';render();call(\'saveTask\',{id:\''+id+'\',kind:\'\'});}">ไม่ใช่โปรเจกต์</button></div>'
     +'<div class="actions"><button class="btn" onmousedown="event.preventDefault()" onclick="pSaveAll(\''+id+'\')">บันทึก</button></div>';
-  var sh=document.getElementById('sheet'), y=sh.scrollTop, was=sh.classList.contains('open'); openSheet(h); if(was) sh.scrollTop=y; attLoad();
+  var sh=document.getElementById('sheet'), y=sh.scrollTop, was=sh.classList.contains('open'); openSheet(h); var pn=document.getElementById('pnote'); if(pn) grow(pn); if(was) sh.scrollTop=y; attLoad();
 }
 function pSaveAll(id){
   var t=byId(S.tasks,id), ch={}, ti=document.querySelector('#sheet .ptitle'), no=document.getElementById('pnote');
@@ -1359,6 +1365,7 @@ function pSaveAll(id){
   if(Object.keys(ch).length){Object.assign(t,ch);render();call('saveTask',Object.assign({id:id},ch)).then(function(){toast('บันทึกแล้ว');});}
   else toast('บันทึกแล้ว');
 }
+function grow(el){el.style.height='auto';el.style.height=Math.max(96,el.scrollHeight+2)+'px';}
 function pNoteDirty(){var b=document.getElementById('pnbtn'),st=document.getElementById('pnst');if(b)b.style.display='';if(st)st.textContent='ยังไม่ได้บันทึก';}
 function pNoteSave(id){
   var el=document.getElementById('pnote'); if(!el) return; var t=byId(S.tasks,id), v=el.value;
