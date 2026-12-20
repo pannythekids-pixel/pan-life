@@ -1590,9 +1590,9 @@ function addKid(pid){
   var el=document.getElementById('pk'), v=el.value.trim(); if(!v) return;
   var p=byId(S.tasks,pid), f={task:v,parent:pid,category:p.category,quadrant:p.quadrant||'Q2',status:'todo',period:'',date:'',order:''}; var mo=kidsOf(pid).reduce(function(m,x){return Math.max(m,tOrd(x)===9999?0:tOrd(x));},0); if(mo) f.order=mo+1;
   f.id='tmp'+Date.now(); S.tasks.push(f); render(); openProject(pid);
-  setTimeout(function(){var n=document.getElementById('pk');if(n)n.focus();},30);
+  setTimeout(function(){var n=document.getElementById('pk');if(n){n.focus({preventScroll:true});n.scrollIntoView({block:'nearest'});}},30);
   var payload=Object.assign({},f); delete payload.id;
-  call('saveTask',payload).then(function(r){f.id=gotNext(r);if(document.getElementById('sheet').classList.contains('open')&&document.getElementById('pk')){var y=document.getElementById('pk').value;openProject(pid);var n=document.getElementById('pk');n.value=y;n.focus();}});
+  call('saveTask',payload).then(function(r){f.id=gotNext(r);var sh=document.getElementById('sheet'),o=document.getElementById('pk');if(sh.classList.contains('open')&&o&&S.pnOpen===pid){var y=o.value,hf=document.activeElement===o,st=sh.scrollTop;openProject(pid);var n=document.getElementById('pk');if(n){n.value=y;if(hf)n.focus({preventScroll:true});}sh.scrollTop=st;}});
 }
 
 function openTask(t){
