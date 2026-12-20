@@ -77,6 +77,7 @@
   .task.isdone .n{text-decoration:line-through;color:var(--sub)}
   .meta{font-size:12px;color:var(--sub);margin-top:2px;display:flex;gap:6px;flex-wrap:wrap}
   .pill{display:inline-block;padding:1px 7px;border-radius:9px;background:#F0F0F3;font-size:12px}
+  .pill.pday{background:#EAF2FF;color:#2F6FEB}span.pday{color:#2F6FEB}.pdue{color:#2F6FEB;background:none;border:0;padding:2px 0 12px;font:inherit;font-size:13px;cursor:pointer}
   .pill.over{background:#FFE5E3;color:var(--red)}
   .quick{display:flex;gap:6px;margin-top:10px}
   .quick input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;background:#FAFAFC}
@@ -1379,7 +1380,7 @@ function projCard(t){
   var k=kidsOf(t.id), d=k.filter(function(x){return x.status==='done';}).length, st=pStage(t);
   var next=k.filter(function(x){return x.status!=='done';});
   var pct=k.length?Math.round(d/k.length*100):(st==='done'?100:0);
-  var meta=[k.length?d+'/'+k.length+' งาน':'ยังไม่มี to do']; if(fileIds(t).length) meta.unshift('📎'+fileIds(t).length); if(t.due) meta.push('ส่ง '+shortDate(t.due)); if(st==='done'&&t.done_at) meta=['เสร็จ '+shortDate(t.done_at)];
+  var meta=[k.length?d+'/'+k.length+' งาน':'ยังไม่มี to do']; if(fileIds(t).length) meta.unshift('📎'+fileIds(t).length); if(t.date) meta.push('<span class="pday">🗓 '+shortDate(t.date)+(t.time?' '+tmTxt(t):'')+'</span>'); if(t.due&&t.due!==t.date) meta.push('ส่ง '+shortDate(t.due)); if(st==='done'&&t.done_at) meta=['เสร็จ '+shortDate(t.done_at)];
   return '<div class="pcard'+(st==='done'?' pdone':st==='pause'||st==='maybe'?' pdim':'')+'" data-id="'+esc(t.id)+'" onclick="openProject(\''+t.id+'\')"><div class="ph">'+pstBtn(t)+'<span>'+esc(t.task)+'</span>'
     +'<small>'+meta.join(' · ')+'</small>'+GRIP+'</div>'
     +'<div class="pbar"><i style="width:'+pct+'%"></i></div>'
@@ -1392,7 +1393,8 @@ function projRow(t){
   var next=k.filter(function(x){return x.status!=='done';}), open=!!S.popen[t.id];
   var pct=k.length?Math.round(d/k.length*100):(st==='done'?100:0);
   var info=[]; if(st!=='active'&&st!=='done') info.push('<span style="flex:none;color:var(--sub)">'+pstOf(st)[2]+'</span>');
-  if(t.due) info.push('<span class="pill'+(t.due<S.today&&st!=='done'?' over':'')+'" style="flex:none">ส่ง '+shortDate(t.due)+'</span>');
+  if(t.date) info.push('<span class="pill pday" style="flex:none">🗓 '+shortDate(t.date)+(t.time?' '+tmTxt(t):'')+'</span>');
+  if(t.due&&t.due!==t.date) info.push('<span class="pill'+(t.due<S.today&&st!=='done'?' over':'')+'" style="flex:none">ส่ง '+shortDate(t.due)+'</span>');
   if(st==='info'){ info=[]; if(t.due) info.push(dueTag(t)); var nl=noteHead(t,1); info.push('<span class="nx'+(nl.length?'':' muted')+'">'+(nl.length?esc(nl[0]):'ยังไม่มีโน้ต')+'</span>'); }
   else if(st==='done') info.push('<span class="nx">เสร็จ'+(t.done_at?' '+shortDate(t.done_at):'')+'</span>');
   else if(next.length&&!open) info.push('<span class="nx">ถัดไป: '+esc(next[0].task)+'</span>');
@@ -1444,6 +1446,7 @@ function newProject(){
 function delLoose(id){var t=byId(S.tasks,id);if(!confirm('ลบงาน "'+t.task+'"?'))return;S.tasks=S.tasks.filter(function(x){return String(x.id)!==String(id)&&String(x.parent||"")!==String(id);});render();call('deleteTask',id).then(function(){toast('ลบแล้ว');});}
 function makeProject(id){var t=byId(S.tasks,id);t.kind='project';render();call('saveTask',{id:id,kind:'project'}).then(function(){toast('เป็นโปรเจกต์แล้ว');});}
 function pUpdate(id,ch){var t=byId(S.tasks,id);if(!t)return;id=t.id;Object.assign(t,ch);render();call('saveTask',Object.assign({id:id},ch));openProject(id);}
+function pDate(id,v){var t=byId(S.tasks,id);if(!t)return;var ch={date:v};if(t.due&&t.due===t.date&&pStage(t)!=='info')ch.due=v;pUpdate(id,ch);}
 function pTime(id){var a=document.getElementById('p_time').value,b=document.getElementById('p_end').value;
   if(!a) b=''; if(b&&b<=a){toast('เวลาจบต้องหลังเวลาเริ่มครับ');return;}
   var t=byId(S.tasks,id); if(t&&t.time===a&&String(t.end||'')===b) return;
@@ -1462,11 +1465,15 @@ function openProject(id){
     +'<div class="muted" style="font-size:13px">'+areaEmoji(t.category)+' '+esc(t.category||'-')+' · '+d+'/'+k.length+' งานเสร็จ</div>'
     +'<div class="pbar"><i style="width:'+(k.length?Math.round(d/k.length*100):0)+'%"></i></div>'
     +'<div class="field"><div class="opts">'+PST.map(function(x){return '<button class="'+(st===x[0]?'on':'')+'" onclick="pSetStage(\''+id+'\',\''+x[0]+'\')">'+x[1]+' '+x[2]+'</button>';}).join('')+'</div></div>';
+  var showDue=st==='info'||(t.due&&t.due!==t.date)||(!t.date&&t.due)||S.pnDue===id;
+  var catOpts=AREAS.concat(S.categories.map(function(c){return c.name;}).filter(function(n){return AREAS.indexOf(n)<0;})).map(function(n){return '<option'+(n===t.category?' selected':'')+'>'+esc(n)+'</option>';}).join('');
   var D=''
-    +'<div class="row2"><div class="field"><label>🗓 วันที่จัด / ลงวัน</label><input type="date" value="'+esc(t.date)+'" onchange="pUpdate(\''+id+'\',{date:this.value})"></div>'
+    +'<div class="row2"><div class="field"><label>🗓 '+(st==='info'?'วันที่จัด / ลงวัน':'วันงาน')+'</label><input type="date" value="'+esc(t.date)+'" onchange="pDate(\''+id+'\',this.value)"></div>'
     +'<div class="field"><label>🕐 เวลา (ไม่ใส่ก็ได้)</label><div class="trange"><input type="time" id="p_time" value="'+esc(t.time)+'" onchange="pTime(\''+id+'\')"><span>–</span><input type="time" id="p_end" title="ถึง (ไม่ใส่ก็ได้)" value="'+esc(t.end)+'" onchange="pTime(\''+id+'\')"></div></div></div>'
-    +'<div class="row2"><div class="field"><label>'+(st==='info'?'⏰ ครบกำหนด / ต่ออายุ <span class="muted" style="font-weight:400">· เตือนล่วงหน้า 7 วัน</span>':'กำหนดส่ง')+'</label><input type="date" value="'+esc(t.due)+'" onchange="pUpdate(\''+id+'\',{due:this.value})"></div>'
-    +'<div class="field"><label>หัวข้อ</label><select onchange="pUpdate(\''+id+'\',{category:this.value})">'+AREAS.concat(S.categories.map(function(c){return c.name;}).filter(function(n){return AREAS.indexOf(n)<0;})).map(function(n){return '<option'+(n===t.category?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select></div></div>';
+    +(showDue?'<div class="row2"><div class="field"><label>'+(st==='info'?'⏰ ครบกำหนด / ต่ออายุ <span class="muted" style="font-weight:400">· เตือนล่วงหน้า 7 วัน</span>':'กำหนดส่ง')+'</label><input type="date" value="'+esc(t.due)+'" onchange="pUpdate(\''+id+'\',{due:this.value})"></div>'
+    +'<div class="field"><label>หัวข้อ</label><select onchange="pUpdate(\''+id+'\',{category:this.value})">'+AREAS.concat(S.categories.map(function(c){return c.name;}).filter(function(n){return AREAS.indexOf(n)<0;})).map(function(n){return '<option'+(n===t.category?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select></div></div>'
+    :'<button class="pdue" onclick="S.pnDue=\''+id+'\';openProject(\''+id+'\')">＋ ตั้งกำหนดส่งแยก (เช่น ส่งสไลด์ก่อนวันงาน)</button>'
+     +'<div class="field"><label>หัวข้อ</label><select onchange="pUpdate(\''+id+'\',{category:this.value})">'+catOpts+'</select></div>');
   var T=''
     +'<div class="period">To do ของโปรเจกต์ <span class="muted" style="font-weight:400;font-size:11px">· กดค้าง หรือลากที่ ⠿ เพื่อสลับลำดับ</span></div><div class="ptodo" data-p="'+esc(id)+'">'
     +k.map(function(x){var dn=x.status==='done', late=x.date&&x.date<S.today&&!dn;
