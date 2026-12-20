@@ -505,7 +505,8 @@ function call(fn){
 /* ---- เก็บข้อมูลล่าสุดไว้ในเครื่อง เปิดแอปแล้วใช้ได้ทันที แล้วค่อยซิงค์เบื้องหลัง ---- */
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
-function applyData(d){Object.keys(d).forEach(function(k){S[k]=d[k];});sortHabits();if(typeof setAreas==='function')setAreas();}
+function applyData(d){S.alias=S.alias||{};['tasks','events','habits','library'].forEach(function(k){(S[k]||[]).forEach(function(x){if(x&&x._tid&&!isTmp(String(x.id)))S.alias[x._tid]=x.id;});});
+  Object.keys(d).forEach(function(k){S[k]=d[k];});sortHabits();if(typeof setAreas==='function')setAreas();}
 function sortHabits(){
   if(!S.habits) return;
   S.habits.forEach(function(h,i){h._i=i;});
@@ -582,10 +583,13 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function pd(s){var p=String(s).split('-');return new Date(+p[0],+p[1]-1,+p[2]);}
 function ymd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
 function daysBetween(a,b){return Math.round((pd(b)-pd(a))/86400000);}
-function shortDate(s){if(!s)return '';var d=pd(s);return d.getDate()+' '+TH_MONTHS[d.getMonth()].slice(0,3)+'.';}
+var TH_MON_S=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+function shortDate(s){if(!s)return '';var d=pd(s);return d.getDate()+' '+TH_MON_S[d.getMonth()];}
 function cat(name){for(var i=0;i<S.categories.length;i++)if(S.categories[i].name===name)return S.categories[i];return null;}
 function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},2200);}
-function byId(list,id){for(var i=0;i<list.length;i++)if(String(list[i].id)===String(id))return list[i];return null;}
+function byId(list,id){var k=String(id);for(var i=0;i<list.length;i++)if(String(list[i].id)===k)return list[i];
+  if(k.indexOf('tmp')===0)for(i=0;i<list.length;i++)if(list[i]._tid===k)return list[i];
+  if(S.alias&&S.alias[k]!=null)return byId(list,S.alias[k]);return null;}
 
 /* ================= navigation ================= */
 function go(v){
@@ -1436,12 +1440,14 @@ function newProject(){
 }
 function delLoose(id){var t=byId(S.tasks,id);if(!confirm('ลบงาน "'+t.task+'"?'))return;S.tasks=S.tasks.filter(function(x){return String(x.id)!==String(id)&&String(x.parent||"")!==String(id);});render();call('deleteTask',id).then(function(){toast('ลบแล้ว');});}
 function makeProject(id){var t=byId(S.tasks,id);t.kind='project';render();call('saveTask',{id:id,kind:'project'}).then(function(){toast('เป็นโปรเจกต์แล้ว');});}
-function pUpdate(id,ch){var t=byId(S.tasks,id);Object.assign(t,ch);render();call('saveTask',Object.assign({id:id},ch));openProject(id);}
+function pUpdate(id,ch){var t=byId(S.tasks,id);if(!t)return;id=t.id;Object.assign(t,ch);render();call('saveTask',Object.assign({id:id},ch));openProject(id);}
 function tPer(v){if(!v)return '';var h=+v.split(':')[0];return h<12?'ช':h<16?'ก':h<20?'ย':'ด';}
 function pSetStage(id,st){pUpdate(id,pStCh(st));}
 function openProject(id){
   var t=byId(S.tasks,id); if(!t) return;
-  if(S.pnOpen!==id){S.pnEdit=null;S.pnOpen=id;S.pnDirty=false;}
+  var same=String(S.pnOpen)===String(id)||String(S.pnOpen)===String(t.id)||(t._tid&&S.pnOpen===t._tid);
+  id=t.id;
+  if(!same){S.pnEdit=null;S.pnOpen=id;S.pnDirty=false;} else S.pnOpen=id;
   if(!S.pnDirty) S.pnBase=String(t.note||'');
   var k=kidsOf(id);
   var d=k.filter(function(x){return x.status==='done';}).length, st=pStage(t);
@@ -1474,12 +1480,12 @@ function openProject(id){
   var sh=document.getElementById('sheet'), y=sh.scrollTop, was=sh.classList.contains('open'); openSheet(h); var pn=document.getElementById('pnote'); if(pn) grow(pn); if(was) sh.scrollTop=y; attLoad();
 }
 function pSaveAll(id){
-  var t=byId(S.tasks,id), ch={}, ti=document.querySelector('#sheet .ptitle'), no=document.getElementById('pnote');
+  var t=byId(S.tasks,id), ch={}, ti=document.querySelector('#sheet .ptitle'), no=document.getElementById('pnote'); if(!t){closeSheet();return;} id=t.id;
   if(ti&&ti.value.trim()&&ti.value.trim()!==t.task) ch.task=ti.value.trim();
   if(no&&no.value!==String(t.note||'')) ch.note=no.value;
   if(ch.note!==undefined&&S.pnDirty){ var keep=ch;
-    return noteConflict(id).then(function(ok){ if(!ok){S.pnDirty=false;S.pnEdit=null;openProject(id);toast('โหลดโน้ตล่าสุดแล้ว');return;}
-      var t2=byId(S.tasks,id); closeSheet(); Object.assign(t2,keep); render(); call('saveTask',Object.assign({id:id},keep)).then(function(){toast('บันทึกแล้ว');}); }); }
+    return noteConflict(id,ch.note).then(function(ok){ if(!ok){S.pnDirty=false;S.pnEdit=null;openProject(id);toast('โหลดโน้ตล่าสุดแล้ว');return;}
+      var t2=byId(S.tasks,id); closeSheet(); (S.pnSaved=S.pnSaved||{})[id]=keep.note; Object.assign(t2,keep); render(); call('saveTask',Object.assign({id:id},keep)).then(function(){toast('บันทึกแล้ว');}); }); }
   closeSheet();
   if(Object.keys(ch).length){Object.assign(t,ch);render();call('saveTask',Object.assign({id:id},ch)).then(function(){toast('บันทึกแล้ว');});}
   else toast('บันทึกแล้ว');
@@ -1488,28 +1494,33 @@ function linkify(v){return esc(v).replace(/(https?:\/\/[^\s<]+)/g,function(u){re
 function pNoteEdit(id){S.pnEdit=id;openProject(id);setTimeout(function(){var e=document.getElementById('pnote');if(e){grow(e);e.focus();e.setSelectionRange(e.value.length,e.value.length);}},50);}
 function grow(el){el.style.height='auto';el.style.height=Math.max(96,el.scrollHeight+2)+'px';}
 function pNoteDirty(){S.pnDirty=true;var b=document.getElementById('pnbtn'),st=document.getElementById('pnst');if(b)b.style.display='';if(st)st.textContent='ยังไม่ได้บันทึก';}
-function noteConflict(id){ // ดึงข้อมูลล่าสุดก่อนบันทึกโน้ต ถ้าอีกเครื่องแก้ไปแล้วให้ถามก่อนเขียนทับ
-  var base=S.pnBase;
-  return load().then(function(){var t=byId(S.tasks,id); if(!t) return false;
-    if(base!=null&&String(t.note||'')!==base) return confirm('โน้ตนี้ถูกแก้จากอีกเครื่องหลังจากเปิดหน้านี้\n\nกด OK = บันทึกของเครื่องนี้ทับ\nกด Cancel = ไม่บันทึก แล้วโหลดโน้ตล่าสุดมาแสดง');
+function nNorm(v){return String(v==null?'':v).replace(/\r\n?/g,'\n').replace(/[ \t]+$/gm,'').trim();}
+function noteConflict(id,mine){ // ดึงข้อมูลล่าสุดก่อนบันทึกโน้ต ถ้าอีกเครื่องแก้ไปแล้วให้ถามก่อนเขียนทับ
+  var base=S.pnBase, t0=byId(S.tasks,id), saved=(S.pnSaved||{})[t0?t0.id:id];
+  if(!t0) return Promise.resolve(true);
+  if(S.wpend>0||isTmp(String(t0.id))) return Promise.resolve(true); // เครื่องนี้ยังบันทึกค้างอยู่ = ข้อมูลล่าสุดคือของเครื่องนี้
+  var chk=(S.stamp&&!S.noStamp)?api('stamp').then(function(st){return st===S.stamp?'same':load();}):load();
+  return chk.then(function(r){if(r==='same') return true; var t=byId(S.tasks,id); if(!t) return true;
+    var sv=nNorm(t.note);
+    if(base!=null&&sv!==nNorm(base)&&sv!==nNorm(mine)&&(saved==null||sv!==nNorm(saved))) return confirm('โน้ตนี้ถูกแก้จากอีกเครื่องหลังจากเปิดหน้านี้\n\nกด OK = บันทึกของเครื่องนี้ทับ\nกด Cancel = ไม่บันทึก แล้วโหลดโน้ตล่าสุดมาแสดง');
     return true;}).catch(function(){return true;});
 }
 function pNoteSave(id){
-  var el=document.getElementById('pnote'); if(!el||S.pnSaving) return; var v0=el.value;
+  var el=document.getElementById('pnote'); if(!el) return; if(S.pnSaving){toast('กำลังบันทึก รอสักครู่…');return;} var v0=el.value;
   if(!S.pnDirty&&v0===String((byId(S.tasks,id)||{}).note||'')) return;
   S.pnSaving=true;
   var st0=document.getElementById('pnst'); if(st0) st0.textContent='กำลังเช็กข้อมูลล่าสุด…';
-  noteConflict(id).then(function(ok){ S.pnSaving=false;
+  noteConflict(id,v0).then(function(ok){ S.pnSaving=false;
     if(!ok){S.pnDirty=false;S.pnEdit=null;openProject(id);toast('โหลดโน้ตล่าสุดแล้ว');return;}
     var e2=document.getElementById('pnote'); if(e2) e2.value=v0; pNoteSave2(id,v0);
-  });
+  }).catch(function(e){S.pnSaving=false;var x=document.getElementById('pnst');if(x)x.textContent='บันทึกไม่สำเร็จ กดบันทึกอีกครั้ง';});
 }
 function pNoteSave2(id,v){
-  var el=document.getElementById('pnote'); var t=byId(S.tasks,id);
+  var el=document.getElementById('pnote'); var t=byId(S.tasks,id); if(!t) return; id=t.id;
   var b=document.getElementById('pnbtn'),st=document.getElementById('pnst');
   if(String(t.note||'')===v){S.pnDirty=false;if(b)b.style.display='none';if(st)st.textContent='';if(S.pnEdit===id){S.pnEdit=null;openProject(id);}return;}
-  t.note=v; S.pnDirty=false; S.pnBase=v; render(); if(b)b.style.display='none'; if(st)st.textContent='กำลังบันทึก…';
-  call('saveTask',{id:id,note:v}).then(function(){var x=document.getElementById('pnst');if(x)x.textContent='✓ บันทึกแล้ว';});
+  t.note=v; S.pnDirty=false; S.pnBase=v; (S.pnSaved=S.pnSaved||{})[id]=v; render(); if(b)b.style.display='none'; if(st)st.textContent='กำลังบันทึก…';
+  call('saveTask',{id:id,note:v}).then(function(){var x=document.getElementById('pnst');if(x)x.textContent='✓ บันทึกแล้ว';},function(){var x=document.getElementById('pnst');if(x)x.textContent='บันทึกไม่สำเร็จ กดบันทึกอีกครั้ง';S.pnDirty=true;var bb=document.getElementById('pnbtn');if(bb)bb.style.display='';});
   if(S.pnEdit===id&&document.getElementById('sheet').classList.contains('open')){S.pnEdit=null;openProject(id);}
 }
 /* ================= รูปแนบ (เก็บใน Google Drive ของ Pan) ================= */
@@ -1653,7 +1664,7 @@ function pKidDate(kid,pid,d){var t=byId(S.tasks,kid);t.date=d;render();call('sav
 function addKid(pid){
   var el=document.getElementById('pk'), v=el.value.trim(); if(!v) return;
   var p=byId(S.tasks,pid), f={task:v,parent:pid,category:p.category,quadrant:p.quadrant||'Q2',status:'todo',period:'',date:'',order:''}; var mo=kidsOf(pid).reduce(function(m,x){return Math.max(m,tOrd(x)===9999?0:tOrd(x));},0); if(mo) f.order=mo+1;
-  f.id='tmp'+Date.now(); S.tasks.push(f); render(); openProject(pid);
+  f.id='tmp'+Date.now();f._tid=f.id; S.tasks.push(f); render(); openProject(pid);
   setTimeout(function(){var n=document.getElementById('pk');if(n){n.focus({preventScroll:true});n.scrollIntoView({block:'nearest'});}},30);
   var payload=Object.assign({},f); delete payload.id;
   call('saveTask',payload).then(function(r){f.id=gotNext(r);var sh=document.getElementById('sheet'),o=document.getElementById('pk');if(sh.classList.contains('open')&&o&&S.pnOpen===pid){var y=o.value,hf=document.activeElement===o,st=sh.scrollTop;openProject(pid);var n=document.getElementById('pk');if(n){n.value=y;if(hf)n.focus({preventScroll:true});}sh.scrollTop=st;}});
@@ -1714,7 +1725,7 @@ function backProj(pid){
   return true;
 }
 function saveTask(f){
-  var tmp=!f.id; if(tmp){f.id='tmp'+Date.now();S.tasks.push(f);} else {var o=byId(S.tasks,f.id);Object.assign(o,f);}
+  var tmp=!f.id; if(tmp){f.id='tmp'+Date.now();f._tid=f.id;S.tasks.push(f);} else {var o=byId(S.tasks,f.id);Object.assign(o,f);}
   render();
   var payload=Object.assign({},f); if(tmp) delete payload.id;
   call('saveTask',payload).then(function(r){f.id=gotNext(r);render();toast('บันทึกแล้ว');});
@@ -1771,7 +1782,7 @@ function submitEvent(){
   f.category=document.getElementById('e_cat').value; f.note=document.getElementById('e_note').value;
   f.countdown=document.getElementById('e_cd').checked;
   closeSheet();
-  var tmp=!f.id; if(tmp){f.id='tmp'+Date.now();S.events.push(f);} else Object.assign(byId(S.events,f.id),f);
+  var tmp=!f.id; if(tmp){f.id='tmp'+Date.now();f._tid=f.id;S.events.push(f);} else Object.assign(byId(S.events,f.id),f);
   render(); var p=Object.assign({},f); if(tmp) delete p.id;
   call('saveEvent',p).then(function(id){f.id=id;render();toast('บันทึกแล้ว');});
 }
@@ -2160,7 +2171,7 @@ function submitHabit(){
   mates.forEach(function(x){x.fold=f.fold;});
   mates.reduce(function(pr,x){return pr.then(function(){return call('saveHabit',{id:x.id,fold:f.fold});});},Promise.resolve()).catch(function(){});
   closeSheet();
-  var tmp=!f.id; if(tmp){f.id='tmp'+Date.now();f.order=S.habits.reduce(function(m,x){return Math.max(m,+x.order||0);},0)+1;S.habits.push(f);} else Object.assign(byId(S.habits,f.id),f);
+  var tmp=!f.id; if(tmp){f.id='tmp'+Date.now();f._tid=f.id;f.order=S.habits.reduce(function(m,x){return Math.max(m,+x.order||0);},0)+1;S.habits.push(f);} else Object.assign(byId(S.habits,f.id),f);
   render(); var p=Object.assign({},f); if(tmp) delete p.id;
   call('saveHabit',p).then(function(id){f.id=id;render();toast('บันทึกแล้ว');});
 }
@@ -2348,7 +2359,7 @@ function submitLib(){
   f.title=document.getElementById('l_title').value.trim(); if(!f.title) return toast('ใส่ชื่อเรื่องก่อนครับ');
   f.topic=document.getElementById('l_topic').value; f.link=document.getElementById('l_link').value; f.note=document.getElementById('l_note').value;
   closeSheet();
-  var tmp=!f.id; if(tmp){f.id='tmp'+Date.now();f.added=S.today;S.library.push(f);} else Object.assign(byId(S.library,f.id),f);
+  var tmp=!f.id; if(tmp){f.id='tmp'+Date.now();f._tid=f.id;f.added=S.today;S.library.push(f);} else Object.assign(byId(S.library,f.id),f);
   render(); var p=Object.assign({},f); if(tmp) delete p.id;
   call('saveLibrary',p).then(function(id){f.id=id;render();toast('บันทึกแล้ว');});
 }
