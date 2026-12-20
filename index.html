@@ -198,6 +198,8 @@
   .field label{display:block;font-size:13px;color:var(--sub);margin-bottom:5px}
   .field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;background:#FAFAFC}
   .sfs{display:flex;justify-content:flex-end;gap:4px;margin:-6px -4px 2px}.sfs button{border:0;background:#EEEEF2;color:var(--ink);border-radius:8px;padding:3px 9px;font:inherit;font-size:12px;cursor:pointer}
+  body:not(.wide) .row2:has(.trange){flex-wrap:wrap}body:not(.wide) .row2>.field:has(.trange){flex:1 1 100%}
+  .trange{display:flex;align-items:center;gap:6px}.trange input{flex:1;min-width:0}.trange span{color:var(--sub)}
   #pnote{overflow:hidden;resize:none;line-height:1.55}
   .pread{position:relative;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;font-size:15px;line-height:1.7;overflow-wrap:anywhere}.pread .pedit{float:right;margin:-4px -6px 4px 8px;font-size:13px}.pread a{color:#2f6fe0}
   .row2{display:flex;gap:10px}.row2>.field{flex:1;min-width:0}
@@ -584,6 +586,7 @@ function pd(s){var p=String(s).split('-');return new Date(+p[0],+p[1]-1,+p[2]);}
 function ymd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
 function daysBetween(a,b){return Math.round((pd(b)-pd(a))/86400000);}
 var TH_MON_S=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+function tmTxt(t){return t.time?esc(t.time)+(t.end?'–'+esc(t.end):''):'';}
 function shortDate(s){if(!s)return '';var d=pd(s);return d.getDate()+' '+TH_MON_S[d.getMonth()];}
 function cat(name){for(var i=0;i<S.categories.length;i++)if(S.categories[i].name===name)return S.categories[i];return null;}
 function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},2200);}
@@ -742,7 +745,7 @@ function ghostsOn(d){return S.tasks.filter(function(t){return solo(t)&&!isIdea(t
 function ghostRow(t){
   var c=cat(t.category), pp=String(t.parent||"")&&byId(S.tasks,t.parent);
   var meta=['<span class="pill">🔁 รอบล่วงหน้า</span>'];
-  if(t.time) meta.push('🕐 '+esc(t.time));
+  if(t.time) meta.push('🕐 '+tmTxt(t));
   if(pp&&isProj(pp)) meta.push('<span class="pill pjp">📁 '+esc(pp.task)+'</span>');
   if(c) meta.push('<span class="pill">'+c.emoji+' '+esc(c.name)+'</span>');
   return '<div class="task ghost"><div class="chk" style="border-style:dashed" title="ติ๊กได้เมื่อถึงวัน"></div>'
@@ -907,7 +910,7 @@ function taskRow(t,withChildren,grip){
   var done=t.status==='done', c=cat(t.category), meta=[];
   if(t.cal_id) meta.push('🗓');
   if(t.repeat) meta.push('🔁 '+repLabel(t.repeat)+(t.until?' ถึง '+shortDate(t.until):''));
-  if(t.time) meta.push('🕐 '+esc(t.time));
+  if(t.time) meta.push('🕐 '+tmTxt(t));
   if(fileIds(t).length) meta.push('📎'+fileIds(t).length);
   if((t.money==='in'||t.money==='out')&&amt(t)) meta.push('<span class="pill" style="color:'+(t.money==='in'?'#2E9E4F':'#D64545')+';font-weight:600">'+(t.money==='in'?'+':'−')+baht(amt(t))+'</span>');
   if(c&&!(S.view==='tasks'&&S.taskMode==='cat')) meta.push('<span class="pill">'+c.emoji+' '+esc(c.name)+'</span>');
@@ -1068,13 +1071,13 @@ function weekMon(){
 }
 function wkCard(t){
   var done=t.status==='done', c=cat(t.category), q=QUADS[t.quadrant]||QUADS.Q2;
-  if(t.ghost) return '<div class="wkc ghost" onclick="openTask(byId(S.tasks,\''+t.id+'\'))"><div class="chk" style="border-style:dashed"></div><div class="n">🔁 '+esc(t.task)+(t.time?' <span class="muted">'+esc(t.time)+'</span>':'')+'</div></div>';
+  if(t.ghost) return '<div class="wkc ghost" onclick="openTask(byId(S.tasks,\''+t.id+'\'))"><div class="chk" style="border-style:dashed"></div><div class="n">🔁 '+esc(t.task)+(t.time?' <span class="muted">'+tmTxt(t)+'</span>':'')+'</div></div>';
   if(isProj(t)) return '<div class="wkc pjrow'+(done?' done':'')+'" draggable="true" ondragstart="dragTask(event,\''+t.id+'\')" onclick="openProject(\''+t.id+'\')">'
     +'<div class="chk'+(done?' done':'')+'" style="border-color:#9575CD" onclick="event.stopPropagation();toggleTask(\''+t.id+'\')">'+(done?'✓':'')+'</div>'
-    +'<div class="n">📁 '+esc(t.task)+(t.time?' <span class="muted">'+esc(t.time)+'</span>':'')+'</div></div>';
+    +'<div class="n">📁 '+esc(t.task)+(t.time?' <span class="muted">'+tmTxt(t)+'</span>':'')+'</div></div>';
   return '<div class="wkc'+(done?' done':'')+'" draggable="true" ondragstart="dragTask(event,\''+t.id+'\')" onclick="openTask(byId(S.tasks,\''+t.id+'\'))">'
     +'<div class="chk'+(done?' done':'')+'" style="border-color:'+q.color+'" onclick="event.stopPropagation();toggleTask(\''+t.id+'\')">'+(done?'✓':'')+'</div>'
-    +'<div class="n">'+(c?c.emoji+' ':'')+esc(t.task)+(t.time?' <span class="muted">'+esc(t.time)+'</span>':'')+'</div></div>';
+    +'<div class="n">'+(c?c.emoji+' ':'')+esc(t.task)+(t.time?' <span class="muted">'+tmTxt(t)+'</span>':'')+'</div></div>';
 }
 function viewWeek(){
   var mon=weekMon(), days=[]; for(var i=0;i<7;i++) days.push(addD(mon,i));
@@ -1441,6 +1444,10 @@ function newProject(){
 function delLoose(id){var t=byId(S.tasks,id);if(!confirm('ลบงาน "'+t.task+'"?'))return;S.tasks=S.tasks.filter(function(x){return String(x.id)!==String(id)&&String(x.parent||"")!==String(id);});render();call('deleteTask',id).then(function(){toast('ลบแล้ว');});}
 function makeProject(id){var t=byId(S.tasks,id);t.kind='project';render();call('saveTask',{id:id,kind:'project'}).then(function(){toast('เป็นโปรเจกต์แล้ว');});}
 function pUpdate(id,ch){var t=byId(S.tasks,id);if(!t)return;id=t.id;Object.assign(t,ch);render();call('saveTask',Object.assign({id:id},ch));openProject(id);}
+function pTime(id){var a=document.getElementById('p_time').value,b=document.getElementById('p_end').value;
+  if(!a) b=''; if(b&&b<=a){toast('เวลาจบต้องหลังเวลาเริ่มครับ');return;}
+  var t=byId(S.tasks,id); if(t&&t.time===a&&String(t.end||'')===b) return;
+  pUpdate(id,a!==(t&&t.time)?{time:a,end:b,period:tPer(a)}:{end:b});}
 function tPer(v){if(!v)return '';var h=+v.split(':')[0];return h<12?'ช':h<16?'ก':h<20?'ย':'ด';}
 function pSetStage(id,st){pUpdate(id,pStCh(st));}
 function openProject(id){
@@ -1457,7 +1464,7 @@ function openProject(id){
     +'<div class="field"><div class="opts">'+PST.map(function(x){return '<button class="'+(st===x[0]?'on':'')+'" onclick="pSetStage(\''+id+'\',\''+x[0]+'\')">'+x[1]+' '+x[2]+'</button>';}).join('')+'</div></div>';
   var D=''
     +'<div class="row2"><div class="field"><label>🗓 วันที่จัด / ลงวัน</label><input type="date" value="'+esc(t.date)+'" onchange="pUpdate(\''+id+'\',{date:this.value})"></div>'
-    +'<div class="field"><label>🕐 เวลา (ไม่ใส่ก็ได้)</label><input type="time" value="'+esc(t.time)+'" onchange="pUpdate(\''+id+'\',{time:this.value,period:tPer(this.value)})"></div></div>'
+    +'<div class="field"><label>🕐 เวลา (ไม่ใส่ก็ได้)</label><div class="trange"><input type="time" id="p_time" value="'+esc(t.time)+'" onchange="pTime(\''+id+'\')"><span>–</span><input type="time" id="p_end" title="ถึง (ไม่ใส่ก็ได้)" value="'+esc(t.end)+'" onchange="pTime(\''+id+'\')"></div></div></div>'
     +'<div class="row2"><div class="field"><label>'+(st==='info'?'⏰ ครบกำหนด / ต่ออายุ <span class="muted" style="font-weight:400">· เตือนล่วงหน้า 7 วัน</span>':'กำหนดส่ง')+'</label><input type="date" value="'+esc(t.due)+'" onchange="pUpdate(\''+id+'\',{due:this.value})"></div>'
     +'<div class="field"><label>หัวข้อ</label><select onchange="pUpdate(\''+id+'\',{category:this.value})">'+AREAS.concat(S.categories.map(function(c){return c.name;}).filter(function(n){return AREAS.indexOf(n)<0;})).map(function(n){return '<option'+(n===t.category?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select></div></div>';
   var T=''
@@ -1680,7 +1687,7 @@ function openTask(t){
     +'<div class="field"><label>Matrix</label><div class="opts" id="o_q">'+Object.keys(QUADS).map(function(q){return '<button data-v="'+q+'" class="'+(f.quadrant===q?'on':'')+'" onclick="pick(\'quadrant\',\''+q+'\',this)">'+QUADS[q].icon+' '+QUADS[q].name+'</button>';}).join('')+'</div></div>'
     +'<div class="field"><label>ช่วงเวลา</label><div class="opts">'+PERIODS.map(function(p){return '<button class="'+(f.period===p[0]?'on':'')+'" onclick="pick(\'period\',\''+p[0]+'\',this)">'+p[1]+'</button>';}).join('')+'</div></div>'
     +'<div class="row2"><div class="field"><label>วันที่จะทำ</label><input type="date" id="f_date" value="'+esc(f.date)+'"></div>'
-    +'<div class="field"><label>เวลา (ถ้ามี)</label><input type="time" id="f_time" value="'+esc(f.time)+'"></div></div>'
+    +'<div class="field"><label>เวลา (ถ้ามี)</label><div class="trange"><input type="time" id="f_time" value="'+esc(f.time)+'"><span>–</span><input type="time" id="f_end" title="ถึง (ไม่ใส่ก็ได้)" value="'+esc(f.end)+'"></div></div></div>'
     +'<div class="row2"><div class="field"><label>Deadline</label><input type="date" id="f_due" value="'+esc(f.due)+'"></div>'
     +'<div class="field"><label>หมวด</label><select id="f_cat"><option value="">-</option>'+S.categories.map(function(c){return '<option'+(c.name===f.category?' selected':'')+'>'+esc(c.name)+'</option>';}).join('')+'</select></div></div>'
     +'<div class="row2"><div class="field"><label>ทำซ้ำ</label><select id="f_rep">'+REPEATS.map(function(r){return '<option value="'+r[0]+'"'+((f.repeat||'')===r[0]?' selected':'')+'>'+r[1]+'</option>';}).join('')+'</select></div>'
@@ -1707,7 +1714,8 @@ function pick(k,v,el){
 function submitTask(){
   var f=S.form;
   f.task=document.getElementById('f_task').value.trim(); if(!f.task) return toast('ใส่ชื่องานก่อนครับ');
-  f.date=document.getElementById('f_date').value; f.time=document.getElementById('f_time').value;
+  f.date=document.getElementById('f_date').value; f.time=document.getElementById('f_time').value; f.end=f.time?document.getElementById('f_end').value:'';
+  if(f.end&&f.end<=f.time) return toast('เวลาจบต้องหลังเวลาเริ่มครับ');
   f.due=document.getElementById('f_due').value; f.category=document.getElementById('f_cat').value;
   f.parent=document.getElementById('f_parent').value; f.note=document.getElementById('f_note').value;
   f.repeat=document.getElementById('f_rep').value; f.until=f.repeat?document.getElementById('f_until').value:'';
