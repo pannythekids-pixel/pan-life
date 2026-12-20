@@ -221,6 +221,8 @@
   #navproj button.dragging{background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.15);position:relative;z-index:5}
   .task.pjrow{background:#F4F1FF;border-radius:12px;padding-left:8px;padding-right:8px}.task.pjrow .chk{border-color:#9575CD!important}.pill.pjp{background:#EDE7F6;color:#5E35B1}.wkc.pjrow{background:#F4F1FF}
   .task.ghost{opacity:.55}.wkc.ghost{opacity:.55}
+  .pinfo .pibody{display:flex;gap:10px;margin-top:8px}.pinfo .pinote{flex:1;font-size:13px;line-height:1.65;color:#555;min-width:0;overflow-wrap:anywhere}
+  .pthumbs{display:flex;gap:6px;flex:none}.pthumb{width:64px;height:64px;border-radius:10px;background:#ECECEF center/cover no-repeat;display:grid;place-items:center;font-size:20px}
   .addarea{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:var(--sub);font:inherit;font-size:14px;padding:8px 12px;border-radius:10px;cursor:pointer;text-align:left}
   .addarea:hover{background:#E9E9EE}
   .aform{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin:6px 4px;box-shadow:0 4px 16px rgba(0,0,0,.08);text-align:left;color:var(--ink)}
@@ -530,7 +532,7 @@ function render(){
     var el=[].filter.call(app.querySelectorAll('input,textarea'),function(o){return ikey(o)===x.k;})[0]; if(!el) return;
     el.value=x.v; if(x.f){el.focus(); try{el.setSelectionRange(x.s,x.e);}catch(e){}}
   });
-  navProj();
+  navProj(); thumbLoad();
   var ac=app.querySelector('.achips button.on'); if(ac&&ac.scrollIntoView) ac.parentNode.scrollLeft=Math.max(0,ac.offsetLeft-ac.parentNode.offsetLeft-40);
 }
 function fabAdd(){
@@ -654,6 +656,8 @@ function ghostRow(t){
 function isTodayTask(t){
   if(!solo(t)||isIdea(t))return false;
   var d=hd();
+  if(isInfo(t)){ if(t.date===d) return true; if(!t.due) return false; // เตือนล่วงหน้า 7 วันก่อนครบกำหนด
+    return (d>=addD(t.due,-7)&&d<=t.due)||(d===S.today&&t.due<S.today); }
   if(isProj(t)) return (t.date||t.due)===d; // โปรเจกต์ขึ้นเฉพาะวันที่ลงไว้ (หรือวันกำหนดส่ง) ไม่ค้างข้ามวัน
   if(d!==S.today) return t.date===d || (!t.date && t.due===d);
   if(t.status==='done') return (t.done_at===S.today&&!(t.date&&t.date>S.today))||t.date===S.today;
@@ -819,9 +823,10 @@ function taskRow(t,withChildren,grip){
     var on=!!S.sel[t.id];
     return '<div class="task'+(on?' picked':'')+'" onclick="toggleSel(\''+t.id+'\')"><div class="chk selc'+(on?' on':'')+'">'+(on?'✓':'')+'</div>'
       +'<div class="t"><div class="n">'+esc(t.task)+'</div>'+(meta.length?'<div class="meta">'+meta.join(' ')+'</div>':'')+'</div></div>'; }
-  if(pj){var pk=kidsOf(t.id); meta.unshift('<span class="pill pjp">โปรเจกต์ · '+pk.filter(function(k){return k.status==='done';}).length+'/'+pk.length+' งาน</span>'); if(t.date&&t.due&&t.due!==t.date) meta=meta.filter(function(m){return m.indexOf('ส่ง ')<0;}).concat(['<span class="pill">ส่ง '+shortDate(t.due)+'</span>']); else if(!t.date&&t.due) meta=meta.filter(function(m){return m.indexOf('ส่ง ')<0;}).concat(['<span class="pill">📌 วันกำหนดส่ง</span>']);}
+  if(pj&&isInfo(t)){ meta=meta.filter(function(m){return m.indexOf('ส่ง ')<0;}); meta.unshift('<span class="pill pjp">📒 ข้อมูล</span>'); var dt=dueTag(t); if(dt) meta.push(dt); }
+  else if(pj){var pk=kidsOf(t.id); meta.unshift('<span class="pill pjp">โปรเจกต์ · '+pk.filter(function(k){return k.status==='done';}).length+'/'+pk.length+' งาน</span>'); if(t.date&&t.due&&t.due!==t.date) meta=meta.filter(function(m){return m.indexOf('ส่ง ')<0;}).concat(['<span class="pill">ส่ง '+shortDate(t.due)+'</span>']); else if(!t.date&&t.due) meta=meta.filter(function(m){return m.indexOf('ส่ง ')<0;}).concat(['<span class="pill">📌 วันกำหนดส่ง</span>']);}
   var h='<div class="task'+(done?' isdone':'')+(pj?' pjrow':'')+(String(t.parent||"")&&!pkid?' sub':'')+'"'+(S.wide&&S.view!=='home'&&!String(t.parent||"")?' draggable="true" ondragstart="dragTask(event,\''+t.id+'\')"':'')+'>'
-    +'<div class="chk'+(done?' done':'')+'" style="border-color:'+(QUADS[t.quadrant]||QUADS.Q2).color+'" onclick="toggleTask(\''+t.id+'\')">'+(done?'✓':'')+'</div>'
+    +'<div class="chk'+(done?' done':'')+'" style="border-color:'+(QUADS[t.quadrant]||QUADS.Q2).color+'" onclick="'+(pj&&isInfo(t)?'openProject':'toggleTask')+'(\''+t.id+'\')">'+(done?'✓':'')+'</div>'
     +'<div class="t" onclick="'+(pj?'openProject(\''+t.id+'\')':'openTask(byId(S.tasks,\''+t.id+'\'))')+'"><div class="n">'+(pj?'📁 ':'')+esc(t.task)+'</div>'
     +(meta.length?'<div class="meta">'+meta.join(' ')+'</div>':'')+'</div>'+(grip?GRIP:'')+'</div>';
   if(withChildren&&!pj) kids.forEach(function(k){ if(S.showDone||k.status!=='done'||S.view==='home') h+=taskRow(k,false); });
@@ -1123,7 +1128,7 @@ function aHide(){
   api('saveCategory',[{name:c.name,area:null,old:c.name}]).then(function(){toast('ซ่อนแล้ว');}).catch(function(e){toast('บันทึกไม่สำเร็จ: '+e.message);});
 }
 S.area=AREAS[0]; S.pstage='open';
-var PST=[['active','🟢','กำลังทำ'],['wait','⏳','รอคนอื่น'],['pause','⏸️','พักไว้'],['maybe','💭','รอตัดสินใจ'],['done','✅','เสร็จแล้ว']];
+var PST=[['active','🟢','กำลังทำ'],['wait','⏳','รอคนอื่น'],['pause','⏸️','พักไว้'],['maybe','💭','รอตัดสินใจ'],['info','📒','ข้อมูล'],['done','✅','เสร็จแล้ว']];
 function pstOf(k){for(var i=0;i<PST.length;i++)if(PST[i][0]===k)return PST[i];return PST[0];}
 function pstBtn(t){var x=pstOf(pStage(t));return '<button class="pst" title="'+x[2]+' · กดเพื่อเปลี่ยนสถานะ" onclick="pStMenu(\''+t.id+'\',event)">'+x[1]+'</button>';}
 function pStMenu(id,ev){
@@ -1146,7 +1151,14 @@ function pQuick(id,st){
 }
 function isProj(t){return t&&t.kind==='project';}
 function projOf(area){return S.tasks.filter(function(t){return isProj(t)&&!String(t.parent||"")&&t.category===area;});}
-function pStage(t){return t.status==='done'?'done':['wait','pause','maybe'].indexOf(t.stage)>=0?t.stage:'active';}
+function pStage(t){return t.status==='done'?'done':['wait','pause','maybe','info'].indexOf(t.stage)>=0?t.stage:'active';}
+function isInfo(t){return isProj(t)&&pStage(t)==='info';}
+function noteHead(t,n){return String(t.note||'').split('\n').map(function(x){return x.trim();}).filter(Boolean).slice(0,n);}
+function dueTag(t){ // การ์ดข้อมูล: วันครบกำหนด / ต่ออายุ
+  if(!t.due) return ''; var dd=daysBetween(S.today,t.due);
+  return '<span class="pill'+(dd<=7?' over':'')+'">⏰ ครบกำหนด '+shortDate(t.due)+(dd<0?' (เลยมา '+(-dd)+' วัน)':dd===0?' (วันนี้)':dd<=30?' (อีก '+dd+' วัน)':'')+'</span>';}
+function thumbs(t,n){return fileIds(t).slice(0,n).map(function(f){return '<div class="pthumb" data-f="'+esc(f)+'"></div>';}).join('');}
+function thumbLoad(){[].forEach.call(document.querySelectorAll('#app .pthumb[data-f]:not(.ok)'),function(el){el.classList.add('ok');attImg(el.dataset.f).then(function(u){el.style.backgroundImage='url('+u+')';}).catch(function(){el.textContent='📎';});});}
 function areaEmoji(a){var c=cat(a);return c?c.emoji:'📁';}
 function toggleNav(v){
   var on=v===undefined?!document.body.classList.contains('navmini'):v;
@@ -1214,7 +1226,7 @@ function addMoney(k){
 }
 function viewArea(){
   var a=S.area, all=projOf(a), list=all.filter(function(t){var g=pStage(t);return S.pstage==='all'||(S.pstage==='open'?g!=='done':g===S.pstage);});
-  var cnt={open:0,active:0,wait:0,pause:0,maybe:0,done:0,all:all.length}; all.forEach(function(t){var g=pStage(t);cnt[g]++;if(g!=='done')cnt.open++;});
+  var cnt={open:0,active:0,wait:0,pause:0,maybe:0,info:0,done:0,all:all.length}; all.forEach(function(t){var g=pStage(t);cnt[g]++;if(g!=='done')cnt.open++;});
   list.sort(function(x,y){return (pStage(x)==='done')-(pStage(y)==='done')||tOrd(x)-tOrd(y)||String(x.due||'9999').localeCompare(String(y.due||'9999'));});
   var h='<h1>'+areaEmoji(a)+' '+esc(a)+' <button class="aedit" title="แก้หัวข้อ" onclick="aOpen(\''+esc(a)+'\')">⋯</button></h1>'+(!S.wide&&S.aform?'<div class="aback" onclick="aClose()">'+aFormHTML()+'</div>':'')
     +(S.wide?'<div class="toolbar"><div class="seg aseg">'+AREAS.map(function(x){return '<button class="'+(x===a?'on':'')+'" onclick="openArea(\''+esc(x)+'\')">'+areaEmoji(x)+' '+esc(x)+'</button>';}).join('')+'</div>'
@@ -1234,7 +1246,16 @@ function viewArea(){
   }
   return h;
 }
+function infoCard(t){
+  var lines=noteHead(t,4), k=kidsOf(t.id).filter(function(x){return x.status!=='done';});
+  var meta=[]; if(fileIds(t).length) meta.push('📎'+fileIds(t).length); if(k.length) meta.push(k.length+' งานค้าง');
+  return '<div class="pcard pinfo" data-id="'+esc(t.id)+'" onclick="openProject(\''+t.id+'\')"><div class="ph">'+pstBtn(t)+'<span>'+esc(t.task)+'</span>'
+    +'<small>'+meta.join(' · ')+'</small>'+GRIP+'</div>'
+    +'<div class="pibody"><div class="pinote">'+(lines.length?lines.map(esc).join('<br>'):'<span class="muted">ยังไม่มีโน้ต กดเพื่อเพิ่ม</span>')+(t.due?'<div style="margin-top:6px">'+dueTag(t)+'</div>':'')+'</div>'
+    +(fileIds(t).length?'<div class="pthumbs">'+thumbs(t,2)+'</div>':'')+'</div></div>';
+}
 function projCard(t){
+  if(pStage(t)==='info') return infoCard(t);
   var k=kidsOf(t.id), d=k.filter(function(x){return x.status==='done';}).length, st=pStage(t);
   var next=k.filter(function(x){return x.status!=='done';});
   var pct=k.length?Math.round(d/k.length*100):(st==='done'?100:0);
@@ -1252,7 +1273,8 @@ function projRow(t){
   var pct=k.length?Math.round(d/k.length*100):(st==='done'?100:0);
   var info=[]; if(st!=='active'&&st!=='done') info.push('<span style="flex:none;color:var(--sub)">'+pstOf(st)[2]+'</span>');
   if(t.due) info.push('<span class="pill'+(t.due<S.today&&st!=='done'?' over':'')+'" style="flex:none">ส่ง '+shortDate(t.due)+'</span>');
-  if(st==='done') info.push('<span class="nx">เสร็จ'+(t.done_at?' '+shortDate(t.done_at):'')+'</span>');
+  if(st==='info'){ info=[]; if(t.due) info.push(dueTag(t)); var nl=noteHead(t,1); info.push('<span class="nx'+(nl.length?'':' muted')+'">'+(nl.length?esc(nl[0]):'ยังไม่มีโน้ต')+'</span>'); }
+  else if(st==='done') info.push('<span class="nx">เสร็จ'+(t.done_at?' '+shortDate(t.done_at):'')+'</span>');
   else if(next.length&&!open) info.push('<span class="nx">ถัดไป: '+esc(next[0].task)+'</span>');
   else info.push('<span class="nx muted">ยังไม่มี to do</span>');
   return '<div class="prow'+(st==='done'?' pdone':st==='pause'||st==='maybe'?' pdim':'')+'" data-id="'+esc(t.id)+'"><div class="pr1">'
@@ -1296,7 +1318,8 @@ function projOrderSave(box){
 }
 function newProject(){
   var el=document.getElementById('np'), v=el.value.trim(); if(!v) return; el.value='';
-  saveTask({task:v,category:S.area,kind:'project',quadrant:'Q2',status:'todo',period:'',date:'',due:''});
+  var ps=projOf(S.area).filter(function(x){return x.status!=='done';}), ni=ps.filter(isInfo).length;
+  saveTask({task:v,category:S.area,kind:'project',quadrant:'Q2',status:'todo',period:'',date:'',due:'',stage:ps.length&&ni*2>=ps.length?'info':''});
 }
 function delLoose(id){var t=byId(S.tasks,id);if(!confirm('ลบงาน "'+t.task+'"?'))return;S.tasks=S.tasks.filter(function(x){return String(x.id)!==String(id)&&String(x.parent||"")!==String(id);});render();call('deleteTask',id).then(function(){toast('ลบแล้ว');});}
 function makeProject(id){var t=byId(S.tasks,id);t.kind='project';render();call('saveTask',{id:id,kind:'project'}).then(function(){toast('เป็นโปรเจกต์แล้ว');});}
@@ -1313,7 +1336,7 @@ function openProject(id){
     +'<div class="field"><div class="opts">'+PST.map(function(x){return '<button class="'+(st===x[0]?'on':'')+'" onclick="pSetStage(\''+id+'\',\''+x[0]+'\')">'+x[1]+' '+x[2]+'</button>';}).join('')+'</div></div>'
     +'<div class="row2"><div class="field"><label>🗓 วันที่จัด / ลงวัน</label><input type="date" value="'+esc(t.date)+'" onchange="pUpdate(\''+id+'\',{date:this.value})"></div>'
     +'<div class="field"><label>🕐 เวลา (ไม่ใส่ก็ได้)</label><input type="time" value="'+esc(t.time)+'" onchange="pUpdate(\''+id+'\',{time:this.value,period:tPer(this.value)})"></div></div>'
-    +'<div class="row2"><div class="field"><label>กำหนดส่ง</label><input type="date" value="'+esc(t.due)+'" onchange="pUpdate(\''+id+'\',{due:this.value})"></div>'
+    +'<div class="row2"><div class="field"><label>'+(st==='info'?'⏰ ครบกำหนด / ต่ออายุ <span class="muted" style="font-weight:400">· เตือนล่วงหน้า 7 วัน</span>':'กำหนดส่ง')+'</label><input type="date" value="'+esc(t.due)+'" onchange="pUpdate(\''+id+'\',{due:this.value})"></div>'
     +'<div class="field"><label>หัวข้อ</label><select onchange="pUpdate(\''+id+'\',{category:this.value})">'+AREAS.concat(S.categories.map(function(c){return c.name;}).filter(function(n){return AREAS.indexOf(n)<0;})).map(function(n){return '<option'+(n===t.category?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select></div></div>'
     +'<div class="period">To do ของโปรเจกต์ <span class="muted" style="font-weight:400;font-size:11px">· กดค้าง หรือลากที่ ⠿ เพื่อสลับลำดับ</span></div><div class="ptodo" data-p="'+esc(id)+'">'
     +k.map(function(x){var dn=x.status==='done', late=x.date&&x.date<S.today&&!dn;
