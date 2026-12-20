@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Pan Life">
 <meta name="theme-color" content="#F2F2F7">
+<script>(function(){try{var m=localStorage.getItem('pl_theme')||'light',t=localStorage.getItem('pl_tone')||'d3',d=m==='dark'||(m==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);var h=document.documentElement;h.setAttribute('data-tone',t);if(d)h.classList.add('dark');}catch(e){}})();</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png?v=2">
 <link rel="icon" href="icon-192.png?v=2">
@@ -18,6 +19,7 @@
     --accent:#B76E79; --accent-soft:#F3E3E5; --gold:#F5C542; --gold-soft:#FDF3D3;
     --green:#34C759; --red:#FF453A;
     --q1:#E5604F; --q2:#4F8DF5; --q3:#F2A93B; --q4:#8E8E93;
+    --fill:#FAFAFC; --fill2:#ECECEF; --hm0:#ECECEF; --hm1:#A6E3B5; --hmsk:#C9D6F2; --hmoff:#F7F7F9;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;background:var(--bg);color:var(--ink);
@@ -451,6 +453,172 @@
   .sres h2{margin-top:18px}
   .loading{text-align:center;color:var(--sub);padding:60px 0}
   .empty{color:#C7C7CC;text-align:center;font-size:13px;padding:14px 0}
+
+  /* ===== Dark theme (v63): html.dark + data-tone d1..d4 ===== */
+  html.dark{color-scheme:dark;--ink:#F2F2F7;--green:#30D158;--red:#FF6961;--gold:#E0B13A;
+    --gold-soft:rgba(245,197,66,.16);--q2:#6EA1FF;--q4:#98989F;
+    --hm0:var(--fill2);--hm1:rgba(57,223,98,.2);--hmsk:rgba(47,106,233,.2);--hmoff:var(--fill)}
+  html.dark[data-tone=d1]{--bg:#000;--card:#1C1C1E;--fill:#2C2C2E;--fill2:#3A3A3C;--line:#38383A;--sub:#98989F;--accent:#D48A95;--accent-soft:rgba(212,138,149,.2)}
+  html.dark[data-tone=d2]{--bg:#1C1C1E;--card:#2C2C2E;--fill:#3A3A3C;--fill2:#48484A;--line:#48484A;--sub:#A1A1A6;--accent:#E39AA5;--accent-soft:rgba(227,154,165,.2)}
+  html.dark[data-tone=d3]{--bg:#0E1525;--card:#18223A;--fill:#22304D;--fill2:#2C3B5C;--line:#2C3957;--ink:#EAF0FF;--sub:#8F9BB8;--accent:#F0A0AE;--accent-soft:rgba(240,160,174,.2)}
+  html.dark[data-tone=d4]{--bg:#17120F;--card:#241C18;--fill:#30261F;--fill2:#3D3128;--line:#3D3128;--ink:#F5EDE6;--sub:#B3A396;--accent:#E8A0A0;--accent-soft:rgba(232,160,160,.2)}
+  :where(html.dark) .date-line{color:var(--sub)}
+  :where(html.dark) .date-line .minus{color:var(--ink)}
+  :where(html.dark) .month{background-color:var(--fill2)}
+  :where(html.dark) .dstrip i.lo{background-color:rgba(67,213,109,.2);color:#8DE2A4}
+  :where(html.dark) .dstrip i.mid{color:#F5D17A}
+  :where(html.dark) .dstrip i.hi{background-color:rgba(255,42,26,.2)}
+  :where(html.dark) .dstrip button.on{color:var(--bg)}
+  :where(html.dark) .dstrip button.on span{color:var(--sub)}
+  :where(html.dark) .dwrap .dpick small{color:#7DA5F2}
+  :where(html.dark) .jpop{background-color:var(--card)}
+  :where(html.dark) .jph button{background-color:var(--fill)}
+  :where(html.dark) .jg button i{color:#D0A0A7}
+  :where(html.dark) .jg button.sel{color:var(--bg)}
+  :where(html.dark) .jg button:disabled{color:var(--sub)}
+  :where(html.dark) .jq button{background-color:var(--fill)}
+  :where(html.dark) .pill{background-color:var(--fill)}
+  :where(html.dark) .pill.pday{background-color:rgba(26,113,255,.2);color:#7DA5F2}
+  :where(html.dark) span.pday{color:#7DA5F2}
+  :where(html.dark) .pdue{color:#7DA5F2}
+  :where(html.dark) .pill.over{background-color:rgba(255,42,26,.2)}
+  :where(html.dark) .quick input{background-color:var(--fill)}
+  :where(html.dark) .quick select{background-color:var(--fill)}
+  :where(html.dark) .seg{background-color:var(--fill2)}
+  :where(html.dark) .seg button.on{background-color:var(--card)}
+  :where(html.dark) .chip{background-color:var(--card)}
+  :where(html.dark) .chip.on{color:var(--bg)}
+  :where(html.dark) .quad h3 .add{background-color:var(--fill)}
+  :where(html.dark) .days.soon{background-color:rgba(255,42,26,.2)}
+  :where(html.dark) .bar{background-color:var(--fill2)}
+  :where(html.dark) .bell{background-color:var(--fill)}
+  :where(html.dark) .minus{background-color:var(--fill)}
+  :where(html.dark) .hicon{background-color:rgba(67,213,109,.2)}
+  :where(html.dark) .ring{background-color:var(--card)}
+  :where(html.dark) .ring.part{background-color:rgba(57,223,98,.2);color:#8DE2A4}
+  :where(html.dark) .habit .t .bar.part i{background-color:rgba(57,223,98,.2)}
+  :where(html.dark) .wk button{background-color:var(--fill2);color:var(--sub)}
+  :where(html.dark) .wk button.l1{background-color:rgba(57,223,98,.2);color:#94DCA5}
+  :where(html.dark) .wk button.sk{background-color:rgba(47,106,233,.2);color:#9BABD4}
+  :where(html.dark) .wk button.off{background-color:var(--fill);outline:1px dashed var(--line)}
+  :where(html.dark) .gdots i{background-color:var(--fill2)}
+  :where(html.dark) .gdots i.l1{background-color:rgba(57,223,98,.2)}
+  :where(html.dark) .gdots i.sk{background-color:rgba(47,106,233,.2)}
+  :where(html.dark) .gdots i.off{background-color:var(--fill);outline:1px dashed var(--line)}
+  :where(html.dark) .hsub{background-color:var(--fill)}
+  :where(html.dark) .bhg i{background-color:var(--fill2)}
+  :where(html.dark) .bhg i.l1{background-color:rgba(57,223,98,.2)}
+  :where(html.dark) .bhg i.sk{background-color:rgba(47,106,233,.2)}
+  :where(html.dark) .bhg i.off{background-color:var(--fill);outline:1px dashed var(--line)}
+  :where(html.dark) .ideacap select{background-color:var(--fill)}
+  :where(html.dark) .idea{background-color:rgba(255,210,26,.2)}
+  :where(html.dark) .heat i{background-color:var(--fill2)}
+  :where(html.dark) .heat i.l1{background-color:rgba(57,223,98,.2)}
+  :where(html.dark) .streak{color:#EDB582}
+  :where(html.dark) .heat i.sk{background-color:rgba(47,106,233,.2)}
+  :where(html.dark) .heat i.off{background-color:var(--fill);outline:1px dashed var(--line)}
+  :where(html.dark) .grid i{background-color:var(--fill2)}
+  :where(html.dark) .grid i.l1{background-color:rgba(57,223,98,.2)}
+  :where(html.dark) .grid i.sk{background-color:rgba(47,106,233,.2)}
+  :where(html.dark) .grid i.off{background-color:var(--fill)}
+  :where(html.dark) .stats div{background-color:var(--fill)}
+  :where(html.dark) .ring.skip{background-color:rgba(46,104,234,.2);color:#99A9D6}
+  :where(html.dark) nav{background:color-mix(in srgb,var(--card) 92%,transparent)}
+  :where(html.dark) nav button.on{background-color:var(--fill2)}
+  :where(html.dark) .fab{color:var(--bg)}
+  :where(html.dark) .sheet{background-color:var(--card)}
+  :where(html.dark) .field input,:where(html.dark) .field select,:where(html.dark) .field textarea{background-color:var(--fill)}
+  :where(html.dark) .sfs button{background-color:var(--fill2)}
+  :where(html.dark) .sch{background-color:rgba(106,234,47,.2)}
+  :where(html.dark) .sch .tm{color:#97D99A}
+  :where(html.dark) .wkc.wsch{background-color:rgba(106,234,47,.2)}
+  :where(html.dark) .wkc.wsch .n{color:#97D99A}
+  :where(html.dark) .pread{background-color:var(--card)}
+  :where(html.dark) .pread a{color:#83A9EC}
+  :where(html.dark) .opts button{background-color:var(--card)}
+  :where(html.dark) .opts button.on{color:var(--bg)}
+  :where(html.dark) .btn{color:var(--bg)}
+  :where(html.dark) .btn.ghost{background-color:var(--fill)}
+  :where(html.dark) .btn.danger{background-color:rgba(255,42,26,.2)}
+  :where(html.dark) .toast{color:var(--bg)}
+  :where(html.dark) .pbar{background-color:var(--fill2)}
+  :where(html.dark) .pnext{color:var(--sub)}
+  :where(html.dark) .pkc:hover{background-color:rgba(67,213,109,.2)}
+  :where(html.dark) .ptodo .task[data-k]{background-color:var(--card)}
+  :where(html.dark) #navproj button.dragging{background-color:var(--card)}
+  :where(html.dark) .task.pjrow{background-color:rgba(75,26,255,.2)}
+  :where(html.dark) .pill.pjp{background-color:rgba(125,65,215,.2);color:#AB91DE}
+  :where(html.dark) .wkc.pjrow{background-color:rgba(75,26,255,.2)}
+  :where(html.dark) .pinfo .pinote{color:var(--sub)}
+  :where(html.dark) .pthumb{background-color:var(--fill2)}
+  :where(html.dark) .addarea:hover{background-color:var(--fill2)}
+  :where(html.dark) .aform{background-color:var(--card)}
+  :where(html.dark) .aform input{background-color:var(--card)}
+  :where(html.dark) .aform .em span.on{background-color:var(--fill2)}
+  :where(html.dark) .aform button{background-color:var(--fill2)}
+  :where(html.dark) .aform .ok{color:var(--bg)}
+  :where(html.dark) .aform .hide{color:#E5938A}
+  :where(html.dark) .achips button{background-color:var(--card)}
+  :where(html.dark) .achips button.on{color:var(--bg)}
+  :where(html.dark) .achips button.on small{color:var(--sub)}
+  :where(html.dark) .att{background-color:var(--fill2)}
+  :where(html.dark) .att.add{border:1.5px dashed var(--line)}
+  :where(html.dark) #viewer button{background:color-mix(in srgb,var(--card) 92%,transparent)}
+  :where(html.dark) .msum .in b,:where(html.dark) .mamt.in{color:#90DFA8}
+  :where(html.dark) .msum .out b,:where(html.dark) .mamt.out{color:#E58A8A}
+  :where(html.dark) .calinfo{background-color:rgba(201,146,79,.2);color:#C4B8AB}
+  :where(html.dark) .calinfo small{color:#C1B8AE}
+  :where(html.dark) .pst:hover{background-color:var(--fill2)}
+  :where(html.dark) #areamenu{background-color:var(--card)}
+  :where(html.dark) #areamenu button:hover,:where(html.dark) #areamenu button.on{background-color:var(--fill)}
+  :where(html.dark) #pstmenu{background-color:var(--card)}
+  :where(html.dark) #pstmenu button:hover,:where(html.dark) #pstmenu button.on{background-color:var(--fill)}
+  :where(html.dark) .prow .pmini{background-color:var(--fill2)}
+  :where(html.dark) .prow .pr2{color:var(--sub)}
+  :where(html.dark) .pcard .stg{color:#F5D17A}
+  :where(html.dark) .pnew input{background-color:var(--card)}
+  :where(html.dark) .task.rt{background-color:rgba(53,218,228,.2)}
+  :where(html.dark) .task.rt .meta{color:#7DE7F2}
+  :where(html.dark) .zb.ghost{background-color:var(--card);color:#7DE7F2}
+  :where(html.dark) .task.rt.rthol{background-color:var(--fill)}
+  :where(html.dark) .task.rt.rthol .chk{border-color:var(--line)}
+  :where(html.dark) .numin{background-color:var(--card)}
+  :where(html.dark) .task.picked{background-color:rgba(26,102,255,.2)}
+  :where(html.dark) .selbar{background-color:var(--card)}
+  :where(html.dark) body.wide nav .navq{background-color:var(--card)}
+  :where(html.dark) body.wide nav .nfz button{background-color:var(--card)}
+  :where(html.dark) .quad.dropon,:where(html.dark) .wkzone.dropon,:where(html.dark) .wkback.dropon{background-color:rgba(26,102,255,.2)}
+  :where(html.dark) .wkback input{background-color:var(--fill)}
+  :where(html.dark) .wkc{background-color:var(--fill)}
+  :where(html.dark) .wkc.cal{background-color:rgba(26,107,255,.2)}
+  :where(html.dark) .wkback .wkc{background-color:var(--fill)}
+  :where(html.dark) .empty{color:var(--sub)}
+  html.dark .card,html.dark .pcard,html.dark .plist{box-shadow:none}
+  html.dark .seg{background-color:var(--bg)}html.dark .seg button.on{background-color:var(--fill2);box-shadow:none}
+  html.dark body.wide nav{background:color-mix(in srgb,var(--card) 55%,var(--bg))}
+  html.dark input,html.dark select,html.dark textarea{color:var(--ink)}
+  html.dark .hicon[style*="EEF2FB"]{background:rgba(47,106,233,.2)!important}
+  html.dark .task .chk.done,html.dark .chk.done{color:var(--bg)}
+  html.dark .jbg,html.dark .backdrop{background:rgba(0,0,0,.55)}
+  /* theme button + picker */
+  .thb{min-width:30px}
+  #thpop{position:fixed;z-index:400;display:none}
+  #thpop .tp{background:var(--card);color:var(--ink);border-radius:16px;padding:12px;width:248px;box-shadow:0 12px 34px rgba(0,0,0,.35);border:1px solid var(--line)}
+  #thpop h4{margin:0 0 8px;font-size:14px}#thpop .sub{color:var(--sub);font-size:12px;margin:2px 0 6px}
+  #thpop .tseg{display:flex;background:var(--fill2);border-radius:10px;padding:3px;margin-bottom:10px}
+  #thpop .tseg button{flex:1;border:0;background:none;color:var(--ink);font:inherit;font-size:13px;padding:6px 0;border-radius:8px;cursor:pointer}
+  #thpop .tseg button.on{background:var(--accent);color:#1a1a1a;font-weight:700}
+  #thpop .tdots{display:flex;justify-content:space-between}
+  #thpop .tdots button{border:0;background:none;color:var(--ink);font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:5px;width:56px;padding:0;cursor:pointer}
+  #thpop .tdots i{width:36px;height:36px;border-radius:50%;border:2px solid #555;position:relative;display:block}
+  #thpop .tdots i b{position:absolute;right:-3px;bottom:-3px;width:13px;height:13px;border-radius:50%}
+  #thpop .tdots button.on i{outline:3px solid var(--accent);outline-offset:2px}
+  #thpop .tm{background:var(--card);color:var(--ink);border-radius:10px;padding:5px;width:210px;box-shadow:0 10px 30px rgba(0,0,0,.35);border:1px solid var(--line);font-size:13px}
+  #thpop .tm button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:inherit;font:inherit;padding:5px 10px 5px 28px;border-radius:6px;position:relative;text-align:left;cursor:pointer}
+  #thpop .tm button:hover{background:#0A84FF;color:#fff}
+  #thpop .tm button.on::before{content:"✓";position:absolute;left:10px}
+  #thpop .tm .h{color:var(--sub);font-size:11px;padding:4px 10px 2px}#thpop .tm hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+  #thpop .tm i{width:13px;height:13px;border-radius:50%;border:1px solid #777;display:inline-block}
 </style>
 </head>
 <body>
@@ -584,6 +752,39 @@ function bootFromCache(){
 }
 /* ---- ขนาดตัวอักษร ---- */
 var FS=+(lsGet('pl_fs')||0.85);
+
+/* ===== Theme (v63): pl_theme light|dark|auto, pl_tone d1..d4, per device ===== */
+var TONES=[['d1','ดำสนิท','#000','#D48A95'],['d2','กราไฟต์','#2C2C2E','#E39AA5'],['d3','กรมท่า','#18223A','#F0A0AE'],['d4','โกโก้','#241C18','#E8A0A0']];
+var TH_BG={light:'#F2F2F7',d1:'#000000',d2:'#1C1C1E',d3:'#0E1525',d4:'#17120F'};
+function thMode(){return lsGet('pl_theme')||'light';}
+function thTone(){return lsGet('pl_tone')||'d3';}
+function isDark(){var m=thMode();return m==='dark'||(m==='auto'&&!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches));}
+function applyTheme(){var h=document.documentElement,d=isDark();h.classList.toggle('dark',d);h.setAttribute('data-tone',thTone());
+  var mc=document.querySelector('meta[name=theme-color]');if(mc)mc.setAttribute('content',d?TH_BG[thTone()]:TH_BG.light);
+  document.querySelectorAll('.thb').forEach(function(b){b.textContent=d?'☀':'☾';});}
+function themeBtn(){return '<button class="minus thb" title="แตะ = สลับสว่าง/มืด · กดค้างหรือคลิกขวา = เลือกโทน" style="font-size:15px" onpointerdown="thDown(event,this)" onpointerup="thUp(event)" onpointerleave="thCancel()" oncontextmenu="event.preventDefault();thOpen(this)">'+(isDark()?'☀':'☾')+'</button>';}
+var TH_T=null,TH_LONG=false;
+function thDown(e,b){TH_LONG=false;if(e.button===2)return;clearTimeout(TH_T);TH_T=setTimeout(function(){TH_LONG=true;thOpen(b);},480);}
+function thCancel(){clearTimeout(TH_T);}
+function thUp(e){clearTimeout(TH_T);if(e.button===2)return;if(TH_LONG){TH_LONG=false;return;}
+  if(document.getElementById('thpop').style.display==='block'){thClose();return;}
+  lsSet('pl_theme',isDark()?'light':'dark');applyTheme();}
+function thSet(k,v){lsSet(k,v);if(k==='pl_tone'&&!isDark())lsSet('pl_theme','dark');applyTheme();thDraw();}
+function thDraw(){var p=document.getElementById('thpop'),m=thMode(),t=thTone(),h;
+  if(S.wide){h='<div class="tm"><div class="h">ธีม</div>'
+    +[['light','☀ สว่าง'],['dark','☾ มืด'],['auto','◐ อัตโนมัติ (ตามเครื่อง)']].map(function(x){return '<button class="'+(m===x[0]?'on':'')+'" onclick="thSet(\'pl_theme\',\''+x[0]+'\')">'+x[1]+'</button>';}).join('')
+    +'<hr><div class="h">โทนมืด</div>'+TONES.map(function(x){return '<button class="'+(t===x[0]?'on':'')+'" onclick="thSet(\'pl_tone\',\''+x[0]+'\')"><i style="background:'+x[2]+'"></i>'+x[1]+'</button>';}).join('')+'</div>';}
+  else{h='<div class="tp"><h4>ธีม</h4><div class="tseg">'
+    +[['light','☀ สว่าง'],['dark','☾ มืด'],['auto','อัตโนมัติ']].map(function(x){return '<button class="'+(m===x[0]?'on':'')+'" onclick="thSet(\'pl_theme\',\''+x[0]+'\')">'+x[1]+'</button>';}).join('')
+    +'</div><div class="sub">โทนมืด</div><div class="tdots">'+TONES.map(function(x){return '<button class="'+(t===x[0]?'on':'')+'" onclick="thSet(\'pl_tone\',\''+x[0]+'\')"><i style="background:'+x[2]+'"><b style="background:'+x[3]+'"></b></i>'+x[1]+'</button>';}).join('')+'</div></div>';}
+  p.innerHTML=h;}
+function thOpen(b){var p=document.getElementById('thpop');thDraw();p.style.display='block';
+  var r=b.getBoundingClientRect(),w=p.firstChild.offsetWidth;
+  p.style.top=(r.bottom+8)+'px';p.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.right-w))+'px';}
+function thClose(){var p=document.getElementById('thpop');if(p)p.style.display='none';}
+document.addEventListener('pointerdown',function(e){var p=document.getElementById('thpop');if(p&&p.style.display==='block'&&!p.contains(e.target)&&!(e.target.closest&&e.target.closest('.thb')))thClose();},true);
+try{applyTheme();}catch(e){}
+if(window.matchMedia){try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){if(thMode()==='auto')applyTheme();});}catch(e){}}
 function applyFs(){['app'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.zoom=FS;});}
 function fontStep(d){FS=Math.round(Math.min(1.3,Math.max(0.65,FS+d))*100)/100;lsSet('pl_fs',FS);applyFs();toast('ขนาดตัวอักษร '+Math.round(FS*100)+'%');}
 /* อ่านนัดวันนี้จาก Google Calendar: ไม่ถี่เกิน 2 นาที (ยกเว้นกดรีเฟรชเอง)
@@ -655,7 +856,7 @@ function viewHome(){
   var d=pd(S.today);
   var dateTxt='วัน'+TH_DAYS[d.getDay()]+'ที่ '+d.getDate()+' '+TH_MONTHS[d.getMonth()]+' '+(d.getFullYear()+543);
   return '<div class="date-line" style="display:flex;align-items:center;gap:6px">'+dateTxt+'<span id="sync" style="visibility:'+(S.syncing?'visible':'hidden')+'">↻</span>'
-    +'<span style="margin-left:auto;display:flex;gap:4px"><button class="minus" onclick="fontStep(-0.05)" style="font-size:13px">A−</button><button class="minus" onclick="fontStep(0.05)" style="font-size:16px">A+</button></span></div>'
+    +'<span style="margin-left:auto;display:flex;gap:4px">'+themeBtn()+'<button class="minus" onclick="fontStep(-0.05)" style="font-size:13px">A−</button><button class="minus" onclick="fontStep(0.05)" style="font-size:16px">A+</button></span></div>'
     +'<h1>'+greet+' Pan 👋</h1>'
     + (S.wide?homeWide():yearCard()
     + focusCard()
@@ -1167,7 +1368,7 @@ function viewWeek(){
   var back='<div class="wkback" ondragover="dzOver(event)" ondragleave="dzLeave(event)" ondrop="dropDay(event,\'\')">'
     +'<div style="font-weight:700;margin-bottom:8px">📥 งานที่ยังไม่ลงวัน <span class="muted">'+pool.length+'</span></div>'
     +'<input placeholder="ค้นหางาน…" value="'+esc(S.wkQ)+'" oninput="S.wkQ=this.value;clearTimeout(S._wq);S._wq=setTimeout(function(){render();var i=document.querySelector(\'.wkback input\');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)">'
-    +'<select style="width:100%;border:1px solid var(--line);border-radius:10px;padding:7px;font:inherit;font-size:13px;background:#FAFAFC" onchange="S.wkCat=this.value;render()"><option value="">ทุกหมวด</option>'
+    +'<select style="width:100%;border:1px solid var(--line);border-radius:10px;padding:7px;font:inherit;font-size:13px;background:var(--fill)" onchange="S.wkCat=this.value;render()"><option value="">ทุกหมวด</option>'
     +S.categories.map(function(c){return '<option value="'+esc(c.name)+'"'+(S.wkCat===c.name?' selected':'')+'>'+c.emoji+' '+esc(c.name)+'</option>';}).join('')+'</select>';
   Object.keys(QUADS).forEach(function(k){
     var it=pool.filter(function(t){return (t.quadrant||'Q2')===k;}); if(!it.length) return;
@@ -2071,13 +2272,13 @@ function numChart(h){
   var W=320,H=140,L=34,T=8,B=20, x=function(i){return L+(W-L-6)*(R<=1?0:i/(R-1));}, y=function(v){return T+(H-T-B)*(1-(v-mn)/(mx-mn));};
   var line=pts.map(function(p){return x(p.i).toFixed(1)+','+y(p.v).toFixed(1);}).join(' ');
   var g='', ticks=[mx-pad,(mx+mn)/2,mn+pad];
-  ticks.forEach(function(t){g+='<line x1="'+L+'" x2="'+(W-6)+'" y1="'+y(t).toFixed(1)+'" y2="'+y(t).toFixed(1)+'" stroke="#EEE"/><text x="'+(L-4)+'" y="'+(y(t)+3).toFixed(1)+'" text-anchor="end" font-size="9" fill="#8E8E93">'+t.toFixed(1)+'</text>';});
-  g+='<text x="'+L+'" y="'+(H-5)+'" font-size="9" fill="#8E8E93">'+shortDate(addD(S.today,-(R-1)))+'</text><text x="'+(W-6)+'" y="'+(H-5)+'" font-size="9" fill="#8E8E93" text-anchor="end">วันนี้</text>';
+  ticks.forEach(function(t){g+='<line x1="'+L+'" x2="'+(W-6)+'" y1="'+y(t).toFixed(1)+'" y2="'+y(t).toFixed(1)+'" style="stroke:var(--line)"/><text x="'+(L-4)+'" y="'+(y(t)+3).toFixed(1)+'" text-anchor="end" font-size="9" style="fill:var(--sub)">'+t.toFixed(1)+'</text>';});
+  g+='<text x="'+L+'" y="'+(H-5)+'" font-size="9" style="fill:var(--sub)">'+shortDate(addD(S.today,-(R-1)))+'</text><text x="'+(W-6)+'" y="'+(H-5)+'" font-size="9" style="fill:var(--sub)" text-anchor="end">วันนี้</text>';
   var dots=pts.map(function(p){return '<circle cx="'+x(p.i).toFixed(1)+'" cy="'+y(p.v).toFixed(1)+'" r="2.6" fill="#B76E79"><title>'+shortDate(p.d)+' '+p.v+'</title></circle>';}).join('');
   var first=pts[0].v,last=pts[pts.length-1].v;
   return '<div class="opts" style="margin-bottom:6px">'+[30,90,180].map(function(r){return '<button class="'+(R===r?'on':'')+'" onclick="S.numRange='+r+';openHabit(byId(S.habits,\''+h.id+'\'))">'+r+' วัน</button>';}).join('')
     +'<span class="muted" style="margin-left:auto;align-self:center;font-size:13px">ล่าสุด <b style="color:var(--ink)">'+last+'</b> '+esc(h.unit||'')+' · ช่วงนี้ '+fmtDelta(last-first)+'</span></div>'
-    +'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;background:#FAFAFC;border-radius:12px">'+g+'<polyline points="'+line+'" fill="none" stroke="#B76E79" stroke-width="2" stroke-linejoin="round"/>'+dots+'</svg>';
+    +'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;background:var(--fill);border-radius:12px">'+g+'<polyline points="'+line+'" fill="none" stroke="#B76E79" stroke-width="2" stroke-linejoin="round"/>'+dots+'</svg>';
 }
 function numLogEditor(h){
   var out='<div class="field" style="margin-top:10px"><label>แก้ค่าย้อนหลัง (เว้นว่าง = ลบ)</label><div class="numgrid">';
@@ -2179,7 +2380,7 @@ function heatView(){
       +'<div style="flex:1;min-width:0"><b>'+esc(h.name)+'</b><div class="meta">🔥 '+st.n+' '+st.unit+' · สำเร็จ 30 วัน '+ss.pct+'%</div></div></div>'
       +bigHeat(h)+'</div>';
   }).join('')+'</div>'
-  +'<div class="legend" style="margin-top:12px"><span><i style="background:#ECECEF"></i>ไม่ได้ทำ</span><span><i style="background:#A6E3B5"></i>ทำบางส่วน</span><span><i style="background:var(--green)"></i>ทำครบ</span><span><i style="background:#C9D6F2"></i>ข้าม</span><span><i style="background:#F7F7F9;outline:1px dashed #ddd"></i>ไม่ใช่วันทำ/พัก</span></div>';
+  +'<div class="legend" style="margin-top:12px"><span><i style="background:var(--hm0)"></i>ไม่ได้ทำ</span><span><i style="background:var(--hm1)"></i>ทำบางส่วน</span><span><i style="background:var(--green)"></i>ทำครบ</span><span><i style="background:var(--hmsk)"></i>ข้าม</span><span><i style="background:var(--hmoff);outline:1px dashed #ddd"></i>ไม่ใช่วันทำ/พัก</span></div>';
 }
 function bigHeat(h){
   var W=26, start=weekStart(addD(S.today,-7*(W-1))), mon='<span></span>', last=-1, cells='';
@@ -2219,7 +2420,7 @@ function openHabit(h){
       +'<div><b>'+ss.pct+'%</b><span>สำเร็จ 30 วัน</span></div>'
       +'<div><b>'+ss.bestDay+'</b><span>วันที่ทำบ่อยสุด</span></div></div>'
       +heatGrid(h)
-      +'<div class="legend"><span><i style="background:var(--green)"></i>ทำแล้ว</span><span><i style="background:#A6E3B5"></i>บางส่วน</span><span><i style="background:#C9D6F2"></i>ข้าม</span><span><i style="background:#F7F7F9;outline:1px dashed #ddd"></i>ไม่ใช่วันทำ/พัก</span><span>แตะช่องเพื่อแก้ย้อนหลัง</span></div>'
+      +'<div class="legend"><span><i style="background:var(--green)"></i>ทำแล้ว</span><span><i style="background:var(--hm1)"></i>บางส่วน</span><span><i style="background:var(--hmsk)"></i>ข้าม</span><span><i style="background:var(--hmoff);outline:1px dashed #ddd"></i>ไม่ใช่วันทำ/พัก</span><span>แตะช่องเพื่อแก้ย้อนหลัง</span></div>'
       +'<div class="actions" style="margin-bottom:12px"><button class="btn ghost" onclick="setLog(\''+h.id+'\',S.today,'+(skipped?0:-1)+');openHabit(byId(S.habits,\''+h.id+'\'))">'+(skipped?'↩︎ ยกเลิกข้ามวันนี้':'⏭ ข้ามวันนี้ (streak ไม่ขาด)')+'</button></div>'
       +'<div class="row2" style="align-items:flex-end"><div class="field"><label>⏸ พักถึงวันที่ (เช่น ไปประชุม/อยู่เวร)</label><input type="date" id="h_pause" value="'+esc(h.paused_until)+'"></div>'
       +(h.paused_until?'<div class="field" style="flex:0 0 auto"><button class="btn ghost" onclick="document.getElementById(\'h_pause\').value=\'\'">ไม่พักแล้ว</button></div>':'')+'</div>';
@@ -2559,5 +2760,6 @@ if('serviceWorker' in navigator){
   });
 }
 </script>
+<div id="thpop"></div>
 </body>
 </html>
