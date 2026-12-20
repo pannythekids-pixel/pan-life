@@ -314,6 +314,7 @@
   .pcard .stg{font-size:11px;padding:1px 7px;border-radius:8px;background:var(--gold-soft);color:#A87A0C;font-weight:600}
   .pnew{display:flex;gap:6px;margin:0 0 12px}.pnew input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;background:#fff}
   .ptodo .task{padding:7px 2px}
+  .pback{display:block;width:auto!important;margin:0 0 6px;padding:6px 12px;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ptodo .dpk{position:relative;overflow:hidden;flex:none;font-size:11px;color:var(--sub);border:1px solid var(--line);border-radius:9px;padding:2px 7px;cursor:pointer}
   .ptodo .dpk input{position:absolute;inset:0;opacity:0}
   .ptitle{width:100%;border:0;font:inherit;font-size:20px;font-weight:700;outline:none;padding:2px 0;background:transparent}
@@ -1599,8 +1600,8 @@ function openTask(t){
   t=t||{}; var isNew=!t.id;
   var parents=S.tasks.filter(function(x){return !String(x.parent||"")&&x.status!=='done'&&!isIdea(x)&&x.id!==t.id;});
   var f=JSON.parse(JSON.stringify(t)); f.quadrant=f.quadrant||'Q2'; f.period=f.period||'';
-  S.form=f;
-  var h='<h3>'+(isNew?'เพิ่มงาน':'แก้ไขงาน')+'</h3>'
+  S.form=f; var pp=f.parent?byId(S.tasks,f.parent):null; S.retProj=(pp&&isProj(pp)&&String(S.pnOpen)===String(pp.id)&&document.getElementById('sheet').classList.contains('open'))?pp.id:null;
+  var h=(S.retProj?'<button class="btn ghost pback" onclick="backProj()">← กลับไปโปรเจกต์ '+esc(pp.task)+'</button>':'')+'<h3>'+(isNew?'เพิ่มงาน':'แก้ไขงาน')+'</h3>'
     +'<div class="field"><input id="f_task" placeholder="ต้องทำอะไร" value="'+esc(f.task)+'"></div>'
     +'<div class="field"><label>Matrix</label><div class="opts" id="o_q">'+Object.keys(QUADS).map(function(q){return '<button data-v="'+q+'" class="'+(f.quadrant===q?'on':'')+'" onclick="pick(\'quadrant\',\''+q+'\',this)">'+QUADS[q].icon+' '+QUADS[q].name+'</button>';}).join('')+'</div></div>'
     +'<div class="field"><label>ช่วงเวลา</label><div class="opts">'+PERIODS.map(function(p){return '<button class="'+(f.period===p[0]?'on':'')+'" onclick="pick(\'period\',\''+p[0]+'\',this)">'+p[1]+'</button>';}).join('')+'</div></div>'
@@ -1622,7 +1623,7 @@ function openTask(t){
     +'<div class="actions">'+(isNew?'':'<button class="btn danger" onclick="delTask(\''+t.id+'\')">ลบ</button>')
     +(isNew?'':'<button class="btn ghost" onclick="openTask({parent:\''+t.id+'\',quadrant:\''+f.quadrant+'\',category:\''+esc(f.category||'')+'\'})">+ งานย่อย</button>')
     +'<button class="btn" onclick="submitTask()">บันทึก</button></div>';
-  openSheet(h); if(!isNew) attLoad(); if(isNew) setTimeout(function(){document.getElementById('f_task').focus();},250);
+  openSheet(h); document.getElementById('sheet').scrollTop=0; if(!isNew) attLoad(); if(isNew) setTimeout(function(){document.getElementById('f_task').focus();},250);
 }
 function pick(k,v,el){
   S.form[k]=(S.form[k]===v && k==='period')?'':v;
@@ -1639,7 +1640,15 @@ function submitTask(){
   f.kind=document.getElementById('f_proj').checked?'project':'';
   f.money=document.getElementById('f_money').value; f.amount=String(document.getElementById('f_amount').value).replace(/[,฿\s]/g,'');
   f.status=f.status||'todo';
-  closeSheet(); saveTask(f);
+  var rp=S.retProj; saveTask(f); if(!backProj(rp)) closeSheet();
+}
+/* กลับไปแผงโปรเจกต์เดิม ตรงหัวข้อ To do */
+function backProj(pid){
+  pid=pid||S.retProj; S.retProj=null; if(!pid||!byId(S.tasks,pid)) return false;
+  openProject(pid);
+  var sh=document.getElementById('sheet'), td=sh.querySelector('.ptodo');
+  if(td){var hd=td.previousElementSibling||td; sh.scrollTop=Math.max(0,sh.scrollTop+hd.getBoundingClientRect().top-sh.getBoundingClientRect().top-20);}
+  return true;
 }
 function saveTask(f){
   var tmp=!f.id; if(tmp){f.id='tmp'+Date.now();S.tasks.push(f);} else {var o=byId(S.tasks,f.id);Object.assign(o,f);}
@@ -1650,7 +1659,7 @@ function saveTask(f){
 function delTask(id){
   if(!confirm('ลบงานนี้ (และงานย่อย)?'))return;
   S.tasks=S.tasks.filter(function(t){return String(t.id)!==String(id)&&String(t.parent||"")!==String(id);});
-  closeSheet(); render(); call('deleteTask',id).then(function(){toast('ลบแล้ว');});
+  render(); if(!backProj()) closeSheet(); call('deleteTask',id).then(function(){toast('ลบแล้ว');});
 }
 
 /* ================= EVENTS ================= */
@@ -2232,7 +2241,7 @@ function openSheet(html){
   document.getElementById('backdrop').style.display='block';
   requestAnimationFrame(function(){s.classList.add('open');});
 }
-function closeSheet(){S.pnOpen=null;S.pnDirty=false;
+function closeSheet(){S.pnOpen=null;S.pnDirty=false;S.retProj=null;
   document.getElementById('sheet').classList.remove('open');
   document.getElementById('backdrop').style.display='none';
 }
