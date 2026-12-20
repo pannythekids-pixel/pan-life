@@ -64,8 +64,19 @@
   .dstrip button i{font-style:normal;font-size:10px;color:var(--sub);border-radius:6px;padding:1px 5px;margin-top:2px}
   .dstrip i.lo{background:#E8F6EC;color:#1F7A38}.dstrip i.mid{background:var(--gold-soft);color:#A87A0C}.dstrip i.hi{background:#FFE5E3;color:var(--red)}
   .dstrip button.on{background:var(--ink);color:#fff}.dstrip button.on span{color:#ddd}
-  .dstrip .dpick{justify-content:center;font-size:20px;position:relative;overflow:hidden}
-  .dstrip .dpick input{position:absolute;inset:0;opacity:0}
+  .dstrip .dpick{justify-content:center;font-size:20px;position:sticky;right:0;cursor:pointer;border:2px solid #2F6FEB;box-shadow:-8px 0 10px var(--bg,#F2F2F7)}
+  .dstrip .dpick small{font-size:10px;color:#2F6FEB}
+  .jbg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.25);display:flex;align-items:flex-start;justify-content:center;padding-top:calc(env(safe-area-inset-top) + 90px)}
+  .jpop{width:min(340px,92vw);background:#fff;border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:12px 12px 10px}
+  .jph{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:16px;margin-bottom:8px}
+  .jph button{border:0;background:#F2F2F7;border-radius:9px;width:34px;height:30px;font-size:17px;cursor:pointer}
+  .jg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+  .jg .h{font-size:11px;color:var(--sub);padding-bottom:2px}
+  .jg button{height:40px;border:0;border-radius:10px;background:none;font:inherit;font-size:14.5px;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;line-height:1.1}
+  .jg button i{font-style:normal;color:#B76E79;font-size:10px;line-height:8px;height:8px}
+  .jg button.td{box-shadow:inset 0 0 0 1.5px #2F6FEB}.jg button.sel{background:var(--ink);color:#fff}.jg button.hol{color:var(--red)}.jg button.we:not(.sel):not(.hol){color:var(--accent)}
+  .jg button:disabled{color:#C7C7CC;cursor:default}
+  .jq{display:flex;gap:6px;margin-top:8px}.jq button{flex:1;border:0;background:#F2F2F7;border-radius:9px;padding:7px 0;font:inherit;font-size:12.5px;cursor:pointer}
   .period{font-weight:700;font-size:14px;color:var(--accent);margin:12px 2px 4px}
   .task{display:flex;align-items:flex-start;gap:10px;padding:9px 2px}
   .task+.task{border-top:1px solid var(--line)}
@@ -652,7 +663,8 @@ function homeWide(){
     +'<div>'+yearCard()+focusCard()+'<h2>Upcoming Events <small>'+upcoming().filter(cdOn).length+'</small></h2>'+eventList(upcoming().filter(cdOn).slice(0,6))+'</div></div>';
 }
 function homeTodo(){
-  return '<h2>To do '+(hd()===S.today?'วันนี้':'วัน'+TH_DAYS[pd(hd()).getDay()]+' '+shortDate(hd()))+' <small>'+todayDoneCount()+' <button class="chip'+(S.sel?' on':'')+'" onclick="S.sel?endSel():startSel([])">'+(S.sel?'ยกเลิก':'☑ เลือก')+'</button> <button class="chip" onclick="S.pickDate=hd()===S.today?\'\':hd();openPicker()">☀️ เลือกงานมาทำ</button></small></h2>'+dayStrip()+todayTasks()+selBar();
+  var oy=hd().slice(0,4)!==S.today.slice(0,4);
+  return '<h2>To do '+(hd()===S.today?'วันนี้':WD[pd(hd()).getDay()]+' '+shortDate(hd())+(oy?' '+String(+hd().slice(0,4)+543).slice(2):''))+' <small>'+(hd()===S.today?'':'<button class="chip" onclick="setHomeDay(S.today)">↩ วันนี้</button> ')+todayDoneCount()+' <button class="chip'+(S.sel?' on':'')+'" onclick="S.sel?endSel():startSel([])">'+(S.sel?'ยกเลิก':'☑ เลือก')+'</button> <button class="chip" onclick="S.pickDate=hd()===S.today?\'\':hd();openPicker()">☀️ เลือกงานมาทำ</button></small></h2>'+dayStrip()+todayTasks()+selBar();
 }
 var FOLD=(function(){try{return JSON.parse(localStorage.pl_fold||'{}')}catch(e){return {}}})();
 function folded(k){return !S.wide&&!!FOLD[k];}
@@ -783,16 +795,36 @@ function dayCount(d){
   return {n:n,c:c};
 }
 function dayStrip(){
-  var out='<div class="dstrip" id="dstrip">';
+  var out='<div class="dstrip" id="dstrip">', h0=hd(), st=h0>addD(S.today,10)?addD(h0,-3):S.today;
   for(var i=0;i<14;i++){
-    var d=addD(S.today,i), x=pd(d), k=dayCount(d), tot=k.n+k.c;
+    var d=addD(st,i), x=pd(d), k=dayCount(d), tot=k.n+k.c;
     out+='<button class="'+(d===hd()?'on':'')+(x.getDay()===0||x.getDay()===6?' we':'')+'" onclick="setHomeDay(\''+d+'\')">'
-      +'<span>'+(i===0?'วันนี้':WD[x.getDay()])+'</span><b>'+x.getDate()+'</b>'
+      +'<span>'+(d===S.today?'วันนี้':WD[x.getDay()])+'</span><b>'+x.getDate()+'</b>'
       +'<i class="'+(tot>=8?'hi':tot>=4?'mid':tot?'lo':'')+'">'+(tot?tot+' งาน':'ว่าง')+'</i></button>';
   }
-  out+='<label class="dpick">🗓<input type="date" min="'+S.today+'" onchange="if(this.value)setHomeDay(this.value)"></label></div>';
+  out+='<button class="dpick" onclick="openJump()" title="เลือกวัน">🗓<small>เลือกวัน</small></button></div>';
   return out;
 }
+function openJump(){S.jm=hd().slice(0,7);drawJump();}
+function closeJump(){var b=document.getElementById('jbg');if(b)b.remove();}
+function jumpMonth(n){var y=+S.jm.slice(0,4),m=+S.jm.slice(5,7)-1+n;var d=new Date(y,m,1);S.jm=ymd(d).slice(0,7);drawJump();}
+function jumpTo(d){closeJump();if(d<S.today)d=S.today;setHomeDay(d);}
+function jumpHol(){ // วันหยุดของเดือนที่อยู่นอกช่วงที่โหลดไว้ (−35 ถึง +90 วัน)
+  var a=S.jm+'-01'; if(a>=addD(S.today,-35)&&a<=addD(S.today,60)) return; S.holMon=S.holMon||{}; if(S.holMon[S.jm]) return; S.holMon[S.jm]=1;
+  var m=S.jm; api('getHolidays',[a,addD(a,41)]).then(function(j){try{Object.assign(S.hol=S.hol||{},JSON.parse(j)||{});}catch(e){} if(S.jm===m&&document.getElementById('jbg'))drawJump();}).catch(function(){});
+}
+function drawJump(){
+  var y=+S.jm.slice(0,4), m=+S.jm.slice(5,7)-1, first=new Date(y,m,1), off=(first.getDay()+6)%7, n=new Date(y,m+1,0).getDate(), h0=hd();
+  var g=['จ','อ','พ','พฤ','ศ','ส','อา'].map(function(w){return '<div class="h">'+w+'</div>';}).join('');
+  for(var i=0;i<off;i++) g+='<div></div>';
+  for(var dd=1;dd<=n;dd++){var d=ymd(new Date(y,m,dd)), k=d>=S.today?dayCount(d):{n:0,c:0}, tot=k.n+k.c, wd=new Date(y,m,dd).getDay();
+    g+='<button'+(d<S.today?' disabled':'')+' class="'+(d===h0?'sel':'')+(d===S.today?' td':'')+(S.hol&&S.hol[d]?' hol':'')+(wd===0||wd===6?' we':'')+'"'+(S.hol&&S.hol[d]?' title="'+esc(S.hol[d])+'"':'')+' onclick="jumpTo(\''+d+'\')">'+dd+'<i>'+(tot?'•••'.slice(0,Math.min(3,tot<4?1:tot<8?2:3)):'')+'</i></button>';}
+  var h='<div class="jpop" onclick="event.stopPropagation()"><div class="jph"><button onclick="jumpMonth(-1)"'+(S.jm<=S.today.slice(0,7)?' disabled style="opacity:.3"':'')+'>‹</button>'+TH_MONTHS[m]+' '+(y+543)+'<button onclick="jumpMonth(1)">›</button></div>'
+    +'<div class="jg">'+g+'</div><div class="jq"><button onclick="jumpTo(S.today)">วันนี้</button><button onclick="jumpTo(addD(hd(),7))">+1 สัปดาห์</button><button onclick="var d=pd(hd());d.setMonth(d.getMonth()+1);jumpTo(ymd(d))">+1 เดือน</button></div></div>';
+  var b=document.getElementById('jbg'); if(!b){b=document.createElement('div');b.id='jbg';b.className='jbg';b.onclick=closeJump;document.body.appendChild(b);}
+  b.innerHTML=h; jumpHol();
+}
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.getElementById('jbg')){e.stopImmediatePropagation();closeJump();}},true);
 function setHomeDay(d){
   S.homeDay=d===S.today?'':d; render();
   if(d!==S.today&&!S.calDays[d]) loadCalDay(d).then(render).catch(function(){});
