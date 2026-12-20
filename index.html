@@ -2077,7 +2077,7 @@ function openHabit(h){
     +'<div class="row2"><div class="field"><label>เริ่ม</label><input type="time" id="h_time" value="'+esc(h.time)+'"></div><div class="field"><label>ถึง</label><input type="time" id="h_end" value="'+esc(h.end)+'"></div></div>'
     +'<div class="field"><label>ลิงก์ Zoom / ลิงก์เช็คชื่อ</label><input id="h_link" type="url" inputmode="url" placeholder="https://…zoom.us/j/…" value="'+esc(h.link)+'"></div>'
     +'<div class="field"><label>รหัสเข้าห้อง (ถ้ามี · กดเข้า Zoom แล้วแอปคัดลอกให้)</label><input id="h_pc" autocomplete="off" value="'+esc(h.passcode)+'"></div>'
-    +'<div class="field"><label>ปฏิทินที่ใช้แจ้งเตือน (ชื่อตามใน Google Calendar)</label><input id="h_cal" autocomplete="off" placeholder="Zoom เช็คชื่อ" value="'+esc(h.calendar)+'"></div>'
+    +'<div class="field"><label>ปฏิทินที่ใช้แจ้งเตือน (ชื่อตามใน Google Calendar)</label><input id="h_cal" autocomplete="off" placeholder="Routine join Zoom" value="'+esc(h.calendar)+'"></div>'
     +'<div class="field" style="margin-bottom:0"><label><input type="checkbox" id="h_hol" '+(tru(h.holiday_off)?'checked':'')+' style="width:auto"> งดวันหยุดราชการไทย</label></div></div>'
     +'<div class="field"><label><input type="checkbox" id="h_fold" '+(isFold(h)?'checked':'')+' style="width:auto"> รวม habit ในกลุ่มเดียวกันเป็นแถวเดียว</label></div>'
     +'<div class="field"><label><input type="checkbox" id="h_active" '+(hOn(h)?'checked':'')+' style="width:auto"> ใช้งานอยู่ (แสดงใน Today\'s Habits)</label></div>'
