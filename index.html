@@ -212,6 +212,7 @@
   .field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;background:#FAFAFC}
   .sfs{display:flex;justify-content:flex-end;gap:4px;margin:-6px -4px 2px}.sfs button{border:0;background:#EEEEF2;color:var(--ink);border-radius:8px;padding:3px 9px;font:inherit;font-size:12px;cursor:pointer}
   body:not(.wide) .row2:has(.trange){flex-wrap:wrap}body:not(.wide) .row2>.field:has(.trange){flex:1 1 100%}
+  h2.tdh{gap:8px}h2.tdh small{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;align-items:center}
   .sch{display:flex;gap:10px;align-items:flex-start;background:#ECF9E6;border-left:4px solid #3BB54A;border-radius:10px;padding:7px 10px;margin:4px 0;cursor:pointer}
   .sch .tm{flex:none;width:92px;font-size:13px;font-weight:700;color:#2E7D32;padding-top:1px}.sch .t{flex:1;min-width:0}.sch .n{font-size:15px}.sch .meta{font-size:12px;color:var(--sub);margin-top:1px}
   .sch.rthol{opacity:.5}.wkc.wsch{background:#ECF9E6;border-left:3px solid #3BB54A}.wkc.wsch .n{font-size:12px;color:#2E7D32}
@@ -525,6 +526,7 @@ function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 function applyData(d){S.alias=S.alias||{};['tasks','events','habits','library'].forEach(function(k){(S[k]||[]).forEach(function(x){if(x&&x._tid&&!isTmp(String(x.id)))S.alias[x._tid]=x.id;});});
   Object.keys(d).forEach(function(k){S[k]=d[k];});
+  if(d.tasks){S.calHide=S.tasks.filter(function(t){return t.status==='hidecal';});S.tasks=S.tasks.filter(function(t){return t.status!=='hidecal';});}
   if(d.habits){S.sched=S.habits.filter(isSched);S.habits=S.habits.filter(function(h){return !isSched(h);});}sortHabits();if(typeof setAreas==='function')setAreas();}
 function sortHabits(){
   if(!S.habits) return;
@@ -669,7 +671,7 @@ function homeWide(){
 }
 function homeTodo(){
   var oy=hd().slice(0,4)!==S.today.slice(0,4);
-  return '<h2>To do '+(hd()===S.today?'วันนี้':WD[pd(hd()).getDay()]+' '+shortDate(hd())+(oy?' '+String(+hd().slice(0,4)+543).slice(2):''))+' <small>'+(hd()===S.today?'':'<button class="chip" onclick="setHomeDay(S.today)">↩ วันนี้</button> ')+todayDoneCount()+' <button class="chip'+(S.sel?' on':'')+'" onclick="S.sel?endSel():startSel([])">'+(S.sel?'ยกเลิก':'☑ เลือก')+'</button> <button class="chip" onclick="S.pickDate=hd()===S.today?\'\':hd();openPicker()">☀️ เลือกงานมาทำ</button></small></h2>'+dayStrip()+todayTasks()+selBar();
+  return '<h2 class="tdh"><span style="white-space:nowrap">To do '+(hd()===S.today?'วันนี้':WD[pd(hd()).getDay()]+' '+shortDate(hd())+(oy?' '+String(+hd().slice(0,4)+543).slice(2):''))+'</span> <small>'+(hd()===S.today?'':'<button class="chip" onclick="setHomeDay(S.today)">↩ วันนี้</button> ')+todayDoneCount()+' <button class="chip'+(S.sel?' on':'')+'" onclick="S.sel?endSel():startSel([])">'+(S.sel?'ยกเลิก':'☑ เลือก')+'</button> <button class="chip" onclick="S.pickDate=hd()===S.today?\'\':hd();openPicker()">☀️ เลือกงานมาทำ</button></small></h2>'+dayStrip()+todayTasks()+selBar();
 }
 var FOLD=(function(){try{return JSON.parse(localStorage.pl_fold||'{}')}catch(e){return {}}})();
 function folded(k){return !S.wide&&!!FOLD[k];}
@@ -779,7 +781,35 @@ function isTodayTask(t){
   if(t.status==='done') return (t.done_at===S.today&&!(t.date&&t.date>S.today))||t.date===S.today;
   return (t.date && t.date<=S.today) || (t.due && t.due<=S.today);
 }
-function calOf(d){return d===S.today?S.cal:(S.calDays[d]||[]);}
+function calRaw(d){return (d===S.today?S.cal:S.calDays[d])||[];}
+/* นัดใน Google Calendar ที่ซ่อนไว้ (ทั้งชุดนัดซ้ำ) เก็บเป็นแถว Tasks status=hidecal, cal_id = รหัสชุดนัด */
+function calSer(c){return String(c.cal_id||'').replace(/@\d{4}-\d{2}-\d{2}$/,'');}
+function calHidden(c){var k=calSer(c);return (S.calHide||[]).some(function(h){return h.cal_id===k;});}
+function calOf(d){return calRaw(d).filter(function(c){return !calHidden(c);});}
+function calHiddenOn(d){return calRaw(d).filter(calHidden);}
+function openCal(id){
+  var c=null; calOf(hd()).forEach(function(x){if(x.cal_id===id)c=x;}); if(!c) return;
+  openSheet('<h3>'+esc(c.title)+'</h3><div class="muted" style="font-size:13px;margin-bottom:12px">🗓 '+TH_DAYS[pd(hd()).getDay()]+' '+shortDate(hd())+' '+(c.allDay?'ทั้งวัน':esc(c.time)+(c.end?'–'+esc(c.end):''))+' · ปฏิทิน: '+esc(c.calendar)+(c.location?'<br>📍 '+esc(c.location):'')+'</div>'
+    +'<button class="btn ghost" style="width:100%" onclick="hideCal(\''+esc(c.cal_id)+'\')">🙈 ซ่อนนัดนี้ในแอป (ทุกครั้งที่ซ้ำ)</button>'
+    +'<div class="muted" style="font-size:12px;margin:6px 2px 10px">ซ่อนเฉพาะชุดนัดนี้ นัดครั้งเดียวที่ชื่อคล้ายกันยังขึ้นปกติ · ใน Google Calendar ไม่เปลี่ยน · เลิกซ่อนได้ทีหลัง</div>'
+    +'<div class="actions"><button class="btn ghost" onclick="closeSheet();doneCal(\''+esc(c.cal_id)+'\')">✓ ติ๊กว่าเสร็จ</button><button class="btn" onclick="closeSheet()">ปิด</button></div>');
+}
+function hideCal(id){
+  var c=null; calRaw(hd()).forEach(function(x){if(x.cal_id===id)c=x;}); if(!c) return;
+  var f={task:c.title,status:'hidecal',cal_id:calSer(c),note:c.calendar,done_at:S.today,date:'',period:'',quadrant:'',category:''};
+  f.id='tmp'+Date.now(); f._tid=f.id; S.calHide=(S.calHide||[]).concat([f]); closeSheet(); render(); toast('ซ่อน "'+c.title+'" แล้ว');
+  var p=Object.assign({},f); delete p.id; delete p._tid;
+  call('saveTask',p).then(function(r){try{r=JSON.parse(r);}catch(e){} f.id=(r&&r.id)||r;});
+}
+function unhideCal(id){
+  var h=byId(S.calHide||[],id); if(!h) return; S.calHide=S.calHide.filter(function(x){return x!==h;});
+  render(); if(document.getElementById('sheet').classList.contains('open')) openHidden(); toast('เลิกซ่อน "'+h.task+'" แล้ว');
+  if(!isTmp(String(h.id))) call('deleteTask',h.id);
+}
+function hiddenList(){var L=S.calHide||[];
+  return L.length?L.map(function(h){return '<div class="task"><div class="t"><div class="n">'+esc(h.task)+'</div><div class="meta">ชุดนัดซ้ำ · '+esc(h.note||'')+(h.done_at?' · ซ่อนเมื่อ '+shortDate(h.done_at):'')+'</div></div><button class="chip" onclick="unhideCal(\''+esc(h.id)+'\')">เลิกซ่อน</button></div>';}).join('')
+    :'<div class="empty">ยังไม่มีนัดที่ซ่อนไว้</div>';}
+function openHidden(){openSheet('<h3>🙈 นัดที่ซ่อนไว้</h3><div class="muted" style="font-size:13px;margin:-4px 0 8px">นัดเหล่านี้ยังอยู่ใน Google Calendar แค่ไม่ขึ้นในแอป</div>'+hiddenList()+'<div class="actions"><button class="btn" onclick="closeSheet()">ปิด</button></div>');}
 /* ปฏิทินที่เป็นแค่ข้อมูล ไม่ต้องติ๊ก (เช่น ตาราง Attending EP) */
 function isInfoCal(c){return /attending ep/i.test(c.calendar||'');}
 function calInfo(d){return calOf(d||hd()).filter(isInfoCal);}
@@ -856,7 +886,7 @@ function calRow(c){
   var meta=['🗓 '+(c.allDay?'ทั้งวัน':esc(c.time)+(c.end?'–'+esc(c.end):'')),esc(c.calendar)];
   if(c.location) meta.push('📍 '+esc(c.location));
   return '<div class="task"><div class="chk" style="border-color:'+esc(c.color||'#4F8DF5')+'" onclick="doneCal(\''+esc(c.cal_id)+'\')"></div>'
-    +'<div class="t"><div class="n">'+esc(c.title)+'</div><div class="meta">'+meta.join(' · ')+'</div></div></div>';
+    +'<div class="t" style="cursor:pointer" onclick="openCal(\''+esc(c.cal_id)+'\')"><div class="n">'+esc(c.title)+'</div><div class="meta">'+meta.join(' · ')+'</div></div></div>';
 }
 function doneCal(id){
   calOf(hd()).forEach(function(x){if(x.cal_id===id)c=x;});
@@ -896,6 +926,7 @@ function todayTasks(){
     });
     out+='</div></div>';
   });
+  var hh=calHiddenOn(hd()).length; if(hh) out+='<div class="muted" style="text-align:center;font-size:12.5px;margin:8px 0 2px">🙈 ซ่อนไว้ '+hh+' นัด · <a href="#" onclick="event.preventDefault();openHidden()">ดู / เลิกซ่อน</a></div>';
   if(!any) out+='<div class="empty">ยังไม่มีงานของ'+(hd()===S.today?'วันนี้':'วันนี้ที่เลือก')+' เพิ่มด้านล่างได้เลย</div>';
   if(hd()!==S.today&&!S.calDays[hd()]) out+='<div class="empty">กำลังอ่าน Google Calendar…</div>';
   else if(hd()===S.today&&!S.calLoaded) out+='<div class="empty">กำลังอ่าน Google Calendar…</div>';
@@ -1815,7 +1846,8 @@ function toggleCd(id){
 function viewEvents(){
   var past=S.events.filter(function(e){return e.date&&e.date<S.today;}).sort(function(a,b){return a.date>b.date?-1:1;});
   return '<h1>Events</h1><div class="muted" style="margin:-6px 2px 4px;font-size:14px">แตะ 🔔 เพื่อเลือกว่า event ไหนให้นับถอยหลังและขึ้นในหน้าวันนี้</div><h2>UPCOMING <small>'+upcoming().length+'</small></h2>'+eventList(upcoming())
-    +(past.length?'<h2>ผ่านไปแล้ว</h2>'+eventList(past.slice(0,10),true):'');
+    +(past.length?'<h2>ผ่านไปแล้ว</h2>'+eventList(past.slice(0,10),true):'')
+    +((S.calHide||[]).length?'<h2>🙈 นัด Google Calendar ที่ซ่อนไว้ <small>'+S.calHide.length+'</small></h2><div class="card">'+hiddenList()+'</div>':'');
 }
 function openEvent(e){
   e=e||{}; var isNew=!e.id; S.form=JSON.parse(JSON.stringify(e));
