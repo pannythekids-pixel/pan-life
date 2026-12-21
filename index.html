@@ -288,6 +288,15 @@
   .cmsg{font-size:12.5px;margin-top:5px}.cmsg.ok{color:#1E9E46}.cmsg.err{color:var(--red)}
   .cdet summary{cursor:pointer;color:var(--sub);font-size:13px;margin:4px 0 10px;list-style:none}.cdet summary::-webkit-details-marker{display:none}
   .cdx{font-weight:600;font-size:15px;color:var(--ink)}
+  .cstd{display:inline-block;background:#E6EEFB;color:#2F5FB3;border-radius:8px;padding:0 7px;font-size:12px;font-weight:600;margin:3px 4px 0 0;white-space:nowrap}
+  .cstd.q{background:var(--gold-soft);color:#9A7400}
+  .ctree{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.cgrp{background:var(--card);border-radius:12px;padding:7px 9px}
+  .cgrp>b{display:block;color:var(--sub);font-size:11.5px;margin:0 0 4px 2px;cursor:pointer}.cgrp>b.on{color:var(--accent)}
+  .cgrp .chip{font-size:12.5px;padding:4px 9px;margin:2px}.cgrp .chip.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+  .cgrp .chip small{color:var(--sub);margin-left:3px}.cgrp .chip.on small{color:#bbb}
+  .csb{margin:2px 0 8px}.csb>small{display:block;color:var(--sub);font-size:11.5px;margin:6px 0 3px}
+  .csb .opts button{padding:5px 10px;font-size:13px}.csb .opts button.qq{background:var(--gold-soft);border-color:var(--gold)}
+  .craw{font-size:12px;color:var(--sub);background:var(--fill);border-radius:8px;padding:6px 9px;margin-top:6px}
   #sheet .ctin{border:1px dashed var(--line)!important;width:110px!important;flex:none;border-radius:12px;padding:8px 10px;font:inherit;font-size:14px;background:transparent;color:var(--ink)}
   .achips{display:flex;gap:7px;overflow-x:auto;margin:0 -16px 10px;padding:0 16px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.achips::-webkit-scrollbar{display:none}
   .achips button{flex:none;display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:18px;padding:7px 12px;font:inherit;font-size:14px;white-space:nowrap;-webkit-appearance:none}
@@ -577,6 +586,7 @@
   :where(html.dark) .aform .ok{color:var(--bg)}
   :where(html.dark) .aform .hide{color:#E5938A}
   :where(html.dark) .achips button{background-color:var(--card)}
+  html.dark .cstd{background:#1E2D48;color:#9DBBF0}html.dark .cstd.q{background:#463A12;color:#F5C542}
   html.dark .cst.rv{background:#1F3A28}html.dark .cst.te{background:#1E2D48}html.dark .cst.fu{background:#463A12}
   :where(html.dark) .achips button.on{color:var(--bg)}
   :where(html.dark) .achips button.on small{color:var(--sub)}
@@ -1656,7 +1666,7 @@ function isCaseArea(a){return /case/i.test(String(a||''));}
 function areaCnt(a){if(isCaseArea(a))return (S.cases||[]).length;return projOf(a).filter(function(t){var g=pStage(t);return g==='active'||g==='wait';}).length;}
 var CST=[['fu','⭐','ต้อง F/U'],['rv','✅','รีวิวแล้ว'],['te','🎓','ใช้สอน']];
 var CTAG0=['AF','AFL','AVNRT','AVRT','WPW','VT','PVC','CIED','PFA','Complication'];
-S.cq=''; S.cst=''; S.ctag='';
+S.cq=''; S.cst=''; S.ctag=''; S.ctype=''; S.cdx=''; S.ctech='';
 function cTags(c){return String((c&&c.tags)||'').split(',').map(function(x){return x.trim();}).filter(Boolean);}
 function cAllTags(){var m={};(S.cases||[]).forEach(function(c){cTags(c).forEach(function(t){m[t]=(m[t]||0)+1;});});
   return Object.keys(m).sort(function(a,b){return m[b]-m[a]||a.localeCompare(b);});}
@@ -1668,15 +1678,31 @@ function caseFiltered(){
   var q=S.cq.trim().toLowerCase();
   return (S.cases||[]).filter(function(c){
     if(S.cst&&c.status!==S.cst) return false;
+    if(S.ctype&&cList(cStdOf(c).ctype).indexOf(S.ctype)<0) return false;
+    if(S.cdx&&!cHit(c,S.cdx)) return false;
+    if(S.ctech&&cList(cStdOf(c).tech).indexOf(S.ctech)<0) return false;
     if(S.ctag&&cTags(c).indexOf(S.ctag)<0) return false;
     if(!q) return true;
-    return [c.hn,c.name,c.dx,c.postdx,c.operation,c.manufac,c.staff,c.learning,c.remark,c.tags].join(' ').toLowerCase().indexOf(q)>=0;
+    return [c.std,c.tech,c.hn,c.name,c.dx,c.postdx,c.operation,c.manufac,c.staff,c.learning,c.remark,c.tags].join(' ').toLowerCase().indexOf(q)>=0;
   }).sort(function(a,b){return String(b.date||b.added||'').localeCompare(String(a.date||a.added||''))||String(b.id).localeCompare(String(a.id));});
 }
 function caseView(){
   var all=S.cases||[], cnt={}; CST.forEach(function(s){cnt[s[0]]=all.filter(function(c){return c.status===s[0];}).length;});
-  var tags=cAllTags();
-  return '<div class="cbar"><input type="search" id="cq" placeholder="🔍 ค้นหา HN ชื่อ Dx learning point…" value="'+esc(S.cq)+'" oninput="cSearch(this.value)">'+(S.wide?'<button class="btn" onclick="openCase()">＋ เคสใหม่</button>':'')+'</div>'
+  var tags=cAllTags(), base=all.filter(function(c){return !S.ctype||cList(cStdOf(c).ctype).indexOf(S.ctype)>=0;});
+  function n(k){return base.filter(function(c){return cHit(c,k);}).length;}
+  function ck(k,lab){var m=n(k);return '<button class="chip'+(S.cdx===k?' on':'')+'" onclick="cDx(\''+k+'\')">'+esc(lab||cLabel(k))+(m?'<small>'+m+'</small>':'')+'</button>';}
+  var tree='';
+  if(S.ctype==='abl'||S.ctype==='cied'){
+    tree='<div class="ctree">'+CSTD[S.ctype].map(function(g){
+      var items=g[1].slice(); if(g[0]==='SVT'){items=['AVNRT','AVRT/WPW','AFL','AT'];}
+      return '<div class="cgrp"><b class="'+(S.cdx===g[0]?'on':'')+'" onclick="cDx(\''+g[0]+'\')">'+g[0]+(n(g[0])&&g[0]!=='AF'?' · '+n(g[0]):'')+'</b>'+items.map(function(k){return ck(k);}).join('')+'</div>';}).join('')
+      +(S.cdx==='AFL'||/^AFL \[/.test(S.cdx)?'<div class="cgrp"><b>AFL</b>'+ck('AFL [CTI]','CTI')+ck('AFL [non-CTI]','non-CTI')+'</div>':'')
+      +(S.ctype==='abl'?'<div class="cgrp"><b>พลังงาน / ระบบ</b>'+CTECH.filter(function(t){return base.some(function(c){return cList(cStdOf(c).tech).indexOf(t)>=0;});}).map(function(t){return '<button class="chip'+(S.ctech===t?' on':'')+'" onclick="S.ctech=S.ctech===\''+t+'\'?\'\':\''+t+'\';render()">'+t+'</button>';}).join('')+'</div>':'')
+      +(n('❓')?'<div class="cgrp"><b>รอเลือกหมวด</b>'+ck('❓','❓ '+n('❓')+' เคส')+'</div>':'')+'</div>';
+  }
+  var tc={}; CTYPE.forEach(function(t){tc[t[0]]=all.filter(function(c){return cList(cStdOf(c).ctype).indexOf(t[0])>=0;}).length;});
+  return '<div class="seg" style="display:inline-flex;margin-bottom:10px">'+[['','','ทั้งหมด',all.length]].concat(CTYPE.map(function(t){return [t[0],t[1],t[2],tc[t[0]]];})).map(function(t){return '<button class="'+(S.ctype===t[0]?'on':'')+'" onclick="S.ctype=\''+t[0]+'\';S.cdx=\'\';S.ctech=\'\';render()">'+(t[1]?t[1]+' ':'')+t[2]+' '+t[3]+'</button>';}).join('')+'</div>'+tree
+    +'<div class="cbar"><input type="search" id="cq" placeholder="🔍 ค้นหา HN ชื่อ Dx learning point…" value="'+esc(S.cq)+'" oninput="cSearch(this.value)">'+(S.wide?'<button class="btn" onclick="openCase()">＋ เคสใหม่</button>':'')+'</div>'
     +'<div class="cchips"><button class="chip'+(S.cst?'':' on')+'" onclick="S.cst=\'\';render()">ทั้งหมด '+all.length+'</button>'
     +CST.map(function(s){return '<button class="chip'+(S.cst===s[0]?' on':'')+'" onclick="S.cst=S.cst===\''+s[0]+'\'?\'\':\''+s[0]+'\';render()">'+s[1]+' '+s[2]+' '+cnt[s[0]]+'</button>';}).join('')+'</div>'
     +(tags.length?'<div class="cchips">'+tags.map(function(t){return '<button class="chip'+(S.ctag===t?' on':'')+'" onclick="S.ctag=S.ctag===\''+esc(t).replace(/'/g,"\\'")+'\'?\'\':\''+esc(t).replace(/'/g,"\\'")+'\';render()">'+esc(t)+'</button>';}).join('')+'</div>':'')
@@ -1687,22 +1713,110 @@ function caseList(){
   if(!(S.cases||[]).length) return '<div class="card"><div class="empty">ยังไม่มีเคส · กด ＋ แล้วใส่ HN กด ⤵ ดึง</div></div>';
   if(!list.length) return '<div class="card"><div class="empty">ไม่พบเคสที่ตรงกับตัวกรอง</div></div>';
   function tagH(c){return cTags(c).map(function(t){return '<span class="ctag">'+esc(t)+'</span>';}).join('')+(fileIds(c).length?' <span class="s">📎'+fileIds(c).length+'</span>':'');}
-  if(S.wide) return '<div class="card ctbl"><div class="crow chd"><div>วันที่</div><div>HN · ชื่อ</div><div>Dx → Operation</div><div>⭐ Learning point</div><div>สถานะ</div></div>'
+  if(S.wide) return '<div class="card ctbl"><div class="crow chd"><div>วันที่</div><div>HN · ชื่อ</div><div>หมวด · Operation</div><div>⭐ Learning point</div><div>สถานะ</div></div>'
     +list.map(function(c){return '<div class="crow'+(S.cOpen===c.id?' on':'')+'" onclick="openCase(\''+esc(c.id)+'\')"><div>'+(c.date?shortDate(c.date):'')+'</div>'
       +'<div>'+esc(c.hn)+'<div class="s">'+esc(cName(c.name))+(c.age?' ('+esc(c.age)+')':'')+'</div></div>'
-      +'<div>'+esc(c.postdx||c.dx)+'<div class="s">'+[c.operation,c.manufac,c.staff].filter(Boolean).map(esc).join(' · ')+'</div></div>'
+      +'<div>'+(cStdChips(c)||esc(c.postdx||c.dx))+'<div class="s">'+[c.operation,c.manufac,c.staff].filter(Boolean).map(esc).join(' · ')+'</div></div>'
       +'<div>'+(c.learning?esc(String(c.learning).split('\n')[0]):'<span class="s">—</span>')+'<div>'+tagH(c)+'</div></div><div>'+cStatus(c)+'</div></div>';}).join('')+'</div>';
   return '<div class="card" style="padding:0">'+list.map(function(c){
     return '<div class="ccard" onclick="openCase(\''+esc(c.id)+'\')"><div class="s">'+[c.date?shortDate(c.date):'',esc(c.hn),esc(c.staff)].filter(Boolean).join(' · ')+'</div>'
-      +'<div class="n">'+(cDxOp(c)||'<span class="s">ยังไม่มี Dx</span>')+'</div>'
+      +'<div class="n">'+(cDxOp(c)||'<span class="s">ยังไม่มี Dx</span>')+'</div>'+(cStdChips(c)?'<div>'+cStdChips(c)+'</div>':'')
       +(c.learning?'<div class="lp">'+esc(String(c.learning).split('\n')[0])+'</div>':'')
       +'<div>'+tagH(c)+(c.status?' '+cStatus(c):'')+'</div></div>';}).join('')+'</div>';
 }
+/* ---- หมวดมาตรฐาน (ตามรูปแบบที่ตกลงในตารางเคส EP) ---- */
+var CTYPE=[['abl','⚡','Ablation'],['cied','🔋','CIED'],['other','','อื่นๆ']];
+var CSTD={abl:[['SVT',['AVNRT','AVRT/WPW','AFL [CTI]','AFL [non-CTI]','AT']],['VT/PVC',['VT/PVC Idiopathic','VT/PVC Structural']],['AF',['AF']]],
+  cied:[['Pacemaker',['Single-PPM','Dual-PPM','LCPM']],['ICD',['Single-AICD','Dual-AICD','SC-ICD','EV-ICD']],['CRT',['CRTP-BiV','CRTP-CSP','CRTD-BiV','CRTD-CSP','LOT-CRTP','LOT-CRTD']],['อื่นๆ',['PG change','TLE','LAAO','Lead revision']],['เสริม',['CSP (LBBAP)','Upgrade']]]};
+var CQ={'AFL?':['AFL [CTI]','AFL [non-CTI]'],'VT/PVC?':['VT/PVC Idiopathic','VT/PVC Structural'],'SVT?':['AVNRT','AVRT/WPW','AT'],
+  'ICD?':['Single-AICD','Dual-AICD','SC-ICD'],'PPM?':['Single-PPM','Dual-PPM'],'CRT?':['CRTP-BiV','CRTP-CSP','CRTD-BiV','CRTD-CSP']};
+var CQL={'AFL?':'AFL ❓ CTI หรือ non-CTI','VT/PVC?':'VT/PVC ❓ Idiopathic หรือ Structural','SVT?':'SVT ❓ ชนิดไหน','ICD?':'ICD ❓ ชนิดไหน','PPM?':'PPM ❓ Single หรือ Dual','CRT?':'CRT ❓ ชนิดไหน'};
+var CTECH=['RFA','PFA','Ensite','Carto','Opal','Microport','TEE','ICE'];
+function cList(v){return String(v||'').split(',').map(function(x){return x.trim();}).filter(Boolean);}
+function cLabel(x){return x.replace('VT/PVC ','');}
+function caseAuto(c){
+  var dx=String(c.postdx||'').trim()||String(c.dx||''), op=String(c.operation||''), o=op.toLowerCase(), all=(op+' '+(c.manufac||'')+' '+(c.remark||'')).toLowerCase();
+  var std=[], types=[], tech=[];
+  function add(x){if(std.indexOf(x)<0)std.push(x);}
+  if(/\beps\b|rfa|rfca|\brfc\b|pfa|fara|ablat|varipulse|cryo/.test(o)){
+    types.push('abl'); var t=dx.toLowerCase(), nf=t.replace(/afl|flutter/g,' ');
+    if(/avnrt/.test(t)) add('AVNRT');
+    if(/wpw|avrt|\bap\b|accessory|pathway/.test(t)) add('AVRT/WPW');
+    if(/afl|flutter/.test(t)){ var nc=/non[- ]?cti|atypical|scar|roof|mitral|peri/.test(t), ct=/cti|typical|clockwise/.test(t.replace(/non[- ]?cti|atypical/g,' '));
+      if(ct) add('AFL [CTI]'); if(nc) add('AFL [non-CTI]'); if(!ct&&!nc) add('AFL?'); }
+    if(/\bat\b|atrial tach/.test(t)) add('AT');
+    if(/\bvt\b|pvc|\bvf\b|pmvt|storm|strom/.test(t)) add(/struct|icm|dcm|scar|ischemi|post ?mi|amc|tof|tavi|arvc|sarcoid|hcm/.test(t)?'VT/PVC Structural':/idio|rvot|lvot|outflow|papill|\bpm\b|mitral|annul|mv-|fascic|cusp/.test(t)?'VT/PVC Idiopathic':'VT/PVC?');
+    if(/\b(af|paf|peaf|paaf|psaf)\b|atrial fib/.test(nf)) add('AF');
+    if(!std.length&&/svt/.test(t)) add('SVT?');
+  }
+  {
+    var cied=[];
+    function ca(x){if(cied.indexOf(x)<0)cied.push(x);}
+    if(/\btle\b|extraction/.test(o)) ca('TLE');
+    if(/pg change|battery/.test(o)) ca('PG change');
+    if(/micra|aveir|avier|lcpm|leadless/.test(o)) ca('LCPM');
+    if(/ev[- ]?icd/.test(o)) ca('EV-ICD');
+    if(/laao|laa occ|amulet|watchman/.test(o)) ca('LAAO');
+    var csp=/lbbap|csp|bbap|\bhis\b/.test(o);
+    if(/\blot\b/.test(o)) ca(/crt-?d/.test(o)?'LOT-CRTD':'LOT-CRTP');
+    else if(/crt/.test(o)) ca(/crt-?d/.test(o)?(csp?'CRTD-CSP':'CRTD-BiV'):/crt-?p/.test(o)?(csp?'CRTP-CSP':'CRTP-BiV'):'CRT?');
+    else if(/sc-icd|subcut/.test(o)) ca('SC-ICD');
+    else if(/d-aicd|dual[- ]?aicd|d-icd/.test(o)) ca('Dual-AICD');
+    else if(/single[- ]?aicd|vvi-?icd/.test(o)) ca('Single-AICD');
+    else if(/icd/.test(o)&&!/ev[- ]?icd/.test(o)) ca('ICD?');
+    else if(/ddd|d-ppm|dual[- ]?ppm|\bddi/.test(o)) ca('Dual-PPM');
+    else if(/vvi|ssi|single[- ]?ppm|\baai/.test(o)) ca('Single-PPM');
+    else if(/lbbap|ppm|pacemaker/.test(o)) ca('PPM?');
+    if(/lead|revis/.test(o)&&!cied.length) ca('Lead revision');
+    if(csp&&!cied.some(function(x){return /CSP|LOT/.test(x);})) ca('CSP (LBBAP)');
+    if(/upgrade/.test(o)) ca('Upgrade');
+    if(cied.length){types.push('cied');cied.forEach(add);}
+  }
+  if(/rfa|rfca|\brfc\b/.test(all)) tech.push('RFA');
+  if(/pfa|fara|varipulse|pulse/.test(all)) tech.push('PFA');
+  if(/ensite/.test(all)) tech.push('Ensite');
+  if(/carto|varipulse/.test(all)) tech.push('Carto');
+  if(/opal/.test(all)) tech.push('Opal');
+  if(/microport/.test(all)) tech.push('Microport');
+  if(/\btee\b/.test(all)) tech.push('TEE');
+  if(/\bice\b/.test(all)) tech.push('ICE');
+  if(!types.length) types.push('other');
+  return {ctype:types.join(', '),std:std.join(', '),tech:tech.join(', ')};
+}
+function cDx(k){S.cdx=S.cdx===k?'':k;render();}
+function cStdOf(c){return c.ctype?c:Object.assign({},c,caseAuto(c));}
+function cStdChips(c){var x=cStdOf(c);return cList(x.std).map(function(v){return '<span class="cstd'+(CQ[v]?' q':'')+'">'+esc(CQ[v]?CQL[v]:cLabel(v))+'</span>';}).join('');}
+function cStdDraw(){
+  var f=S.form, el=document.getElementById('cstdbox'); if(!el) return;
+  var std=cList(f.std), tech=cList(f.tech);
+  if(!S.wide&&!S.cStdOpen&&std.length&&!std.some(function(v){return CQ[v];})){
+    el.innerHTML='<div>'+cStdChips(f)+tech.map(function(t){return '<span class="ctag">'+t+'</span>';}).join('')+' <button class="chip" style="font-size:12px;padding:3px 10px" onclick="S.cStdOpen=1;cStdDraw()">✏️ แก้หมวด</button></div>'; return; }
+  var h='<div class="opts">'+CTYPE.map(function(t){return '<button class="'+(cList(f.ctype).indexOf(t[0])>=0?'on':'')+'" onclick="cSetType(\''+t[0]+'\')">'+(t[1]?t[1]+' ':'')+t[2]+'</button>';}).join('')+'</div>';
+  std.filter(function(v){return CQ[v];}).forEach(function(v){
+    h+='<div class="csb"><small style="color:#B8860B">'+CQL[v]+'?</small><div class="opts">'+CQ[v].map(function(o){return '<button class="qq" onclick="cResolve(\''+v+'\',\''+o+'\')">'+esc(cLabel(o))+'</button>';}).join('')+'<button onclick="cStdT(\''+v+'\')">✕</button></div></div>';});
+  cList(f.ctype).forEach(function(ty){(CSTD[ty]||[]).forEach(function(g){
+    h+='<div class="csb"><small>'+g[0]+'</small><div class="opts">'+g[1].map(function(o){return '<button class="'+(std.indexOf(o)>=0?'on':'')+'" onclick="cStdT(\''+o+'\')">'+esc(cLabel(o))+'</button>';}).join('')+'</div></div>';});});
+  if(cList(f.ctype).indexOf('abl')>=0) h+='<div class="csb"><small>พลังงาน / ระบบ</small><div class="opts">'+CTECH.map(function(o){return '<button class="'+(tech.indexOf(o)>=0?'on':'')+'" onclick="cTechT(\''+o+'\')">'+o+'</button>';}).join('')+'</div></div>';
+  if(f.dx||f.postdx||f.operation) h+='<div class="craw">ข้อความเดิม: '+esc([f.postdx||f.dx,f.operation].filter(Boolean).map(function(x){return '“'+x+'”';}).join(' · '))+' <button class="chip" style="font-size:11.5px;padding:2px 8px;margin-left:4px" onclick="cReauto()">↻ จัดหมวดใหม่</button></div>';
+  el.innerHTML=h;
+}
+function cSetType(t){var f=S.form, a=cList(f.ctype), i=a.indexOf(t);
+  if(i>=0){a.splice(i,1); var own=[]; (CSTD[t]||[]).forEach(function(g){own=own.concat(g[1]);}); f.std=cList(f.std).filter(function(x){return own.indexOf(x)<0&&!(t==='abl'&&/^(AFL|VT\/PVC|SVT)\?$/.test(x))&&!(t==='cied'&&/^(ICD|PPM|CRT)\?$/.test(x));}).join(', ');}
+  else { if(t==='other') a=[]; else a=a.filter(function(x){return x!=='other';}); a.push(t); }
+  f.ctype=a.join(', '); cStdDraw();}
+function cStdT(v){var a=cList(S.form.std),i=a.indexOf(v); if(i>=0)a.splice(i,1); else a.push(v); S.form.std=a.join(', '); cStdDraw();}
+function cResolve(q,v){var a=cList(S.form.std).map(function(x){return x===q?v:x;}); S.form.std=a.filter(function(x,i){return a.indexOf(x)===i;}).join(', '); cStdDraw();}
+function cTechT(v){var a=cList(S.form.tech),i=a.indexOf(v); if(i>=0)a.splice(i,1); else a.push(v); S.form.tech=a.join(', '); cStdDraw();}
+function cReauto(){caseRead(); Object.assign(S.form,caseAuto(S.form)); cStdDraw(); toast('จัดหมวดใหม่จากข้อความแล้ว');}
+function cHit(c,k){if(!k)return true; var a=cList(cStdOf(c).std);
+  var G={'AFL':/^AFL/,'VT/PVC':/^VT\/PVC/,'SVT':/^(AVNRT|AVRT|AFL|AT$|SVT)/,'Pacemaker':/PPM|LCPM/,'ICD':/ICD/,'CRT':/CRT/,'❓':/\?$/};
+  return a.some(function(x){return x===k||(G[k]&&G[k].test(x));});}
 var CF=[['date','วันที่','date'],['name','ชื่อ'],['age','อายุ'],['dx','Diagnosis'],['postdx','Post-op Dx'],['operation','Operation'],['manufac','Manufac.'],['staff','Staff'],['fellow','Fellow'],['queue','Queue'],['remark','Remark']];
 function cInp(k,lab,type){return '<div class="field"><label>'+lab+'</label><input id="c_'+k+'"'+(type?' type="'+type+'"':'')+' autocomplete="off" value="'+esc(S.form[k])+'"></div>';}
 function openCase(id){
-  var c=id?byId(S.cases||[],id):null; S.form=c?JSON.parse(JSON.stringify(c)):{date:'',status:'',tags:''};
-  S.cOpen=c?c.id:null; caseSheet(); if(S.wide) render();
+  var c=id?byId(S.cases||[],id):null; S.form=c?JSON.parse(JSON.stringify(c)):{date:'',status:'',tags:'',ctype:'',std:'',tech:''};
+  if(c&&!S.form.ctype) Object.assign(S.form,caseAuto(S.form));
+  S.cOpen=c?c.id:null; S.cStdOpen=0; caseSheet(); if(S.wide) render();
   if(!c) setTimeout(function(){var i=document.getElementById('c_hn');if(i)i.focus();},80);
 }
 function caseSheet(msg){
@@ -1711,6 +1825,7 @@ function caseSheet(msg){
   var sum=cDxOp(f)+(f.manufac?' · '+esc(f.manufac):'')+(f.staff?' · '+esc(f.staff):'');
   openSheet('<h3>'+(isNew?'＋ เคสใหม่':'แก้ไขเคส')+'</h3>'
     +'<div class="field"><label>HN</label><div class="cpull"><input id="c_hn" inputmode="numeric" autocomplete="off" value="'+esc(f.hn)+'" onkeydown="if(event.key===\'Enter\'){event.preventDefault();casePull();}"><button class="btn" id="cpb" onclick="casePull()">⤵ ดึง'+(S.wide?'จากตารางเคส':'')+'</button></div><div id="cmsg">'+(msg||'')+'</div></div>'
+    +'<div class="field"><label>หมวดมาตรฐาน</label><div id="cstdbox"></div></div>'
     +'<details class="cdet"'+(S.wide||!isNew?' open':'')+'><summary>'+(sum?'<span class="cdx">'+sum+'</span> · ':'')+'▸ รายละเอียด (ชื่อ อายุ Dx Operation…)</summary>'
     +'<div class="row2">'+cInp('date','วันที่','date')+cInp('age','อายุ')+'</div>'+cInp('name','ชื่อ')
     +'<div class="row2">'+cInp('dx','Diagnosis')+cInp('postdx','Post-op Dx')+'</div>'
@@ -1723,7 +1838,7 @@ function caseSheet(msg){
     +'<input class="ctin" placeholder="+ แท็ก" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cTagAdd(this);}" onblur="cTagAdd(this)"></div></div>'
     +'<div class="field"><label>สถานะ</label><div class="opts">'+CST.map(function(s){return '<button class="'+(f.status===s[0]?'on':'')+'" onclick="cStT(\''+s[0]+'\',this)">'+s[1]+' '+s[2]+'</button>';}).join('')+'</div></div>'
     +'<div class="actions">'+(isNew?'':'<button class="btn danger" onclick="delCase(\''+f.id+'\')">ลบ</button>')+'<button class="btn" onclick="submitCase()">บันทึก</button></div>');
-  if(f.id) attLoad();
+  if(f.id) attLoad(); cStdDraw();
 }
 function cTagT(b){b.classList.toggle('on');}
 function cTagAdd(inp){var v=inp.value.trim().replace(/,/g,' ');if(!v)return;inp.value='';
@@ -1753,12 +1868,32 @@ function casePull(){
 function casePullUse(i){
   var f=caseRead(), r=S.cPull[i], n=0;
   CF.forEach(function(x){var v=r[x[0]];if(v!=null&&String(v).trim()!==''){f[x[0]]=String(v).trim();n++;}});
-  var other=S.cPull.map(function(o,k){return k===i?'':'<button class="chip" style="font-size:12px;padding:3px 9px;margin:4px 4px 0 0" onclick="casePullUse('+k+')">'+(o.date?shortDate(o.date)+' '+String(+o.date.slice(0,4)+543).slice(2):'?')+' · '+esc(o.operation||o.dx||'')+'</button>';}).join('');
-  caseSheet('<div class="cmsg ok">✓ เจอในตารางเคส'+(r.date?' วันที่ '+shortDate(r.date)+' '+(+r.date.slice(0,4)+543):'')+' · เติม '+n+' ช่องแล้ว</div>'
-    +(other?'<div class="cmsg">HN นี้มีเคสอื่นด้วย กดเพื่อใช้แทน:<br>'+other+'</div>':''));
+  Object.assign(f,caseAuto(f));
+  S.cMain=i; S.cMerged={}; S.form=f;
+  // หัตถการวันเดียวกัน (คนละแถวในตารางเคส) = เคสเดียวกัน รวมให้เลย
+  var same=S.cPull.map(function(o,k){return k!==i&&o.date&&o.date===r.date?k:-1;}).filter(function(k){return k>=0;});
+  if(same.length){ caseSheet(''); same.forEach(function(k){casePullAdd(k,true);}); S.form.remark=S.form.remark; }
+  caseSheet(casePullMsg(S.form,r,n)+(same.length?'<div class="cmsg ok">✓ วันเดียวกันมี '+(same.length+1)+' หัตถการ รวมเป็นเคสเดียวแล้ว</div>':''));
+}
+function cpDate(o){return o.date?shortDate(o.date)+' '+String(+o.date.slice(0,4)+543).slice(2):'?';}
+function casePullMsg(f,r,n){
+  var i=S.cMain, other=S.cPull.map(function(o,k){return k===i?'':'<div style="margin-top:4px">'+cpDate(o)+' · '+esc(o.operation||o.dx||'')+' '
+    +(S.cMerged[k]?'<span class="cmsg ok">✓ รวมแล้ว</span>':'<button class="chip" style="font-size:12px;padding:3px 9px" onclick="casePullAdd('+k+')">＋ รวมในเคสนี้</button> <button class="chip" style="font-size:12px;padding:3px 9px" onclick="casePullUse('+k+')">ใช้แทน</button>')+'</div>';}).join('');
+  return '<div class="cmsg ok">✓ เจอในตารางเคส'+(r.date?' วันที่ '+shortDate(r.date)+' '+(+r.date.slice(0,4)+543):'')+' · เติม '+n+' ช่อง · จัดหมวดให้แล้ว'+(cList(f.std).some(function(v){return CQ[v];})?' (มี ❓ ให้เลือกเอง)':'')+'</div>'
+    +(other?'<div class="cmsg">HN นี้มีหัตถการอื่นด้วย (เช่นทำ 2 อย่าง) กด ＋ รวม เพื่อเก็บเป็นเคสเดียว:'+other+'</div>':'');
+}
+function casePullAdd(k,quiet){
+  var f=caseRead(), o=S.cPull[k], au=caseAuto(o);
+  function mg(a,b){var x=cList(a);cList(b).forEach(function(v){if(x.indexOf(v)<0)x.push(v);});return x.join(', ');}
+  var ty=mg(f.ctype,au.ctype); if(cList(ty).length>1) ty=cList(ty).filter(function(x){return x!=='other';}).join(', ');
+  f.ctype=ty; f.std=mg(f.std,au.std); f.tech=mg(f.tech,au.tech);
+  var line=(o.date?shortDate(o.date)+' '+(+o.date.slice(0,4)+543)+': ':'')+[o.operation,o.postdx||o.dx,o.manufac,o.staff].filter(Boolean).join(' · ');
+  f.remark=[f.remark,'+ '+line].filter(Boolean).join(' | ');
+  S.cMerged[k]=1; var r=S.cPull[S.cMain]; S.form=f; caseSheet(quiet?'':casePullMsg(f,r,0).replace(' · เติม 0 ช่อง',''));
 }
 function caseCommit(){
   var f=caseRead(); if(!f.hn&&!f.dx&&!f.learning) { toast('ใส่ HN หรือ Dx ก่อนครับ'); return null; }
+  if(!f.ctype&&(f.dx||f.postdx||f.operation)) Object.assign(f,caseAuto(f));
   var tmp=!f.id; S.cases=S.cases||[];
   if(tmp){f.id='tmp'+Date.now();f._tid=f.id;f.added=S.today;S.cases.push(f);} else Object.assign(byId(S.cases,f.id)||{},f);
   var row=tmp?f:byId(S.cases,f.id), p=Object.assign({},f); delete p._tid; if(tmp) delete p.id;
