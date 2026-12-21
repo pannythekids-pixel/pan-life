@@ -271,6 +271,24 @@
   .aedit{border:0;background:none;color:var(--sub);font-size:22px;vertical-align:middle;cursor:pointer;padding:0 6px}
   .aseg{flex-wrap:wrap}
   .achips button.add{border-style:dashed;color:var(--sub)}
+  .cbar{display:flex;gap:8px;margin-bottom:10px}.cbar input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;background:var(--card);color:var(--ink)}
+  .cbar .btn{flex:none;width:auto;padding:0 16px;margin:0;white-space:nowrap}
+  .cchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.cchips .chip.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+  .ctbl{padding:0;overflow:hidden}
+  .crow{display:grid;grid-template-columns:62px 118px minmax(0,1.2fr) minmax(0,1.6fr) 96px;gap:12px;padding:10px 14px;border-top:1px solid var(--line);cursor:pointer;font-size:13.5px;align-items:start}
+  .crow:first-child{border-top:0}.crow:hover{background:var(--fill)}.crow.on{background:var(--accent-soft)}
+  .crow.chd{font-size:12px;color:var(--sub);cursor:default;background:var(--fill)}.crow.chd:hover{background:var(--fill)}
+  .crow .s{color:var(--sub);font-size:12.5px}.crow b{font-weight:600}
+  .ccard{padding:12px 14px;cursor:pointer}.ccard+.ccard{border-top:1px solid var(--line)}
+  .ccard .s{color:var(--sub);font-size:12.5px}.ccard .n{font-weight:700;margin:2px 0}.ccard .lp{font-size:14px}
+  .ctag{display:inline-block;padding:0 7px;border-radius:8px;background:var(--accent-soft);color:var(--accent);font-size:11.5px;margin:4px 4px 0 0}
+  .cst{display:inline-block;font-size:12px;padding:1px 7px;border-radius:9px;background:var(--fill2);white-space:nowrap}
+  .cst.fu{background:var(--gold-soft)}.cst.rv{background:#E3F6E8}.cst.te{background:#E6EEFB}
+  .cpull{display:flex;gap:8px}.cpull input{flex:1;min-width:0}.cpull .btn{flex:none;width:auto;margin:0;padding:0 14px;white-space:nowrap;background:var(--q2)}
+  .cmsg{font-size:12.5px;margin-top:5px}.cmsg.ok{color:#1E9E46}.cmsg.err{color:var(--red)}
+  .cdet summary{cursor:pointer;color:var(--sub);font-size:13px;margin:4px 0 10px;list-style:none}.cdet summary::-webkit-details-marker{display:none}
+  .cdx{font-weight:600;font-size:15px;color:var(--ink)}
+  #sheet .ctin{border:1px dashed var(--line)!important;width:110px!important;flex:none;border-radius:12px;padding:8px 10px;font:inherit;font-size:14px;background:transparent;color:var(--ink)}
   .achips{display:flex;gap:7px;overflow-x:auto;margin:0 -16px 10px;padding:0 16px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.achips::-webkit-scrollbar{display:none}
   .achips button{flex:none;display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:18px;padding:7px 12px;font:inherit;font-size:14px;white-space:nowrap;-webkit-appearance:none}
   .achips button small{color:var(--sub);font-size:12px}.achips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}.achips button.on small{color:#bbb}
@@ -559,6 +577,7 @@
   :where(html.dark) .aform .ok{color:var(--bg)}
   :where(html.dark) .aform .hide{color:#E5938A}
   :where(html.dark) .achips button{background-color:var(--card)}
+  html.dark .cst.rv{background:#1F3A28}html.dark .cst.te{background:#1E2D48}html.dark .cst.fu{background:#463A12}
   :where(html.dark) .achips button.on{color:var(--bg)}
   :where(html.dark) .achips button.on small{color:var(--sub)}
   :where(html.dark) .att{background-color:var(--fill2)}
@@ -671,7 +690,7 @@ var EN_MON = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV',
 function api(fn,args){
   var url=lsGet('pl_url'), key=lsGet('pl_key');
   if(!url||!key) return Promise.reject(new Error('ยังไม่ได้ตั้งค่า'));
-  var wr=!/^(getAll|getCalendar|getFile|stamp)$/.test(fn); if(wr){S.wseq=(S.wseq||0)+1;S.wpend=(S.wpend||0)+1;}
+  var wr=!/^(getAll|getCalendar|getFile|stamp|getHolidays|lookupCase)$/.test(fn); if(wr){S.wseq=(S.wseq||0)+1;S.wpend=(S.wpend||0)+1;}
   S.pend=(S.pend||0)+1; function done(){S.pend=Math.max(0,S.pend-1); if(wr) S.wpend=Math.max(0,S.wpend-1);}
   return fetch(url,{method:'POST',body:JSON.stringify({key:key,fn:fn,args:args||[]})})
     .then(function(r){return r.json();})
@@ -680,7 +699,7 @@ function api(fn,args){
 /* รายการที่เพิ่งสร้าง (id ขึ้นต้น tmp) ต้องรอ id จริงจาก Sheet ก่อน ไม่งั้นจะเกิดแถวว่างซ้ำ */
 function isTmp(x){return typeof x==='string'&&x.indexOf('tmp')===0;}
 function waitReal(tmp){
-  var o=null; ['tasks','events','habits','library'].some(function(k){o=byId(S[k]||[],tmp);return o;});
+  var o=null; ['tasks','events','habits','library','cases'].some(function(k){o=byId(S[k]||[],tmp);return o;});
   if(!o) return Promise.resolve(null);
   return new Promise(function(res){var n=0;(function chk(){var id=o.id; if(!isTmp(String(id))) return res(id||null); if(++n>200) return res(null); setTimeout(chk,300);})();});
 }
@@ -697,7 +716,7 @@ function call(fn){
 /* ---- เก็บข้อมูลล่าสุดไว้ในเครื่อง เปิดแอปแล้วใช้ได้ทันที แล้วค่อยซิงค์เบื้องหลัง ---- */
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
-function applyData(d){S.alias=S.alias||{};['tasks','events','habits','library'].forEach(function(k){(S[k]||[]).forEach(function(x){if(x&&x._tid&&!isTmp(String(x.id)))S.alias[x._tid]=x.id;});});
+function applyData(d){S.alias=S.alias||{};['tasks','events','habits','library','cases'].forEach(function(k){(S[k]||[]).forEach(function(x){if(x&&x._tid&&!isTmp(String(x.id)))S.alias[x._tid]=x.id;});});
   Object.keys(d).forEach(function(k){S[k]=d[k];});
   if(d.tasks){S.calHide=S.tasks.filter(function(t){return t.status==='hidecal';});S.tasks=S.tasks.filter(function(t){return t.status!=='hidecal';});}
   if(d.habits){S.sched=S.habits.filter(isSched);S.habits=S.habits.filter(function(h){return !isSched(h);});}sortHabits();if(typeof setAreas==='function')setAreas();}
@@ -849,6 +868,7 @@ function fabAdd(){
   if(S.view==='events') return openEvent();
   if(S.view==='habits') return openHabit();
   if(S.view==='library') return S.libTab==='learned'?go('home'):openLib();
+  if(S.view==='proj'&&isCaseArea(S.area)) return openCase();
   if(S.view==='proj'){var np=document.getElementById('np');if(np){np.focus();return;}}
   if(S.view==='tasks'&&S.taskMode==='idea'){var q=document.getElementById('ni');if(q){q.focus();return;}}
   return openTask({date: S.view==='home'?S.today:''});
@@ -1575,7 +1595,7 @@ function toggleNav(v){
 }
 function navProj(){
   var el=document.getElementById('navproj'); if(!el) return;
-  el.innerHTML=AREAS.map(function(a){var n=projOf(a).filter(function(t){var g=pStage(t);return g==='active'||g==='wait';}).length;
+  el.innerHTML=AREAS.map(function(a){var n=areaCnt(a);
     return '<button title="'+esc(a)+'" data-v="proj" data-a="'+esc(a)+'" class="'+(S.view==='proj'&&S.area===a?'on':'')+'" onclick="openArea(\''+esc(a)+'\')"><span>'+areaEmoji(a)+'</span>'+esc(a)+'<small>'+n+'</small>'+GRIP+'</button>';}).join('')
     +(S.aform?aFormHTML():'<button class="addarea" onclick="aOpen()">＋ เพิ่มหัวข้อ</button>');
 }
@@ -1631,17 +1651,144 @@ function addMoney(k){
   saveTask({task:v,category:MONEY,money:k,amount:am,date:dd,due:'',quadrant:k==='out'?'Q1':'Q3',status:'todo',period:'',order:mo?mo+1:''});
   setTimeout(function(){var x=document.getElementById('mn_'+k);if(x)x.focus();},50);
 }
+/* ================= 🫀 Case เก็บไว้ (แท็บ Cases ใน Sheet; ข้อมูลผู้ป่วยอยู่ใน Sheet ส่วนตัวเท่านั้น) ================= */
+function isCaseArea(a){return /case/i.test(String(a||''));}
+function areaCnt(a){if(isCaseArea(a))return (S.cases||[]).length;return projOf(a).filter(function(t){var g=pStage(t);return g==='active'||g==='wait';}).length;}
+var CST=[['fu','⭐','ต้อง F/U'],['rv','✅','รีวิวแล้ว'],['te','🎓','ใช้สอน']];
+var CTAG0=['AF','AFL','AVNRT','AVRT','WPW','VT','PVC','CIED','PFA','Complication'];
+S.cq=''; S.cst=''; S.ctag='';
+function cTags(c){return String((c&&c.tags)||'').split(',').map(function(x){return x.trim();}).filter(Boolean);}
+function cAllTags(){var m={};(S.cases||[]).forEach(function(c){cTags(c).forEach(function(t){m[t]=(m[t]||0)+1;});});
+  return Object.keys(m).sort(function(a,b){return m[b]-m[a]||a.localeCompare(b);});}
+function cStatus(c){var x=CST.filter(function(s){return s[0]===c.status;})[0];return x?'<span class="cst '+x[0]+'">'+x[1]+' '+x[2]+'</span>':'';}
+function cName(n){n=String(n||'').trim();if(!n)return '';var p=n.split(/\s+/);return p.length>1?p.slice(0,-1).join(' ')+' '+p[p.length-1].charAt(0)+'.':n;}
+function cDxOp(c){var dx=c.postdx||c.dx||'';return esc(dx)+(c.operation?(dx?' → ':'')+esc(c.operation):'');}
+function cSearch(v){S.cq=v;var b=document.getElementById('cbox');if(b)b.innerHTML=caseList();thumbLoad();}
+function caseFiltered(){
+  var q=S.cq.trim().toLowerCase();
+  return (S.cases||[]).filter(function(c){
+    if(S.cst&&c.status!==S.cst) return false;
+    if(S.ctag&&cTags(c).indexOf(S.ctag)<0) return false;
+    if(!q) return true;
+    return [c.hn,c.name,c.dx,c.postdx,c.operation,c.manufac,c.staff,c.learning,c.remark,c.tags].join(' ').toLowerCase().indexOf(q)>=0;
+  }).sort(function(a,b){return String(b.date||b.added||'').localeCompare(String(a.date||a.added||''))||String(b.id).localeCompare(String(a.id));});
+}
+function caseView(){
+  var all=S.cases||[], cnt={}; CST.forEach(function(s){cnt[s[0]]=all.filter(function(c){return c.status===s[0];}).length;});
+  var tags=cAllTags();
+  return '<div class="cbar"><input type="search" id="cq" placeholder="🔍 ค้นหา HN ชื่อ Dx learning point…" value="'+esc(S.cq)+'" oninput="cSearch(this.value)">'+(S.wide?'<button class="btn" onclick="openCase()">＋ เคสใหม่</button>':'')+'</div>'
+    +'<div class="cchips"><button class="chip'+(S.cst?'':' on')+'" onclick="S.cst=\'\';render()">ทั้งหมด '+all.length+'</button>'
+    +CST.map(function(s){return '<button class="chip'+(S.cst===s[0]?' on':'')+'" onclick="S.cst=S.cst===\''+s[0]+'\'?\'\':\''+s[0]+'\';render()">'+s[1]+' '+s[2]+' '+cnt[s[0]]+'</button>';}).join('')+'</div>'
+    +(tags.length?'<div class="cchips">'+tags.map(function(t){return '<button class="chip'+(S.ctag===t?' on':'')+'" onclick="S.ctag=S.ctag===\''+esc(t).replace(/'/g,"\\'")+'\'?\'\':\''+esc(t).replace(/'/g,"\\'")+'\';render()">'+esc(t)+'</button>';}).join('')+'</div>':'')
+    +'<div id="cbox">'+caseList()+'</div>';
+}
+function caseList(){
+  var list=caseFiltered();
+  if(!(S.cases||[]).length) return '<div class="card"><div class="empty">ยังไม่มีเคส · กด ＋ แล้วใส่ HN กด ⤵ ดึง</div></div>';
+  if(!list.length) return '<div class="card"><div class="empty">ไม่พบเคสที่ตรงกับตัวกรอง</div></div>';
+  function tagH(c){return cTags(c).map(function(t){return '<span class="ctag">'+esc(t)+'</span>';}).join('')+(fileIds(c).length?' <span class="s">📎'+fileIds(c).length+'</span>':'');}
+  if(S.wide) return '<div class="card ctbl"><div class="crow chd"><div>วันที่</div><div>HN · ชื่อ</div><div>Dx → Operation</div><div>⭐ Learning point</div><div>สถานะ</div></div>'
+    +list.map(function(c){return '<div class="crow'+(S.cOpen===c.id?' on':'')+'" onclick="openCase(\''+esc(c.id)+'\')"><div>'+(c.date?shortDate(c.date):'')+'</div>'
+      +'<div>'+esc(c.hn)+'<div class="s">'+esc(cName(c.name))+(c.age?' ('+esc(c.age)+')':'')+'</div></div>'
+      +'<div>'+esc(c.postdx||c.dx)+'<div class="s">'+[c.operation,c.manufac,c.staff].filter(Boolean).map(esc).join(' · ')+'</div></div>'
+      +'<div>'+(c.learning?esc(String(c.learning).split('\n')[0]):'<span class="s">—</span>')+'<div>'+tagH(c)+'</div></div><div>'+cStatus(c)+'</div></div>';}).join('')+'</div>';
+  return '<div class="card" style="padding:0">'+list.map(function(c){
+    return '<div class="ccard" onclick="openCase(\''+esc(c.id)+'\')"><div class="s">'+[c.date?shortDate(c.date):'',esc(c.hn),esc(c.staff)].filter(Boolean).join(' · ')+'</div>'
+      +'<div class="n">'+(cDxOp(c)||'<span class="s">ยังไม่มี Dx</span>')+'</div>'
+      +(c.learning?'<div class="lp">'+esc(String(c.learning).split('\n')[0])+'</div>':'')
+      +'<div>'+tagH(c)+(c.status?' '+cStatus(c):'')+'</div></div>';}).join('')+'</div>';
+}
+var CF=[['date','วันที่','date'],['name','ชื่อ'],['age','อายุ'],['dx','Diagnosis'],['postdx','Post-op Dx'],['operation','Operation'],['manufac','Manufac.'],['staff','Staff'],['fellow','Fellow'],['queue','Queue'],['remark','Remark']];
+function cInp(k,lab,type){return '<div class="field"><label>'+lab+'</label><input id="c_'+k+'"'+(type?' type="'+type+'"':'')+' autocomplete="off" value="'+esc(S.form[k])+'"></div>';}
+function openCase(id){
+  var c=id?byId(S.cases||[],id):null; S.form=c?JSON.parse(JSON.stringify(c)):{date:'',status:'',tags:''};
+  S.cOpen=c?c.id:null; caseSheet(); if(S.wide) render();
+  if(!c) setTimeout(function(){var i=document.getElementById('c_hn');if(i)i.focus();},80);
+}
+function caseSheet(msg){
+  var f=S.form, isNew=!f.id, used=cAllTags(), tags=cTags(f);
+  var pool=used.concat(CTAG0.filter(function(t){return used.indexOf(t)<0;})).concat(tags.filter(function(t){return used.indexOf(t)<0&&CTAG0.indexOf(t)<0;}));
+  var sum=cDxOp(f)+(f.manufac?' · '+esc(f.manufac):'')+(f.staff?' · '+esc(f.staff):'');
+  openSheet('<h3>'+(isNew?'＋ เคสใหม่':'แก้ไขเคส')+'</h3>'
+    +'<div class="field"><label>HN</label><div class="cpull"><input id="c_hn" inputmode="numeric" autocomplete="off" value="'+esc(f.hn)+'" onkeydown="if(event.key===\'Enter\'){event.preventDefault();casePull();}"><button class="btn" id="cpb" onclick="casePull()">⤵ ดึง'+(S.wide?'จากตารางเคส':'')+'</button></div><div id="cmsg">'+(msg||'')+'</div></div>'
+    +'<details class="cdet"'+(S.wide||!isNew?' open':'')+'><summary>'+(sum?'<span class="cdx">'+sum+'</span> · ':'')+'▸ รายละเอียด (ชื่อ อายุ Dx Operation…)</summary>'
+    +'<div class="row2">'+cInp('date','วันที่','date')+cInp('age','อายุ')+'</div>'+cInp('name','ชื่อ')
+    +'<div class="row2">'+cInp('dx','Diagnosis')+cInp('postdx','Post-op Dx')+'</div>'
+    +'<div class="row2">'+cInp('operation','Operation')+cInp('manufac','Manufac.')+'</div>'
+    +'<div class="row2">'+cInp('staff','Staff')+cInp('fellow','Fellow')+cInp('queue','Queue')+'</div>'
+    +cInp('remark','Remark')+'</details>'
+    +'<div class="field"><label>⭐ ทำไมน่าสนใจ / Learning point</label><textarea id="c_learning" rows="4" placeholder="พิมพ์สั้นๆ หรือกดไมค์พูดได้">'+esc(f.learning)+'</textarea></div>'
+    +(f.id?attBlock(f):'<div class="field"><label>📎 รูป ECG / EGM / fluoro / map</label><label class="chip" style="display:inline-block;cursor:pointer">＋ เพิ่มรูป<input type="file" accept="image/*" multiple style="display:none" onchange="caseNewPics(this)"></label> <span class="muted" style="font-size:12px">ระบบจะบันทึกเคสให้ก่อน แล้วแนบรูป</span></div>')
+    +'<div class="field"><label>แท็ก</label><div class="opts" id="ctags">'+pool.map(function(t){return '<button class="'+(tags.indexOf(t)>=0?'on':'')+'" onclick="cTagT(this)">'+esc(t)+'</button>';}).join('')
+    +'<input class="ctin" placeholder="+ แท็ก" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cTagAdd(this);}" onblur="cTagAdd(this)"></div></div>'
+    +'<div class="field"><label>สถานะ</label><div class="opts">'+CST.map(function(s){return '<button class="'+(f.status===s[0]?'on':'')+'" onclick="cStT(\''+s[0]+'\',this)">'+s[1]+' '+s[2]+'</button>';}).join('')+'</div></div>'
+    +'<div class="actions">'+(isNew?'':'<button class="btn danger" onclick="delCase(\''+f.id+'\')">ลบ</button>')+'<button class="btn" onclick="submitCase()">บันทึก</button></div>');
+  if(f.id) attLoad();
+}
+function cTagT(b){b.classList.toggle('on');}
+function cTagAdd(inp){var v=inp.value.trim().replace(/,/g,' ');if(!v)return;inp.value='';
+  var ex=[].filter.call(document.querySelectorAll('#ctags button'),function(b){return b.textContent===v;})[0];
+  if(ex){ex.classList.add('on');return;}
+  var b=document.createElement('button');b.className='on';b.textContent=v;b.onclick=function(){cTagT(b);};inp.parentNode.insertBefore(b,inp);}
+function cStT(k,b){S.form.status=S.form.status===k?'':k;[].forEach.call(b.parentNode.children,function(x){x.classList.remove('on');});if(S.form.status)b.classList.add('on');}
+function caseRead(){
+  var f=S.form; f.hn=document.getElementById('c_hn').value.trim();
+  CF.forEach(function(x){var el=document.getElementById('c_'+x[0]);if(el)f[x[0]]=el.value.trim();});
+  f.learning=document.getElementById('c_learning').value;
+  var ti=document.querySelector('#ctags .ctin'); if(ti) cTagAdd(ti);
+  f.tags=[].filter.call(document.querySelectorAll('#ctags button.on'),function(){return 1;}).map(function(b){return b.textContent;}).join(', ');
+  return f;
+}
+function casePull(){
+  var f=caseRead(); if(!f.hn) return toast('ใส่ HN ก่อนครับ');
+  var m=document.getElementById('cmsg'), b=document.getElementById('cpb'); if(m) m.innerHTML='<div class="cmsg">กำลังค้นในตารางเคส…</div>'; if(b) b.disabled=true;
+  api('lookupCase',[f.hn]).then(function(j){
+    var r=JSON.parse(j); S.cPull=r;
+    if(!r.length){ caseSheet('<div class="cmsg err">ไม่พบ HN '+esc(f.hn)+' ในตารางเคส · ใส่ข้อมูลเองได้</div>'); return; }
+    casePullUse(0);
+  }).catch(function(e){ if(b) b.disabled=false;
+    var t=/ไม่รู้จักคำสั่ง/.test(e.message)?'ต้องวาง Code.gs ใหม่และ Deploy ก่อน ปุ่มนี้ถึงจะใช้ได้':netErr(e)?'ต่อเน็ตไม่ได้ ลองใหม่อีกครั้ง':e.message;
+    if(m) m.innerHTML='<div class="cmsg err">'+esc(t)+'</div>'; });
+}
+function casePullUse(i){
+  var f=caseRead(), r=S.cPull[i], n=0;
+  CF.forEach(function(x){var v=r[x[0]];if(v!=null&&String(v).trim()!==''){f[x[0]]=String(v).trim();n++;}});
+  var other=S.cPull.map(function(o,k){return k===i?'':'<button class="chip" style="font-size:12px;padding:3px 9px;margin:4px 4px 0 0" onclick="casePullUse('+k+')">'+(o.date?shortDate(o.date)+' '+String(+o.date.slice(0,4)+543).slice(2):'?')+' · '+esc(o.operation||o.dx||'')+'</button>';}).join('');
+  caseSheet('<div class="cmsg ok">✓ เจอในตารางเคส'+(r.date?' วันที่ '+shortDate(r.date)+' '+(+r.date.slice(0,4)+543):'')+' · เติม '+n+' ช่องแล้ว</div>'
+    +(other?'<div class="cmsg">HN นี้มีเคสอื่นด้วย กดเพื่อใช้แทน:<br>'+other+'</div>':''));
+}
+function caseCommit(){
+  var f=caseRead(); if(!f.hn&&!f.dx&&!f.learning) { toast('ใส่ HN หรือ Dx ก่อนครับ'); return null; }
+  var tmp=!f.id; S.cases=S.cases||[];
+  if(tmp){f.id='tmp'+Date.now();f._tid=f.id;f.added=S.today;S.cases.push(f);} else Object.assign(byId(S.cases,f.id)||{},f);
+  var row=tmp?f:byId(S.cases,f.id), p=Object.assign({},f); delete p._tid; if(tmp) delete p.id;
+  call('saveCase',p).then(function(id){if(tmp&&id){row.id=id;} render(); toast('บันทึกเคสแล้ว');})
+    .catch(function(e){if(/ไม่รู้จักคำสั่ง/.test(e.message)) toast('ต้องวาง Code.gs ใหม่และ Deploy ก่อน');});
+  return row;
+}
+function submitCase(){ if(caseCommit()){ closeSheet(); S.cOpen=null; render(); } }
+function caseNewPics(inp){
+  var files=[].slice.call(inp.files||[]); inp.value=''; var row=caseCommit(); if(!row) return;
+  S.form=row; S.cOpen=row.id; caseSheet(); render(); attUpload(row.id,files);
+}
+function delCase(id){
+  if(!confirm('ลบเคสนี้? (ลบแถวออกจาก Sheet)')) return;
+  var c=byId(S.cases,id); S.cases=S.cases.filter(function(x){return x!==c;}); S.cOpen=null; closeSheet(); render();
+  call('deleteCase',c.id).then(function(){toast('ลบเคสแล้ว');});
+}
 function viewArea(){
   var a=S.area, all=projOf(a), list=all.filter(function(t){var g=pStage(t);return S.pstage==='all'||(S.pstage==='open'?g!=='done':g===S.pstage);});
   var cnt={open:0,active:0,wait:0,pause:0,maybe:0,info:0,done:0,all:all.length}; all.forEach(function(t){var g=pStage(t);cnt[g]++;if(g!=='done')cnt.open++;});
   list.sort(function(x,y){return (pStage(x)==='done')-(pStage(y)==='done')||tOrd(x)-tOrd(y)||String(x.due||'9999').localeCompare(String(y.due||'9999'));});
   var h='<h1><button class="atitle" onclick="areaMenu(event)">'+areaEmoji(a)+' '+esc(a)+' <span class="caret">▾</span></button> <button class="aedit" title="แก้หัวข้อ" onclick="aOpen(\''+esc(a)+'\')">⋯</button></h1>'+(!S.wide&&S.aform?'<div class="aback" onclick="aClose()">'+aFormHTML()+'</div>':'')
     +(S.wide?'<div class="toolbar"><div class="seg aseg">'+AREAS.map(function(x){return '<button class="'+(x===a?'on':'')+'" onclick="openArea(\''+esc(x)+'\')">'+areaEmoji(x)+' '+esc(x)+'</button>';}).join('')+'</div>'
-      :'<div class="achips">'+AREAS.map(function(x){var n=projOf(x).filter(function(t){var g=pStage(t);return g==='active'||g==='wait';}).length;return '<button class="'+(x===a?'on':'')+'" data-a="'+esc(x)+'" onclick="openArea(\''+esc(x)+'\')">'+areaEmoji(x)+' '+esc(x)+' <small>'+n+'</small></button>';}).join('')+'<button class="add" onclick="aOpen()">＋ เพิ่ม</button></div><div class="toolbar">')
+      :'<div class="achips">'+AREAS.map(function(x){var n=areaCnt(x);return '<button class="'+(x===a?'on':'')+'" data-a="'+esc(x)+'" onclick="openArea(\''+esc(x)+'\')">'+areaEmoji(x)+' '+esc(x)+' <small>'+n+'</small></button>';}).join('')+'<button class="add" onclick="aOpen()">＋ เพิ่ม</button></div><div class="toolbar">')
+    +(isCaseArea(a)?'</div>'+caseView()+'<!--CASEEND-->':'')
     +(a===MONEY?'</div>'+moneyBlock()+'<h2>📁 โปรเจกต์การเงิน</h2><div class="toolbar">':'')
     +'<div class="seg pseg">'+[['open','','ยังไม่เสร็จ']].concat(PST).concat([['all','','ทั้งหมด']]).map(function(x){return '<button title="'+x[2]+'" class="'+(S.pstage===x[0]?'on':'')+'" onclick="S.pstage=\''+x[0]+'\';render()">'+(x[1]?x[1]+(S.wide?' '+x[2]:''):x[2])+' '+cnt[x[0]]+'</button>';}).join('')+'</div>'
     +'<div class="seg">'+[['card','▦ Card'],['list','☰ List']].map(function(x){return '<button class="'+(S.pview===x[0]?'on':'')+'" onclick="S.pview=\''+x[0]+'\';lsSet(\'pl_pview\',\''+x[0]+'\');render()">'+x[1]+'</button>';}).join('')+'</div></div>'
     +'<div class="pnew"><input id="np" autocomplete="off" placeholder="+ โปรเจกต์ใหม่ใน '+esc(a)+'…" onkeydown="if(event.key===\'Enter\')newProject()"><button class="chip" onclick="newProject()">เพิ่ม</button></div>';
+  if(isCaseArea(a)) return h.split('<!--CASEEND-->')[0];
   if(!list.length) h+='<div class="card"><div class="empty">ยังไม่มีโปรเจกต์ในแท็บนี้</div></div>';
   else if(S.pview==='list') h+='<div class="plist">'+list.map(projRow).join('')+'</div>';
   else h+='<div class="pcards">'+list.map(projCard).join('')+'</div>';
@@ -1826,6 +1973,8 @@ function pNoteSave2(id,v){
 }
 /* ================= รูปแนบ (เก็บใน Google Drive ของ Pan) ================= */
 S.fileCache={};
+function attObj(id){return byId(S.tasks,id)||byId(S.cases||[],id);}
+function attFn(id){return !byId(S.tasks,id)&&byId(S.cases||[],id)?'saveCase':'saveTask';}
 function fileIds(t){return String((t&&t.files)||'').split(',').map(function(x){return x.trim();}).filter(Boolean);}
 function attBlock(t){
   var ids=fileIds(t);
@@ -1850,7 +1999,7 @@ function attLoad(){
 }
 function attRefresh(tid){
   var box=document.querySelector('#sheet .atts[data-t="'+tid+'"]'); if(!box) return;
-  var tmp=document.createElement('div'); tmp.innerHTML=attBlock(byId(S.tasks,tid)); box.parentNode.replaceWith(tmp.firstChild); attLoad();
+  var tmp=document.createElement('div'); tmp.innerHTML=attBlock(attObj(tid)); box.parentNode.replaceWith(tmp.firstChild); attLoad();
 }
 /* เตรียมรูปก่อนอัปโหลด: เล็กกว่า 1 MB ส่งไฟล์เดิม, ใหญ่กว่านั้นย่อด้านยาวเหลือ 2400px (JPEG 0.85) ยังซูมอ่านตัวหนังสือได้
    ถ้าติ๊ก "เก็บต้นฉบับ" ส่งไฟล์เดิมทุกขนาด (ไฟล์ที่เบราว์เซอร์อ่านไม่ได้ เช่น HEIC จะแปลงเป็น JPEG ขนาดเต็มแทน) */
@@ -1877,11 +2026,11 @@ function attUpload(tid,files){
   toast('กำลังอัปโหลด '+files.length+' รูป…'); setSync(true);
   files.forEach(function(f){
     S.attQ=S.attQ.then(function(){return prepImg(f);}).then(function(p){
-      var nm=new Date().toISOString().slice(0,10)+'_'+(byId(S.tasks,tid).task||'pic').slice(0,30)+'.'+p.ext;
+      var nm=new Date().toISOString().slice(0,10)+'_'+((attObj(tid)||{}).task||(attObj(tid)||{}).hn||'pic').slice(0,30)+'.'+p.ext;
       return call('uploadFile',nm,p.mime,p.b64);
     }).then(function(fid){
-      if(!fid) return; var t=byId(S.tasks,tid); t.files=fileIds(t).concat([fid]).join(',');
-      return call('saveTask',{id:tid,files:t.files}).then(function(){attRefresh(tid);render();});
+      if(!fid) return; var t=attObj(tid); t.files=fileIds(t).concat([fid]).join(',');
+      return call(attFn(tid),{id:tid,files:t.files}).then(function(){attRefresh(tid);render();});
     }).catch(function(e){toast('อัปโหลดไม่สำเร็จ: '+(e&&e.message||e));attRefresh(tid);});
   });
   S.attQ.then(function(){setSync(false);attRefresh(tid);toast('แนบรูปแล้ว');});
@@ -1889,9 +2038,9 @@ function attUpload(tid,files){
 function attPick(tid,inp){attUpload(tid,inp.files);inp.value='';}
 function attDel(tid,fid){
   if(!confirm('ลบรูปนี้? (ไปอยู่ในถังขยะของ Google Drive กู้คืนได้ 30 วัน)')) return;
-  var t=byId(S.tasks,tid); t.files=fileIds(t).filter(function(x){return x!==fid;}).join(',');
+  var t=attObj(tid); t.files=fileIds(t).filter(function(x){return x!==fid;}).join(',');
   attRefresh(tid); render();
-  call('saveTask',{id:tid,files:t.files}).then(function(){return call('deleteFile',fid);}).then(function(){toast('ลบรูปแล้ว');}).catch(function(){});
+  call(attFn(tid),{id:tid,files:t.files}).then(function(){return call('deleteFile',fid);}).then(function(){toast('ลบรูปแล้ว');}).catch(function(){});
 }
 document.addEventListener('paste',function(e){
   var sh=document.getElementById('sheet'); if(!sh.classList.contains('open')) return;
@@ -1907,7 +2056,7 @@ function attView(tid,i){
   S.vw={t:tid,i:i}; v.style.display='flex'; attShow();
 }
 function attShow(){
-  var v=document.getElementById('viewer'), ids=fileIds(byId(S.tasks,S.vw.t)), n=ids.length; if(!n) return attClose();
+  var v=document.getElementById('viewer'), ids=fileIds(attObj(S.vw.t)), n=ids.length; if(!n) return attClose();
   S.vw.i=(S.vw.i+n)%n; var id=ids[S.vw.i]; VZ={s:1,x:0,y:0};
   v.innerHTML='<img alt=""><button class="vx" onclick="attClose()">✕</button>'+(n>1?'<button class="vl" onclick="attStep(-1)">‹</button><button class="vr" onclick="attStep(1)">›</button>':'')+'<div class="vn">'+(S.vw.i+1)+' / '+n+'</div>';
   attImg(id).then(function(u){var im=v.querySelector('img'); if(im) im.src=u;});
