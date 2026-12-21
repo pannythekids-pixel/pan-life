@@ -619,6 +619,8 @@
   #thpop .tm button.on::before{content:"✓";position:absolute;left:10px}
   #thpop .tm .h{color:var(--sub);font-size:11px;padding:4px 10px 2px}#thpop .tm hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
   #thpop .tm i{width:13px;height:13px;border-radius:50%;border:1px solid #777;display:inline-block}
+  .pill.mday{background:rgba(255,159,10,.16);color:#B86E00}:where(html.dark) .pill.mday{color:#FFC46B}
+  .wkzone.wmd{padding-bottom:2px}.wkc.wmdc{background:rgba(255,159,10,.18);border-left:3px solid #FF9F0A;cursor:pointer}.wkc.wmdc small{color:var(--sub)}
   .rmd .opts button{padding:6px 10px;font-size:13px}.rmd .rh{font-size:12px;color:var(--sub);margin-top:6px}
   .rmd details{margin-top:6px;font-size:13px}.rmd summary{color:var(--q2);cursor:pointer}
   .rmd .ag{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;margin:8px 0}.rmd .ag input,.rmd .ag select{border:1px solid var(--line);border-radius:10px;padding:6px 8px;font:inherit;background:var(--fill);color:var(--ink)}
@@ -975,13 +977,19 @@ function ghostRow(t){
   return '<div class="task ghost"><div class="chk" style="border-style:dashed" title="ติ๊กได้เมื่อถึงวัน"></div>'
     +'<div class="t" onclick="openTask(byId(S.tasks,\''+t.id+'\'))"><div class="n">'+esc(t.task)+'</div><div class="meta">'+meta.join(' ')+'</div></div></div>';
 }
+/* งานหลายวัน (v65): Tasks.end_date = วันสุดท้าย, span '' = เวลาเดียวกันทุกวัน / 'cont' = เริ่มวันแรก จบวันสุดท้าย */
+function lastDay(t){return (t.end_date&&t.date&&t.end_date>t.date)?t.end_date:t.date;}
+function onDay(t,d){if(t.date) return t.date===d||(lastDay(t)!==t.date&&d>=t.date&&d<=lastDay(t)); return t.due===d;}
+function multiPill(t,d){if(!(t.end_date&&t.date&&t.end_date>t.date))return '';var n=daysBetween(t.date,t.end_date)+1;
+  if(!d||d<t.date||d>t.end_date) return '<span class="pill mday">'+shortDate(t.date)+'–'+shortDate(t.end_date)+' · '+n+' วัน</span>';
+  var i=daysBetween(t.date,d)+1;return '<span class="pill mday">วันที่ '+i+'/'+n+(i===n?' · วันสุดท้าย':' · '+shortDate(t.date)+'–'+shortDate(t.end_date))+'</span>';}
 function isTodayTask(t){
   if(!solo(t)||isIdea(t))return false;
   var d=hd();
   if(isInfo(t)){ if(t.date===d) return true; if(!t.due) return false; // เตือนล่วงหน้า 7 วันก่อนครบกำหนด
     return (d>=addD(t.due,-7)&&d<=t.due)||(d===S.today&&t.due<S.today); }
-  if(isProj(t)) return (t.date||t.due)===d; // โปรเจกต์ขึ้นเฉพาะวันที่ลงไว้ (หรือวันกำหนดส่ง) ไม่ค้างข้ามวัน
-  if(d!==S.today) return t.date===d || (!t.date && t.due===d);
+  if(isProj(t)) return t.date?onDay(t,d):t.due===d; // โปรเจกต์ขึ้นเฉพาะวันที่ลงไว้ (หรือวันกำหนดส่ง) ไม่ค้างข้ามวัน
+  if(d!==S.today) return onDay(t,d);
   if(t.status==='done') return (t.done_at===S.today&&!(t.date&&t.date>S.today))||t.date===S.today;
   return (t.date && t.date<=S.today) || (t.due && t.due<=S.today);
 }
@@ -1026,7 +1034,7 @@ function calInfoBar(d){
   return a.map(function(c){return '<div class="calinfo"><span>'+esc(c.title)+'</span><small>'+esc(c.calendar)+'</small></div>';}).join('');
 }
 function dayCount(d){
-  var n=S.tasks.filter(function(t){return solo(t)&&t.status!=='done'&&!isIdea(t)&&(t.date===d||(!t.date&&t.due===d));}).length;
+  var n=S.tasks.filter(function(t){return solo(t)&&t.status!=='done'&&!isIdea(t)&&onDay(t,d);}).length;
   // โปรเจกต์ที่มีทั้งวันจัดและกำหนดส่ง นับเฉพาะวันจัด (เงื่อนไขด้านบนนับแล้ว)
   n+=ghostsOn(d).length;
   n+=routinesOn(d).filter(function(r){return !r.hol&&countOf(r.rt.id,d)<needOf(r.rt);}).length;
@@ -1096,7 +1104,7 @@ function doneCal(id){
   calOf(hd()).forEach(function(x){if(x.cal_id===id)c=x;});
   if(c) saveTask({task:c.title,period:c.period,time:c.time,date:hd(),quadrant:'Q1',status:'done',done_at:S.today,cal_id:c.cal_id,category:'',note:c.calendar});
 }
-function isLate(t){return t.status!=='done'&&!isIdea(t)&&!isProj(t)&&((t.date&&t.date<S.today)||(!t.date&&t.due&&t.due<S.today));}
+function isLate(t){return t.status!=='done'&&!isIdea(t)&&!isProj(t)&&((t.date&&lastDay(t)<S.today)||(!t.date&&t.due&&t.due<S.today));}
 function lateList(){return S.tasks.filter(function(t){return solo(t)&&isLate(t);});}
 function todayTasks(){
   var list=S.tasks.filter(isTodayTask).concat(ghostsOn(hd()));
@@ -1185,12 +1193,13 @@ function taskRow(t,withChildren,grip){
   var done=t.status==='done', c=cat(t.category), meta=[];
   if(t.cal_id) meta.push('🗓');
   if(t.repeat) meta.push('🔁 '+repLabel(t.repeat)+(t.until?' ถึง '+shortDate(t.until):''));
-  if(t.time) meta.push('🕐 '+tmTxt(t));
+  if(t.time) meta.push('🕐 '+tmTxt(t)+(t.span==='cont'&&t.end_date>t.date?' <span class="muted">(เริ่ม–จบ)</span>':''));
   if(fileIds(t).length) meta.push('📎'+fileIds(t).length);
   if((t.money==='in'||t.money==='out')&&amt(t)) meta.push('<span class="pill" style="color:'+(t.money==='in'?'#2E9E4F':'#D64545')+';font-weight:600">'+(t.money==='in'?'+':'−')+baht(amt(t))+'</span>');
   if(c&&!(S.view==='tasks'&&S.taskMode==='cat')) meta.push('<span class="pill">'+c.emoji+' '+esc(c.name)+'</span>');
   if(t.due){var dd=daysBetween(S.today,t.due);meta.push('<span class="pill'+(dd<0&&!done?' over':'')+'">ส่ง '+shortDate(t.due)+'</span>');}
-  else if(t.date && t.date<S.today && !done) meta.push('<span class="pill over">ค้างจาก '+shortDate(t.date)+'</span>');
+  else if(t.date && lastDay(t)<S.today && !done) meta.push('<span class="pill over">ค้างจาก '+shortDate(lastDay(t))+'</span>');
+  if(t.end_date&&t.date&&t.end_date>t.date) meta.push(multiPill(t,S.view==='home'?hd():''));
   var kids=children(t.id);
   if(kids.length&&!isProj(t)) meta.push(kids.filter(function(k){return k.status==='done';}).length+'/'+kids.length+' งานย่อย');
   var pj=isProj(t), pk0=String(t.parent||"")&&byId(S.tasks,t.parent), pkid=pk0&&isProj(pk0);
@@ -1381,12 +1390,14 @@ function viewWeek(){
   back+='</div>';
   var cols=days.map(function(d){
     var x=pd(d), isT=d===S.today;
-    var list=S.tasks.filter(function(t){return solo(t)&&!isIdea(t)&&(t.date===d||(!t.date&&t.due===d));}).concat(ghostsOn(d));
-    var late=isT?S.tasks.filter(function(t){return solo(t)&&!isIdea(t)&&!isProj(t)&&t.status!=='done'&&t.date&&t.date<S.today;}):[];
+    var list=S.tasks.filter(function(t){return solo(t)&&!isIdea(t)&&onDay(t,d);}).concat(ghostsOn(d));
+    var late=isT?S.tasks.filter(function(t){return solo(t)&&!isIdea(t)&&!isProj(t)&&t.status!=='done'&&t.date&&lastDay(t)<S.today;}):[];
     var cal=d<S.today?[]:calPending(d);
     var open=list.filter(function(t){return t.status!=='done';}).length+cal.length;
     var c='<div class="wkday'+(isT?' today':'')+(x.getDay()===0||x.getDay()===6?' we':'')+'"><h4>'+TH_DAYS[x.getDay()]+' '+x.getDate()+'<span>'+open+' งาน</span></h4>'+(d<S.today?'':calInfo(d).map(function(e){return '<div class="calinfo sm">'+esc(e.title)+'</div>';}).join(''));
     if(late.length) c+='<div class="wkzone"><label style="color:var(--red)">ค้างจากก่อนหน้า ('+late.length+')</label>'+late.map(wkCard).join('')+'</div>';
+    var md=list.filter(function(t){return !t.ghost&&lastDay(t)!==t.date&&t.date;}); list=list.filter(function(t){return md.indexOf(t)<0;});
+    if(md.length) c+='<div class="wkzone wmd">'+md.map(function(t){var i=daysBetween(t.date,d)+1,n=daysBetween(t.date,t.end_date)+1;return '<div class="wkc wmdc'+(t.status==='done'?' done':'')+'" onclick="openTask(byId(S.tasks,\''+t.id+'\'))"><div class="n">'+(i>1?'↳ ':'')+esc(t.task)+(t.time?' <span class="muted">'+tmTxt(t)+'</span>':'')+' <small>'+i+'/'+n+'</small></div></div>';}).join('')+'</div>';
     PERIODS.forEach(function(pp){
       var it=list.filter(function(t){return (t.period||'Other')===pp[0];}).sort(function(a,b){return String(a.time||'99').localeCompare(String(b.time||'99'));});
       var ce=cal.filter(function(e){return (e.period||'Other')===pp[0];});
@@ -1721,6 +1732,7 @@ function newProject(){
 function delLoose(id){var t=byId(S.tasks,id);if(!confirm('ลบงาน "'+t.task+'"?'))return;S.tasks=S.tasks.filter(function(x){return String(x.id)!==String(id)&&String(x.parent||"")!==String(id);});render();call('deleteTask',id).then(function(){toast('ลบแล้ว');});}
 function makeProject(id){var t=byId(S.tasks,id);t.kind='project';render();call('saveTask',{id:id,kind:'project'}).then(function(){toast('เป็นโปรเจกต์แล้ว');});}
 function pUpdate(id,ch){var t=byId(S.tasks,id);if(!t)return;id=t.id;Object.assign(t,ch);render();call('saveTask',Object.assign({id:id},ch));openProject(id);}
+function pEdate(id,v){var t=byId(S.tasks,id);if(!t)return;if(v&&(!t.date||v<=t.date)){toast(t.date?'วันสุดท้ายต้องหลังวันงาน':'ใส่วันงานก่อนครับ');openProject(id);return;}pUpdate(id,{end_date:v});}
 function pDate(id,v){var t=byId(S.tasks,id);if(!t)return;var ch={date:v};if(t.due&&t.due===t.date&&pStage(t)!=='info')ch.due=v;pUpdate(id,ch);}
 function pTime(id){var a=document.getElementById('p_time').value,b=document.getElementById('p_end').value;
   if(!a) b=''; if(b&&b<=a){toast('เวลาจบต้องหลังเวลาเริ่มครับ');return;}
@@ -1743,7 +1755,7 @@ function openProject(id){
   var showDue=st==='info'||(t.due&&t.due!==t.date)||(!t.date&&t.due)||S.pnDue===id;
   var catOpts=AREAS.concat(S.categories.map(function(c){return c.name;}).filter(function(n){return AREAS.indexOf(n)<0;})).map(function(n){return '<option'+(n===t.category?' selected':'')+'>'+esc(n)+'</option>';}).join('');
   var D=''
-    +'<div class="row2"><div class="field"><label>🗓 '+(st==='info'?'วันที่จัด / ลงวัน':'วันงาน')+'</label><input type="date" value="'+esc(t.date)+'" onchange="pDate(\''+id+'\',this.value)"></div>'
+    +'<div class="row2"><div class="field"><label>🗓 '+(st==='info'?'วันที่จัด / ลงวัน':'วันงาน')+'</label><input type="date" value="'+esc(t.date)+'" onchange="pDate(\''+id+'\',this.value)">'+(st==='info'?'':'<input type="date" title="ถึง (ถ้าหลายวัน)" style="margin-top:6px" value="'+esc(t.end_date)+'" onchange="pEdate(\''+id+'\',this.value)"><div class="muted" style="font-size:11.5px;margin-top:2px">ช่องที่ 2 = ถึงวันที่ (ถ้าหลายวัน)</div>')+'</div>'
     +'<div class="field"><label>🕐 เวลา (ไม่ใส่ก็ได้)</label><div class="trange"><input type="time" id="p_time" value="'+esc(t.time)+'" onchange="pTime(\''+id+'\')"><span>–</span><input type="time" id="p_end" title="ถึง (ไม่ใส่ก็ได้)" value="'+esc(t.end)+'" onchange="pTime(\''+id+'\')"></div></div></div>'
     +(showDue?'<div class="row2"><div class="field"><label>'+(st==='info'?'⏰ ครบกำหนด / ต่ออายุ <span class="muted" style="font-weight:400">· เตือนล่วงหน้า 7 วัน</span>':'กำหนดส่ง')+'</label><input type="date" value="'+esc(t.due)+'" onchange="pUpdate(\''+id+'\',{due:this.value})"></div>'
     +'<div class="field"><label>หัวข้อ</label><select onchange="pUpdate(\''+id+'\',{category:this.value})">'+AREAS.concat(S.categories.map(function(c){return c.name;}).filter(function(n){return AREAS.indexOf(n)<0;})).map(function(n){return '<option'+(n===t.category?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select></div></div>'
@@ -1968,8 +1980,10 @@ function openTask(t){
     +'<div class="field"><input id="f_task" placeholder="ต้องทำอะไร" value="'+esc(f.task)+'"></div>'
     +'<div class="field"><label>Matrix</label><div class="opts" id="o_q">'+Object.keys(QUADS).map(function(q){return '<button data-v="'+q+'" class="'+(f.quadrant===q?'on':'')+'" onclick="pick(\'quadrant\',\''+q+'\',this)">'+QUADS[q].icon+' '+QUADS[q].name+'</button>';}).join('')+'</div></div>'
     +'<div class="field"><label>ช่วงเวลา</label><div class="opts">'+PERIODS.map(function(p){return '<button class="'+(f.period===p[0]?'on':'')+'" onclick="pick(\'period\',\''+p[0]+'\',this)">'+p[1]+'</button>';}).join('')+'</div></div>'
-    +'<div class="row2"><div class="field"><label>วันที่จะทำ</label><input type="date" id="f_date" value="'+esc(f.date)+'"></div>'
-    +'<div class="field"><label>เวลา (ถ้ามี)</label><div class="trange"><input type="time" id="f_time" value="'+esc(f.time)+'" onchange="remindDraw()"><span>–</span><input type="time" id="f_end" title="ถึง (ไม่ใส่ก็ได้)" value="'+esc(f.end)+'"></div></div></div>'
+    +'<div class="row2"><div class="field"><label>วันที่จะทำ</label><input type="date" id="f_date" value="'+esc(f.date)+'" onchange="spanDraw()"></div>'
+    +'<div class="field"><label>ถึง (ถ้าหลายวัน)</label><input type="date" id="f_edate" value="'+esc(f.end_date)+'" onchange="spanDraw()"></div></div>'
+    +'<div class="row2"><div class="field"><label>เวลา (ถ้ามี)</label><div class="trange"><input type="time" id="f_time" value="'+esc(f.time)+'" onchange="remindDraw();spanDraw()"><span>–</span><input type="time" id="f_end" title="ถึง (ไม่ใส่ก็ได้)" value="'+esc(f.end)+'" onchange="spanDraw()"></div></div></div>'
+    +'<div class="field" id="f_span"></div>'
     +'<div class="field" id="f_remind"></div>'
     +'<div class="row2"><div class="field"><label>Deadline</label><input type="date" id="f_due" value="'+esc(f.due)+'"></div>'
     +'<div class="field"><label>หมวด</label><select id="f_cat"><option value="">-</option>'+S.categories.map(function(c){return '<option'+(c.name===f.category?' selected':'')+'>'+esc(c.name)+'</option>';}).join('')+'</select></div></div>'
@@ -1987,13 +2001,22 @@ function openTask(t){
     +'<div class="actions">'+(isNew?'':'<button class="btn danger" onclick="delTask(\''+t.id+'\')">ลบ</button>')
     +(isNew?'':'<button class="btn ghost" onclick="openTask({parent:\''+t.id+'\',quadrant:\''+f.quadrant+'\',category:\''+esc(f.category||'')+'\'})">+ งานย่อย</button>')
     +'<button class="btn" onclick="submitTask()">บันทึก</button></div>';
-  openSheet(h); remindDraw(); document.getElementById('sheet').scrollTop=0; if(!isNew) attLoad(); if(isNew) setTimeout(function(){document.getElementById('f_task').focus();},250);
+  openSheet(h); remindDraw(); spanDraw(); document.getElementById('sheet').scrollTop=0; if(!isNew) attLoad(); if(isNew) setTimeout(function(){document.getElementById('f_task').focus();},250);
 }
 
 /* ===== เตือน To do (v64): Tasks.remind '' = ค่าเริ่มต้น, off, หรือจำนวนนาที; เวลาสรุปช่วงอยู่ใน S.alerts (Code.gs) ===== */
 var ALERT_DEF={'ช':'07:00','ก':'12:00','ย':'17:00','ด':'20:00',lead:10,on:true};
 function alertsOf(){return Object.assign({},ALERT_DEF,S.alerts||{});}
 function remindVal(f){var v=S.form&&S.form._rm; if(v===undefined) return f.remind||''; var a=alertsOf(); return (v!=='off'&&+v===+a.lead)?'':v;}
+
+function spanDraw(){var el=document.getElementById('f_span');if(!el||!S.form)return;
+  var a=(document.getElementById('f_date')||{}).value, b=(document.getElementById('f_edate')||{}).value, tm=(document.getElementById('f_time')||{}).value;
+  if(!(a&&b&&b>a)){el.innerHTML=b&&a&&b<=a?'<div class="rmd"><div class="rh">วันสุดท้ายต้องหลังวันเริ่ม (ถ้าวันเดียว เว้นช่อง "ถึง" ไว้)</div></div>':'';return;}
+  var n=daysBetween(a,b)+1, h='<label>รวม '+n+' วัน · ใช้เวลานี้กับ</label>';
+  if(!tm){el.innerHTML=h.replace(' · ใช้เวลานี้กับ','')+'<div class="rmd"><div class="rh">ยังไม่ใส่เวลา: ใน Google Calendar ขึ้นเป็นแถบทั้งวัน '+shortDate(a)+'–'+shortDate(b)+'</div></div>';return;}
+  var sp=S.form.span||'';
+  el.innerHTML=h+'<div class="opts"><button type="button" class="'+(sp!=='cont'?'on':'')+'" onclick="S.form.span=\'\';spanDraw()">ทุกวัน</button><button type="button" class="'+(sp==='cont'?'on':'')+'" onclick="S.form.span=\'cont\';spanDraw()">เริ่มวันแรก–จบวันสุดท้าย</button></div>'
+    +'<div class="rmd"><div class="rh">'+(sp==='cont'?'เริ่ม '+shortDate(a)+' '+tm+' → จบ '+shortDate(b)+' '+((document.getElementById('f_end')||{}).value||tm)+' (เตือนครั้งเดียว)':tm+((document.getElementById('f_end')||{}).value?'–'+document.getElementById('f_end').value:'')+' ทุกวัน '+shortDate(a)+'–'+shortDate(b)+' (เตือนทุกวัน)')+'</div></div>';}
 function rmPick(v){S.form._rm=v;remindDraw();}
 function remindDraw(){var el=document.getElementById('f_remind');if(!el||!S.form)return;var f=S.form,a=alertsOf();
   var tm=(document.getElementById('f_time')||{}).value||'';
@@ -2022,8 +2045,10 @@ function pick(k,v,el){
 function submitTask(){
   var f=S.form;
   f.task=document.getElementById('f_task').value.trim(); if(!f.task) return toast('ใส่ชื่องานก่อนครับ');
-  f.date=document.getElementById('f_date').value; f.time=document.getElementById('f_time').value; f.end=f.time?document.getElementById('f_end').value:'';
-  if(f.end&&f.end<=f.time) return toast('เวลาจบต้องหลังเวลาเริ่มครับ');
+  f.date=document.getElementById('f_date').value; f.end_date=document.getElementById('f_edate').value;
+  if(f.end_date&&(!f.date||f.end_date<=f.date)){ if(f.end_date&&!f.date) return toast('ใส่วันเริ่มก่อนครับ'); if(f.end_date<f.date) return toast('วันสุดท้ายต้องหลังวันเริ่มครับ'); f.end_date=''; }
+  f.span=f.end_date?(f.span||''):''; f.time=document.getElementById('f_time').value; f.end=f.time?document.getElementById('f_end').value:'';
+  if(f.end&&f.end<=f.time&&!(f.end_date&&f.span==='cont')) return toast('เวลาจบต้องหลังเวลาเริ่มครับ');
   f.due=document.getElementById('f_due').value; f.category=document.getElementById('f_cat').value;
   f.parent=document.getElementById('f_parent').value; f.note=document.getElementById('f_note').value;
   f.repeat=document.getElementById('f_rep').value; f.until=f.repeat?document.getElementById('f_until').value:'';
