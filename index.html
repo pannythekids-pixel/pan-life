@@ -279,7 +279,7 @@
   .crow:first-child{border-top:0}.crow:hover{background:var(--fill)}.crow.on{background:var(--accent-soft)}
   .crow.chd{font-size:12px;color:var(--sub);cursor:default;background:var(--fill)}.crow.chd:hover{background:var(--fill)}
   .crow .s{color:var(--sub);font-size:12.5px}.crow b{font-weight:600}
-  .ccard{padding:12px 14px;cursor:pointer}.ccard+.ccard{border-top:1px solid var(--line)}
+  .ccard{padding:12px 14px 12px 17px;cursor:pointer}.ccard+.ccard{border-top:1px solid var(--line)}
   .ccard .s{color:var(--sub);font-size:12.5px}.ccard .n{font-weight:700;margin:2px 0}.ccard .lp{font-size:14px}
   .ctag{display:inline-block;padding:0 7px;border-radius:8px;background:var(--accent-soft);color:var(--accent);font-size:11.5px;margin:4px 4px 0 0}
   .cst{display:inline-block;font-size:12px;padding:1px 7px;border-radius:9px;background:var(--fill2);white-space:nowrap}
@@ -296,10 +296,14 @@
   .cgrp .chip small{color:var(--sub);margin-left:3px}.cgrp .chip.on small{color:#bbb}
   .csb{margin:2px 0 8px}.csb>small{display:block;color:var(--sub);font-size:11.5px;margin:6px 0 3px}
   .csb .opts button{padding:5px 10px;font-size:13px}.csb .opts button.qq{background:var(--gold-soft);border-color:var(--gold)}
+  .stb{display:inline-block;color:#fff;font-weight:700;font-size:11px;border-radius:7px;padding:0 6px;margin-right:4px;line-height:17px}
+  .stdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+  .udots{display:flex;gap:2px;justify-content:center;margin-top:3px;min-height:6px}.udots i{width:6px;height:6px;border-radius:50%}
+  .stpal{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.stpal button{width:38px;height:38px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line)}.stpal button.on{box-shadow:0 0 0 3px var(--ink)}
   .udays{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}.udays::-webkit-scrollbar{display:none}
   .uday{flex:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 11px;text-align:center;font-size:12px;color:var(--sub);cursor:pointer;min-width:44px}
   .uday b{display:block;font-size:17px;color:var(--ink)}.uday.on{background:var(--ink);border-color:var(--ink);color:#bbb}.uday.on b{color:var(--card)}.uday.td{border-color:var(--accent)}
-  .urow{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;padding:10px 14px;border-top:1px solid var(--line);align-items:center;cursor:pointer}.urow:first-child{border-top:0}
+  .urow{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;padding:10px 14px 10px 17px;border-top:1px solid var(--line);align-items:center;cursor:pointer}.urow:first-child{border-top:0}
   .urow:hover{background:var(--fill)}.urow.on{background:var(--accent-soft)}.urow .q{font-weight:700;color:var(--sub);font-size:12px}
   .urow .op{font-weight:600;font-size:14px}.urow .s{color:var(--sub);font-size:12.5px}
   .ub{display:inline-block;font-size:11.5px;border-radius:8px;padding:1px 7px;margin:3px 4px 0 0;background:var(--gold-soft)}.ub.k{background:var(--accent-soft);color:var(--accent);font-weight:600}
@@ -1672,11 +1676,41 @@ function addMoney(k){
 }
 /* ================= 🫀 Case เก็บไว้ (แท็บ Cases ใน Sheet; ข้อมูลผู้ป่วยอยู่ใน Sheet ส่วนตัวเท่านั้น) ================= */
 function isCaseArea(a){return /case/i.test(String(a||''));}
-function kc(){return (S.cases||[]).filter(function(c){return c.kept!=='no';});}
+function kc(){return (S.cases||[]).filter(function(c){return c.kept!=='no'&&c.kept!=='cfg';});}
+/* ---- สีตาม staff: ค่าตั้งต้น + สีที่ Pan ตั้งเอง (เก็บเป็นแถวพิเศษใน Cases: kept=cfg, tags="S:#hex, Ab:#hex") ---- */
+var STAFF0=[['S','#E5604F'],['Ab','#F2A93B'],['W','#34A853'],['Ar','#4F8DF5']];
+var SPAL=['#E5604F','#F2A93B','#34A853','#4F8DF5','#9575CD','#F06292','#4DB6AC','#8D6E63','#8E8E93'];
+function stCfg(){return (S.cases||[]).filter(function(c){return c.kept==='cfg';})[0];}
+function stMap(){var m={};STAFF0.forEach(function(x){m[x[0].toLowerCase()]={n:x[0],c:x[1]};});
+  var r=stCfg(); if(r) cList(r.tags).forEach(function(kv){var p=kv.split(':');if(p[0]&&p[1]){var k=p[0].trim();m[k.toLowerCase()]={n:k,c:p[1].trim()};}}); return m;}
+function cStaff(c){var m=stMap(),out=[];String((c&&c.staff)||'').split(/[,\/+&\s]+/).forEach(function(t){t=t.trim();if(!t)return;var k=m[t.toLowerCase()],n=k?k.n:t;if(out.indexOf(n)<0)out.push(n);});return out;}
+function stColor(n){var k=stMap()[String(n).toLowerCase()];return k?k.c:'#B0B0B8';}
+function stBadges(c){return cStaff(c).map(function(n){return '<span class="stb" style="background:'+stColor(n)+'">'+esc(n)+'</span>';}).join('');}
+function stBar(c){var a=cStaff(c);if(!a.length)return '';var g=a.length===1?stColor(a[0]):'linear-gradient('+a.map(function(n,i){return stColor(n)+' '+Math.round(i*100/a.length)+'%,'+stColor(n)+' '+Math.round((i+1)*100/a.length)+'%';}).join(',')+')';
+  return ' style="background-image:'+(a.length===1?'linear-gradient('+g+','+g+')':g)+';background-size:5px 100%;background-repeat:no-repeat;background-position:left top"';}
+function stHit(c){return !S.cstaff||cStaff(c).indexOf(S.cstaff)>=0;}
+function stLegend(list){
+  var cnt={}; list.forEach(function(c){cStaff(c).forEach(function(n){cnt[n]=(cnt[n]||0)+1;});});
+  var names=STAFF0.map(function(x){return x[0];}); Object.keys(cnt).forEach(function(n){if(names.indexOf(n)<0)names.push(n);});
+  return '<div class="cchips stleg"><span class="muted" style="font-size:12px;align-self:center">Staff:</span>'+names.map(function(n){var e=esc(n).replace(/'/g,"\\'");return '<button class="chip'+(S.cstaff===n?' on':'')+'" data-st="'+esc(n)+'" onclick="if(!S.stLp){S.cstaff=S.cstaff===\''+e+'\'?\'\':\''+e+'\';render();}" oncontextmenu="event.preventDefault();stPick(\''+e+'\')"><i class="stdot" style="background:'+stColor(n)+'"></i>'+esc(n)+' '+(cnt[n]||0)+'</button>';}).join('')
+    +(S.cstaff?'<button class="chip" onclick="S.cstaff=\'\';render()" style="color:var(--sub)">ทั้งหมด</button>':'')+'</div>';
+}
+function stPick(n){var cur=stColor(n), e=esc(n).replace(/'/g,"\\'");
+  openSheet('<h3>สีของ '+esc(n)+'</h3><div class="stpal">'+SPAL.map(function(c){return '<button style="background:'+c+'" class="'+(c===cur?'on':'')+'" onclick="stSet(\''+e+'\',\''+c+'\')"></button>';}).join('')+'</div><p class="muted" style="font-size:13px">เก็บใน Sheet Pan Life จึงเห็นสีเดียวกันทั้ง Mac และ iPhone</p>');}
+function stSet(n,c){
+  var r=stCfg(), m={}; if(r) cList(r.tags).forEach(function(kv){var p=kv.split(':');if(p[0]&&p[1])m[p[0].trim()]=p[1].trim();}); m[n]=c;
+  var tags=Object.keys(m).map(function(k){return k+':'+m[k];}).join(', ');
+  if(r){r.tags=tags;call('saveCase',{id:r.id,tags:tags});}
+  else{r={id:'tmp'+Date.now(),kept:'cfg',tags:tags,hn:'',remark:'ตั้งค่าสี staff (ห้ามลบ)'};r._tid=r.id;S.cases=S.cases||[];S.cases.push(r);var p=Object.assign({},r);delete p.id;delete p._tid;call('saveCase',p).then(function(id){if(id)r.id=id;});}
+  closeSheet(); render(); toast('เปลี่ยนสีของ '+n+' แล้ว');
+}
+/* กดค้างที่ชื่อ staff (iPhone) = เปลี่ยนสี */
+document.addEventListener('touchstart',function(e){var b=e.target.closest&&e.target.closest('.stleg [data-st]');if(!b)return;S.stLp=false;clearTimeout(S.stT);S.stT=setTimeout(function(){S.stLp=true;stPick(b.dataset.st);setTimeout(function(){S.stLp=false;},600);},550);},{passive:true});
+['touchend','touchmove'].forEach(function(ev){document.addEventListener(ev,function(){clearTimeout(S.stT);},{passive:true});});
 function areaCnt(a){if(isCaseArea(a))return kc().length;return projOf(a).filter(function(t){var g=pStage(t);return g==='active'||g==='wait';}).length;}
 var CST=[['fu','⭐','ต้อง F/U'],['rv','✅','รีวิวแล้ว'],['te','🎓','ใช้สอน']];
 var CTAG0=['AF','AFL','AVNRT','AVRT','WPW','VT','PVC','CIED','PFA','Complication'];
-S.cq=''; S.cst=''; S.ctag=''; S.ctype=''; S.cdx=''; S.ctech='';
+S.cq=''; S.cst=''; S.cstaff=''; S.ctag=''; S.ctype=''; S.cdx=''; S.ctech='';
 function cTags(c){return String((c&&c.tags)||'').split(',').map(function(x){return x.trim();}).filter(Boolean);}
 function cAllTags(){var m={};kc().forEach(function(c){cTags(c).forEach(function(t){m[t]=(m[t]||0)+1;});});
   return Object.keys(m).sort(function(a,b){return m[b]-m[a]||a.localeCompare(b);});}
@@ -1688,6 +1722,7 @@ function caseFiltered(){
   var q=S.cq.trim().toLowerCase();
   return kc().filter(function(c){
     if(S.cst&&c.status!==S.cst) return false;
+    if(!stHit(c)) return false;
     if(S.ctype&&cList(cStdOf(c).ctype).indexOf(S.ctype)<0) return false;
     if(S.cdx&&!cHit(c,S.cdx)) return false;
     if(S.ctech&&cList(cStdOf(c).tech).indexOf(S.ctech)<0) return false;
@@ -1730,13 +1765,15 @@ function upView(){
   var ds=Object.keys(days).sort(); if(!ds.length) return '<div class="card"><div class="empty">ไม่มีเคสในตารางช่วง 7 วันก่อนถึง 3 สัปดาห์ข้างหน้า</div></div>';
   if(!days[S.udate]) S.udate=days[S.today]?S.today:(ds.filter(function(d){return d>=S.today;})[0]||ds[ds.length-1]);
   var h='<div class="udays">'+ds.map(function(d){var n=days[d].length,pr=days[d].filter(function(it){return it.saved&&!it.gone;}).length,dd=pd(d);
-    return '<div class="uday'+(d===S.udate?' on':'')+(d===S.today?' td':'')+'" onclick="S.udate=\''+d+'\';render()">'+(d===S.today?'วันนี้':WD[dd.getDay()])+'<b>'+dd.getDate()+'</b>'+n+' เคส'+(pr?' · 📝'+pr:'')+'</div>';}).join('')+'</div>';
-  var list=days[S.udate];
-  h+='<div class="card" style="padding:0">'+list.map(function(it){
-    if(it.gone){var g=it.gone;return '<div class="urow" style="opacity:.55" onclick="openCase(\''+esc(g.id)+'\')"><div class="q">'+esc(g.queue||'')+'</div><div><div class="s">'+esc(g.hn)+'</div><div class="op" style="text-decoration:line-through">'+esc(g.operation||'')+'</div><div><span class="ub" style="background:var(--fill2)">❌ ไม่อยู่ในตารางแล้ว (ถูก off / ย้ายวัน)</span>'+(g.prep?'<span class="ub">📝</span>':'')+'</div></div><span></span></div>';}
+    return '<div class="uday'+(d===S.udate?' on':'')+(d===S.today?' td':'')+'" onclick="S.udate=\''+d+'\';render()">'+(d===S.today?'วันนี้':WD[dd.getDay()])+'<b>'+dd.getDate()+'</b>'+n+' เคส'+(pr?' · 📝'+pr:'')+'<div class="udots">'+days[d].filter(function(it){return !it.gone;}).map(function(it){return cStaff(upFields(it)).map(function(x){return '<i style="background:'+stColor(x)+'"></i>';}).join('');}).join('')+'</div></div>';}).join('')+'</div>';
+  var list0=days[S.udate], list=list0.filter(function(it){return stHit(it.gone||upFields(it));});
+  h+=stLegend(list0.filter(function(it){return !it.gone;}).map(upFields));
+  if(!list.length) return h+'<div class="card"><div class="empty">ไม่มีเคสของ '+esc(S.cstaff)+' ในวันนี้</div></div>';
+  h+='<div class="card" style="padding:0;overflow:hidden">'+list.map(function(it){
+    if(it.gone){var g=it.gone;return '<div class="urow"'+stBar(g).replace('style="','style="opacity:.55;')+(stBar(g)?'':' style="opacity:.55"')+' onclick="openCase(\''+esc(g.id)+'\')"><div class="q">'+esc(g.queue||'')+'</div><div><div class="s">'+esc(g.hn)+'</div><div class="op" style="text-decoration:line-through">'+esc(g.operation||'')+'</div><div><span class="ub" style="background:var(--fill2)">❌ ไม่อยู่ในตารางแล้ว (ถูก off / ย้ายวัน)</span>'+(g.prep?'<span class="ub">📝</span>':'')+'</div></div><span></span></div>';}
     var f=upFields(it), sv=it.saved, kept=sv&&sv.kept!=='no', r0=it.rows[0];
-    return '<div class="urow'+(S.uOpen===it.key?' on':'')+'" onclick="openUp(\''+esc(it.key)+'\')"><div class="q">'+esc(r0.queue||'')+'</div><div>'
-      +'<div class="s">'+esc(it.hn)+(S.wide&&r0.name?' · '+esc(cName(r0.name))+(r0.age?' ('+esc(r0.age)+')':''):'')+(f.staff?' · '+esc(f.staff):'')+'</div>'
+    return '<div class="urow'+(S.uOpen===it.key?' on':'')+'"'+stBar(f)+' onclick="openUp(\''+esc(it.key)+'\')"><div class="q">'+esc(r0.queue||'')+'</div><div>'
+      +'<div class="s">'+stBadges(f)+esc(it.hn)+(S.wide&&r0.name?' · '+esc(cName(r0.name))+(r0.age?' ('+esc(r0.age)+')':''):'')+'</div>'
       +'<div class="op">'+esc(f.operation||'')+'</div><div>'+cStdChips(f)+(S.wide&&(f.postdx||f.dx)?' <span class="s">'+esc(f.postdx||f.dx)+'</span>':'')+'</div>'
       +(sv&&(sv.prep||sv.learning)?'<div>'+(sv.prep?'<span class="ub">📝 เตรียมแล้ว</span>':'')+(sv.learning?'<span class="ub k">⭐ Point</span>':'')+'</div>':'')
       +'</div><button class="ustar'+(kept?' on':'')+'" onclick="event.stopPropagation();upKeep(\''+esc(it.key)+'\')">'+(kept?'⭐ เก็บแล้ว':'☆ เก็บ')+'</button></div>';}).join('')+'</div>'
@@ -1819,7 +1856,7 @@ function caseView(){
   var tc={}; CTYPE.forEach(function(t){tc[t[0]]=all.filter(function(c){return cList(cStdOf(c).ctype).indexOf(t[0])>=0;}).length;});
   return mode+'<div class="seg" style="display:inline-flex;margin-bottom:10px">'+[['','','ทั้งหมด',all.length]].concat(CTYPE.map(function(t){return [t[0],t[1],t[2],tc[t[0]]];})).map(function(t){return '<button class="'+(S.ctype===t[0]?'on':'')+'" onclick="S.ctype=\''+t[0]+'\';S.cdx=\'\';S.ctech=\'\';render()">'+(t[1]?t[1]+' ':'')+t[2]+' '+t[3]+'</button>';}).join('')+'</div>'+tree
     +'<div class="cbar"><input type="search" id="cq" placeholder="🔍 ค้นหา HN ชื่อ Dx learning point…" value="'+esc(S.cq)+'" oninput="cSearch(this.value)">'+(S.wide?'<button class="btn" onclick="openCase()">＋ เคสใหม่</button>':'')+'</div>'
-    +'<div class="cchips"><button class="chip'+(S.cst?'':' on')+'" onclick="S.cst=\'\';render()">ทั้งหมด '+all.length+'</button>'
+    +stLegend(all)+'<div class="cchips"><button class="chip'+(S.cst?'':' on')+'" onclick="S.cst=\'\';render()">ทั้งหมด '+all.length+'</button>'
     +CST.map(function(s){return '<button class="chip'+(S.cst===s[0]?' on':'')+'" onclick="S.cst=S.cst===\''+s[0]+'\'?\'\':\''+s[0]+'\';render()">'+s[1]+' '+s[2]+' '+cnt[s[0]]+'</button>';}).join('')+'</div>'
     +(tags.length?'<div class="cchips">'+tags.map(function(t){return '<button class="chip'+(S.ctag===t?' on':'')+'" onclick="S.ctag=S.ctag===\''+esc(t).replace(/'/g,"\\'")+'\'?\'\':\''+esc(t).replace(/'/g,"\\'")+'\';render()">'+esc(t)+'</button>';}).join('')+'</div>':'')
     +'<div id="cbox">'+caseList()+'</div>';
@@ -1830,12 +1867,12 @@ function caseList(){
   if(!list.length) return '<div class="card"><div class="empty">ไม่พบเคสที่ตรงกับตัวกรอง</div></div>';
   function tagH(c){return cTags(c).map(function(t){return '<span class="ctag">'+esc(t)+'</span>';}).join('')+(fileIds(c).length?' <span class="s">📎'+fileIds(c).length+'</span>':'');}
   if(S.wide) return '<div class="card ctbl"><div class="crow chd"><div>วันที่</div><div>HN · ชื่อ</div><div>หมวด · Operation</div><div>⭐ Learning point</div><div>สถานะ</div></div>'
-    +list.map(function(c){return '<div class="crow'+(S.cOpen===c.id?' on':'')+'" onclick="openCase(\''+esc(c.id)+'\')"><div>'+(c.date?shortDate(c.date):'')+'</div>'
-      +'<div>'+esc(c.hn)+'<div class="s">'+esc(cName(c.name))+(c.age?' ('+esc(c.age)+')':'')+'</div></div>'
+    +list.map(function(c){return '<div class="crow'+(S.cOpen===c.id?' on':'')+'"'+stBar(c)+' onclick="openCase(\''+esc(c.id)+'\')"><div>'+(c.date?shortDate(c.date):'')+'</div>'
+      +'<div>'+stBadges(c)+esc(c.hn)+'<div class="s">'+esc(cName(c.name))+(c.age?' ('+esc(c.age)+')':'')+'</div></div>'
       +'<div>'+(cStdChips(c)||esc(c.postdx||c.dx))+'<div class="s">'+[c.operation,c.manufac,c.staff].filter(Boolean).map(esc).join(' · ')+'</div></div>'
       +'<div>'+(c.learning?esc(String(c.learning).split('\n')[0]):'<span class="s">—</span>')+'<div>'+tagH(c)+'</div></div><div>'+cStatus(c)+'</div></div>';}).join('')+'</div>';
-  return '<div class="card" style="padding:0">'+list.map(function(c){
-    return '<div class="ccard" onclick="openCase(\''+esc(c.id)+'\')"><div class="s">'+[c.date?shortDate(c.date):'',esc(c.hn),esc(c.staff)].filter(Boolean).join(' · ')+'</div>'
+  return '<div class="card" style="padding:0;overflow:hidden">'+list.map(function(c){
+    return '<div class="ccard"'+stBar(c)+' onclick="openCase(\''+esc(c.id)+'\')"><div class="s">'+stBadges(c)+[c.date?shortDate(c.date):'',esc(c.hn)].filter(Boolean).join(' · ')+'</div>'
       +'<div class="n">'+(cDxOp(c)||'<span class="s">ยังไม่มี Dx</span>')+'</div>'+(cStdChips(c)?'<div>'+cStdChips(c)+'</div>':'')
       +(c.learning?'<div class="lp">'+esc(String(c.learning).split('\n')[0])+'</div>':'')
       +'<div>'+tagH(c)+(c.status?' '+cStatus(c):'')+'</div></div>';}).join('')+'</div>';
