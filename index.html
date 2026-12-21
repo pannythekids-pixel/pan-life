@@ -1751,7 +1751,7 @@ function caseFiltered(){
     if(S.ctech&&cList(cStdOf(c).tech).indexOf(S.ctech)<0) return false;
     if(S.ctag&&cTags(c).indexOf(S.ctag)<0) return false;
     if(!q) return true;
-    return [c.std,c.tech,c.hn,c.name,c.dx,c.postdx,c.operation,c.manufac,c.staff,c.learning,c.remark,c.tags].join(' ').toLowerCase().indexOf(q)>=0;
+    return [c.std,c.tech,c.hn,c.name,c.dx,c.postdx,c.operation,c.manufac,c.staff,c.learning,c.prep,c.remark,c.tags].join(' ').toLowerCase().indexOf(q)>=0;
   }).sort(function(a,b){return String(b.date||b.added||'').localeCompare(String(a.date||a.added||''))||String(b.id).localeCompare(String(a.id));});
 }
 /* ---- 📋 เคสที่จะมาถึง: อ่านตารางเคส EP ตามวัน (อ่านอย่างเดียว) เก็บลง Sheet เฉพาะเคสที่จดโน้ตหรือกด ⭐ ---- */
@@ -1880,6 +1880,8 @@ function uKey(ev,key){
   if(ev.key==='Enter'&&(ev.metaKey||ev.ctrlKey)){ev.preventDefault();uQuick(key);}
 }
 function uQuick(key){ // บันทึกโดยไม่ปิดหน้าต่าง
+  if(key==='c:new'){ submitCase(); return; }
+  if(/^c:/.test(key)){ if(caseCommit()){uDraftClr(key);} return; }
   var it=upFind(key); if(!it) return; var pr=document.getElementById('u_prep').value, le=document.getElementById('u_learn').value;
   if(!it.saved&&!pr.trim()&&!le.trim()) return;
   upSave(it,{prep:pr,learning:le},true); uDraftClr(key); toast('บันทึกโน้ตแล้ว');
@@ -2100,15 +2102,17 @@ function cInp(k,lab,type){return '<div class="field"><label>'+lab+'</label><inpu
 function openCase(id){
   var c=id?byId(S.cases||[],id):null; S.form=c?JSON.parse(JSON.stringify(c)):{date:'',status:'',tags:'',ctype:'',std:'',tech:''};
   if(c&&!S.form.ctype) Object.assign(S.form,caseAuto(S.form));
-  S.cOpen=c?c.id:null; S.cStdOpen=0; caseSheet(); if(S.wide) render();
+  S.cOpen=c?c.id:null; S.cStdOpen=0; S.uEd={}; caseSheet(); if(S.wide) render();
   if(!c) setTimeout(function(){var i=document.getElementById('c_hn');if(i)i.focus();},80);
 }
 function caseSheet(msg){
-  var f=S.form, isNew=!f.id, used=cAllTags(), tags=cTags(f);
+  var f=S.form, isNew=!f.id, used=cAllTags(), tags=cTags(f), ck='c:'+(f.id||'new');
   var pool=used.concat(CTAG0.filter(function(t){return used.indexOf(t)<0;})).concat(tags.filter(function(t){return used.indexOf(t)<0&&CTAG0.indexOf(t)<0;}));
   var sum=cDxOp(f)+(f.manufac?' · '+esc(f.manufac):'')+(f.staff?' · '+esc(f.staff):'');
   openSheet('<h3>'+(isNew?'＋ เคสใหม่':'แก้ไขเคส')+'</h3>'
     +'<div class="field"><label>HN</label><div class="cpull"><input id="c_hn" inputmode="numeric" autocomplete="off" value="'+esc(f.hn)+'" onkeydown="if(event.key===\'Enter\'){event.preventDefault();casePull();}"><button class="btn" id="cpb" onclick="casePull()">⤵ ดึง'+(S.wide?'จากตารางเคส':'')+'</button></div><div id="cmsg">'+(msg||'')+'</div></div>'
+    +uNote('prep','📝 เตรียมเคส (ก่อนเข้า)','ประวัติ, ECG, imaging, แผน, อุปกรณ์…',uDraft(ck,'prep',f.prep),ck,{hn:f.hn||''})
+    +'<div class="field"><label>⭐ ทำไมน่าสนใจ / Learning point</label><textarea id="c_learning" class="ugrow" oninput="grow(this,96)" rows="4" placeholder="พิมพ์สั้นๆ หรือกดไมค์พูดได้">'+esc(f.learning)+'</textarea></div>'
     +'<div class="field"><label>หมวดมาตรฐาน</label><div id="cstdbox"></div></div>'
     +'<details class="cdet"'+(S.wide||!isNew?' open':'')+'><summary>'+(sum?'<span class="cdx">'+sum+'</span> · ':'')+'▸ รายละเอียด (ชื่อ อายุ Dx Operation…)</summary>'
     +'<div class="row2">'+cInp('date','วันที่','date')+cInp('age','อายุ')+'</div>'+cInp('name','ชื่อ')
@@ -2116,13 +2120,13 @@ function caseSheet(msg){
     +'<div class="row2">'+cInp('operation','Operation')+cInp('manufac','Manufac.')+'</div>'
     +'<div class="row2">'+cInp('staff','Staff')+cInp('fellow','Fellow')+cInp('queue','Queue')+'</div>'
     +cInp('remark','Remark')+'</details>'
-    +'<div class="field"><label>⭐ ทำไมน่าสนใจ / Learning point</label><textarea id="c_learning" rows="4" placeholder="พิมพ์สั้นๆ หรือกดไมค์พูดได้">'+esc(f.learning)+'</textarea></div>'
     +(f.id?attBlock(f):'<div class="field"><label>📎 รูป ECG / EGM / fluoro / map</label><label class="chip" style="display:inline-block;cursor:pointer">＋ เพิ่มรูป<input type="file" accept="image/*" multiple style="display:none" onchange="caseNewPics(this)"></label> <span class="muted" style="font-size:12px">ระบบจะบันทึกเคสให้ก่อน แล้วแนบรูป</span></div>')
     +'<div class="field"><label>แท็ก</label><div class="opts" id="ctags">'+pool.map(function(t){return '<button class="'+(tags.indexOf(t)>=0?'on':'')+'" onclick="cTagT(this)">'+esc(t)+'</button>';}).join('')
     +'<input class="ctin" placeholder="+ แท็ก" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cTagAdd(this);}" onblur="cTagAdd(this)"></div></div>'
     +'<div class="field"><label>สถานะ</label><div class="opts">'+CST.map(function(s){return '<button class="'+(f.status===s[0]?'on':'')+'" onclick="cStT(\''+s[0]+'\',this)">'+s[1]+' '+s[2]+'</button>';}).join('')+'</div></div>'
     +'<div class="actions">'+(isNew?'':'<button class="btn danger" onclick="delCase(\''+f.id+'\')">ลบ</button>')+'<button class="btn" onclick="submitCase()">บันทึก</button></div>');
-  if(f.id) attLoad(); cStdDraw();
+  if(f.id) attLoad(); cStdDraw(); document.getElementById('sheet').classList.remove('ufocus');
+  ['u_prep','c_learning'].forEach(function(i){var e=document.getElementById(i);if(e&&e.offsetParent)grow(e,96);});
 }
 function cTagT(b){b.classList.toggle('on');}
 function cTagAdd(inp){var v=inp.value.trim().replace(/,/g,' ');if(!v)return;inp.value='';
@@ -2133,7 +2137,7 @@ function cStT(k,b){S.form.status=S.form.status===k?'':k;[].forEach.call(b.parent
 function caseRead(){
   var f=S.form; f.hn=document.getElementById('c_hn').value.trim();
   CF.forEach(function(x){var el=document.getElementById('c_'+x[0]);if(el)f[x[0]]=el.value.trim();});
-  f.learning=document.getElementById('c_learning').value;
+  f.learning=document.getElementById('c_learning').value; var up=document.getElementById('u_prep'); if(up) f.prep=up.value;
   var ti=document.querySelector('#ctags .ctin'); if(ti) cTagAdd(ti);
   f.tags=[].filter.call(document.querySelectorAll('#ctags button.on'),function(){return 1;}).map(function(b){return b.textContent;}).join(', ');
   return f;
@@ -2185,7 +2189,7 @@ function caseCommit(){
     .catch(function(e){if(/ไม่รู้จักคำสั่ง/.test(e.message)) toast('ต้องวาง Code.gs ใหม่และ Deploy ก่อน');});
   return row;
 }
-function submitCase(){ if(caseCommit()){ closeSheet(); S.cOpen=null; render(); } }
+function submitCase(){ var k0='c:'+(S.form.id||'new'); if(caseCommit()){ uDraftClr(k0); closeSheet(); S.cOpen=null; render(); } }
 function caseNewPics(inp){
   var files=[].slice.call(inp.files||[]); inp.value=''; var row=caseCommit(); if(!row) return;
   S.form=row; S.cOpen=row.id; caseSheet(); render(); attUpload(row.id,files);
