@@ -220,6 +220,15 @@
   .sch.rthol{opacity:.5}.wkc.wsch{background:#ECF9E6;border-left:3px solid #3BB54A}.wkc.wsch .n{font-size:12px;color:#2E7D32}
   .trange{display:flex;align-items:center;gap:6px}.trange input{flex:1;min-width:0}.trange span{color:var(--sub)}
   #pnote{overflow:hidden;resize:none;line-height:1.55}
+  .uread{background:#F7F7F9;border-left:3px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:15px;line-height:1.6;overflow-wrap:anywhere;white-space:normal;cursor:text}.uread a{color:#2f6fe0}
+  .field label.ulab{display:flex;align-items:center;gap:6px}#sheet.ufocus .sfs{display:none}.ulab .sp{flex:1}.ulab .chip{font-size:12.5px;padding:3px 9px}
+  .ugrow{overflow:hidden;resize:none;line-height:1.55}
+  .uatt .att{width:64px;height:64px}
+  .ufh{display:none;align-items:center;gap:8px;margin-bottom:8px}.ufh b{flex:1;font-size:15px}
+  #sheet.ufocus #sheetin>*:not(.upf){display:none}#sheet.ufocus .upf>label{display:none}#sheet.ufocus .ufh{display:flex}
+  #sheet.ufocus #u_prep{height:calc(100vh - 110px)!important;overflow:auto;font-size:16px}
+  body:not(.wide) #sheet.ufocus{max-height:none;top:0;border-radius:0}body:not(.wide) #sheet.ufocus #u_prep{height:calc(100dvh - 140px)!important}
+  body.wide #sheet.ufocus{width:640px}
   .pread{position:relative;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;font-size:15px;line-height:1.7;overflow-wrap:anywhere}.pread .pedit{float:right;margin:-4px -6px 4px 8px;font-size:13px}.pread a{color:#2f6fe0}
   .row2{display:flex;gap:10px}.row2>.field{flex:1;min-width:0}
   .field input[type=date],.field input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:44px;text-align:left;box-sizing:border-box}
@@ -583,6 +592,7 @@
   :where(html.dark) .wkc.wsch{background-color:rgba(106,234,47,.2)}
   :where(html.dark) .wkc.wsch .n{color:#97D99A}
   :where(html.dark) .pread{background-color:var(--card)}
+  :where(html.dark) .uread{background-color:var(--fill)}
   :where(html.dark) .pread a{color:#83A9EC}
   :where(html.dark) .opts button{background-color:var(--card)}
   :where(html.dark) .opts button.on{color:var(--bg)}
@@ -1492,7 +1502,7 @@ function viewSearch(){
 
 /* ================= KEYBOARD SHORTCUTS ================= */
 document.addEventListener('keydown',function(e){
-  if(e.key==='Escape'){ if(document.getElementById('sheet').classList.contains('open')) closeSheet(); else if(document.activeElement) document.activeElement.blur(); return; }
+  if(e.key==='Escape'){ var shx=document.getElementById('sheet'); if(shx.classList.contains('ufocus')) uFocus(0); else if(shx.classList.contains('open')) closeSheet(); else if(document.activeElement) document.activeElement.blur(); return; }
   if(!S.today||e.metaKey||e.ctrlKey||e.altKey) return;
   var tg=e.target, tag=tg&&tg.tagName; if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(tg&&tg.isContentEditable)) return;
   if(document.getElementById('sheet').classList.contains('open')) return;
@@ -1824,23 +1834,60 @@ function upKeep(key){var it=upFind(key), kept=it.saved&&it.saved.kept!=='no';
   if(kept&&!confirm('เอาออกจาก "เคสที่เก็บไว้"? (โน้ตยังอยู่)')) return;
   upSave(it,{kept:kept?'no':''},true); toast(kept?'เอาออกจากเคสที่เก็บไว้แล้ว':'⭐ เก็บเข้า Case เก็บไว้แล้ว'); render(); if(S.uOpen===key) openUp(key);}
 function openUp(key){
-  var it=upFind(key); if(!it) return; S.uOpen=key; var f=upFields(it), sv=it.saved, kept=sv&&sv.kept!=='no', r0=it.rows[0], dd=pd(it.date);
+  var it=upFind(key); if(!it) return; if(S.uOpen!==key) S.uEd={}; S.uOpen=key; var f=upFields(it), sv=it.saved, kept=sv&&sv.kept!=='no', r0=it.rows[0], dd=pd(it.date);
+  var pv=uDraft(key,'prep',sv&&sv.prep), lv=uDraft(key,'learning',sv&&sv.learning), rec=pv!==String(sv&&sv.prep||'')||lv!==String(sv&&sv.learning||'');
   openSheet('<h3 style="margin-bottom:2px">'+esc(it.hn)+' · '+WD[dd.getDay()]+' '+shortDate(it.date)+(r0.queue?' · '+esc(r0.queue):'')+'</h3>'
     +'<div class="muted" style="font-size:13px">'+esc(r0.name||'')+(r0.age?' ('+esc(r0.age)+')':'')+'</div>'
     +'<div style="margin:8px 0">'+cStdChips(f)+'</div>'
     +'<div class="craw" style="margin-bottom:10px">'+it.rows.map(function(r){return esc([r.postdx||r.dx,r.operation,r.manufac,r.staff?'Staff '+r.staff:'',r.remark].filter(Boolean).join(' · '));}).join('<br>')+'</div>'
-    +'<div class="field"><label>📝 เตรียมเคส (ก่อนเข้า)</label><textarea id="u_prep" rows="4" placeholder="ประวัติ, ECG, imaging, แผน, อุปกรณ์…">'+esc(sv&&sv.prep)+'</textarea></div>'
-    +'<div class="field"><label>⭐ Point ที่ได้ (หลังเข้า)</label><textarea id="u_learn" rows="4" placeholder="เรียนรู้อะไรจากเคสนี้">'+esc(sv&&sv.learning)+'</textarea></div>'
-    +(sv&&!isTmp(String(sv.id))?attBlock(sv):'<div class="field muted" style="font-size:12.5px">📎 แนบรูปได้หลังบันทึกโน้ตครั้งแรก</div>')
+    +uNote('prep','📝 เตรียมเคส (ก่อนเข้า)','ประวัติ, ECG, imaging, แผน, อุปกรณ์…',pv,key,it)
+    +uNote('learning','⭐ Point ที่ได้ (หลังเข้า)','เรียนรู้อะไรจากเคสนี้',lv,key,it)
+    +(sv&&!isTmp(String(sv.id))?'<div class="uatt">'+attBlock(sv)+'</div>':'<div class="field muted" style="font-size:12.5px">📎 แนบรูปได้หลังบันทึกโน้ตครั้งแรก</div>')
     +'<div class="actions">'+(sv?'<button class="btn" style="background:var(--card);color:var(--ink);border:1px solid var(--line)" onclick="upFull(\''+esc(key)+'\')">เปิดแบบเต็ม</button>':'')
     +'<button class="btn" style="'+(kept?'':'background:var(--gold);color:#1C1C1E')+'" onclick="upSubmit(\''+esc(key)+'\','+(kept?'0':'1')+')">'+(kept?'บันทึก':'⭐ บันทึก + เก็บเคสนี้')+'</button>'
     +(kept?'':'<button class="btn" onclick="upSubmit(\''+esc(key)+'\',0)">บันทึกโน้ต</button>')+'</div>');
+  document.getElementById('sheet').classList.remove('ufocus');
+  ['u_prep','u_learn'].forEach(function(i){var e=document.getElementById(i);if(e&&e.offsetParent)grow(e,i==='u_learn'?44:96);});
+  if(rec) toast('กู้ร่างที่ยังไม่ได้บันทึกกลับมาแล้ว');
   if(sv) attLoad(); if(S.wide) render();
+}
+/* ช่องโน้ตเคส: มีเนื้อหาแล้วเปิดเป็นโหมดอ่าน (เต็มทุกบรรทัด) · แก้ = ช่องยืดตามเนื้อหา · ร่างเก็บในเครื่องกันหาย */
+function uNote(fld,lab,ph,v,key,it){
+  var id=fld==='prep'?'u_prep':'u_learn', rd=String(v||'').trim()&&!(S.uEd||{})[fld], k=esc(key);
+  return '<div class="field'+(fld==='prep'?' upf':'')+'">'
+    +(fld==='prep'?'<div class="ufh"><b>📝 เตรียมเคส · '+esc(it.hn)+'</b><button class="chip" onclick="uFocus(0)">⤡ ย่อ</button><button class="chip" style="background:var(--ink);color:var(--card)" onclick="uQuick(\''+k+'\')">บันทึก</button></div>':'')
+    +'<label class="ulab">'+lab+'<span class="sp"></span>'+(fld==='prep'?'<button class="chip" onclick="uFocus(1)" title="ขยายช่องเขียน">⤢ ขยาย</button>':'')+(rd?'<button class="chip" onclick="uEdit(\''+fld+'\')">✏️ แก้ไข</button>':'')+'</label>'
+    +(rd?'<div class="uread" onclick="if(!event.target.closest(\'a\'))uEdit(\''+fld+'\')">'+linkify(v)+'</div>':'')
+    +'<textarea id="'+id+'" class="ugrow" rows="'+(fld==='prep'?4:2)+'" placeholder="'+ph+'"'+(rd?' style="display:none"':'')
+    +' oninput="grow(this,'+(fld==='prep'?96:44)+');uDraftSet(\''+k+'\',\''+fld+'\',this.value)"'
+    +' onkeydown="uKey(event,\''+k+'\')">'+esc(v)+'</textarea></div>';
+}
+function uDraft(key,fld,v){var d=lsGet('pl_ud_'+fld+'_'+key); return d!=null&&d!==''?d:String(v||'');}
+function uDraftSet(key,fld,v){lsSet('pl_ud_'+fld+'_'+key,v);}
+function uDraftClr(key){try{localStorage.removeItem('pl_ud_prep_'+key);localStorage.removeItem('pl_ud_learning_'+key);}catch(e){}}
+function uEdit(fld){
+  S.uEd=S.uEd||{}; S.uEd[fld]=1; var id=fld==='prep'?'u_prep':'u_learn', e=document.getElementById(id); if(!e) return;
+  var f=e.closest('.field'), r=f.querySelector('.uread'); if(r) r.remove(); var b=f.querySelector('.ulab .chip[onclick^="uEdit"]'); if(b) b.remove();
+  e.style.display=''; grow(e,fld==='prep'?96:44); e.focus({preventScroll:true}); e.setSelectionRange(e.value.length,e.value.length);
+}
+function uFocus(on){
+  var sh=document.getElementById('sheet'); if(on) uEdit('prep'); sh.classList.toggle('ufocus',!!on);
+  var e=document.getElementById('u_prep'); if(!e) return;
+  if(on){e.style.height='';sh.scrollTop=0;e.focus({preventScroll:true});} else grow(e,96);
+}
+function uKey(ev,key){
+  if(ev.key==='Escape'&&document.getElementById('sheet').classList.contains('ufocus')){ev.preventDefault();ev.stopPropagation();uFocus(0);return;}
+  if(ev.key==='Enter'&&(ev.metaKey||ev.ctrlKey)){ev.preventDefault();uQuick(key);}
+}
+function uQuick(key){ // บันทึกโดยไม่ปิดหน้าต่าง
+  var it=upFind(key); if(!it) return; var pr=document.getElementById('u_prep').value, le=document.getElementById('u_learn').value;
+  if(!it.saved&&!pr.trim()&&!le.trim()) return;
+  upSave(it,{prep:pr,learning:le},true); uDraftClr(key); toast('บันทึกโน้ตแล้ว');
 }
 function upSubmit(key,keep){
   var it=upFind(key), pr=document.getElementById('u_prep').value, le=document.getElementById('u_learn').value, ex={prep:pr,learning:le};
-  if(keep) ex.kept=''; if(!it.saved&&!pr.trim()&&!le.trim()&&!keep){closeSheet();S.uOpen=null;render();return;}
-  upSave(it,ex,true); toast(keep?'⭐ เก็บเข้า Case เก็บไว้แล้ว':'บันทึกโน้ตแล้ว'); closeSheet(); S.uOpen=null; render();
+  if(keep) ex.kept=''; if(!it.saved&&!pr.trim()&&!le.trim()&&!keep){uDraftClr(key);closeSheet();S.uOpen=null;render();return;}
+  upSave(it,ex,true); uDraftClr(key); toast(keep?'⭐ เก็บเข้า Case เก็บไว้แล้ว':'บันทึกโน้ตแล้ว'); closeSheet(); S.uOpen=null; render();
 }
 function upFull(key){var it=upFind(key); if(it&&it.saved){closeSheet(); openCase(it.saved.id);}}
 function upHomeBar(){
@@ -2312,7 +2359,7 @@ function pSaveAll(id){
 }
 function linkify(v){return esc(v).replace(/(https?:\/\/[^\s<]+)/g,function(u){return '<a href="'+u+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">'+u+'</a>';}).replace(/\n/g,'<br>');}
 function pNoteEdit(id){S.pnEdit=id;openProject(id);setTimeout(function(){var e=document.getElementById('pnote');if(e){grow(e);e.focus();e.setSelectionRange(e.value.length,e.value.length);}},50);}
-function grow(el){el.style.height='auto';el.style.height=Math.max(96,el.scrollHeight+2)+'px';}
+function grow(el,mn){el.style.height='auto';el.style.height=Math.max(mn||96,el.scrollHeight+2)+'px';}
 function pNoteDirty(){S.pnDirty=true;var b=document.getElementById('pnbtn'),st=document.getElementById('pnst');if(b)b.style.display='';if(st)st.textContent='ยังไม่ได้บันทึก';}
 function nNorm(v){return String(v==null?'':v).replace(/\r\n?/g,'\n').replace(/[ \t]+$/gm,'').trim();}
 function noteConflict(id,mine){ // ดึงข้อมูลล่าสุดก่อนบันทึกโน้ต ถ้าอีกเครื่องแก้ไปแล้วให้ถามก่อนเขียนทับ
@@ -3288,7 +3335,7 @@ function openSheet(html){
   document.getElementById('backdrop').style.display='block';
   requestAnimationFrame(function(){s.classList.add('open');});
 }
-function closeSheet(){S.pnOpen=null;S.pnDirty=false;S.retProj=null;
+function closeSheet(){S.pnOpen=null;S.pnDirty=false;S.retProj=null;document.getElementById('sheet').classList.remove('ufocus');
   document.getElementById('sheet').classList.remove('open');
   document.getElementById('backdrop').style.display='none';
 }
