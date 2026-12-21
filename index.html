@@ -2445,7 +2445,7 @@ function attUpload(tid,files){
   toast('กำลังอัปโหลด '+files.length+' รูป…'); setSync(true); var okN=0, bad=[];
   files.forEach(function(f){
     S.attQ=S.attQ.then(function(){return prepImg(f);}).then(function(p){
-      var nm=new Date().toISOString().slice(0,10)+'_'+((attObj(tid)||{}).task||(attObj(tid)||{}).hn||'pic').slice(0,30)+'.'+p.ext;
+      var nm=new Date().toISOString().slice(0,10)+'_'+String((attObj(tid)||{}).task||(attObj(tid)||{}).hn||'pic').replace(/[\\/:*?"<>|]/g,'').slice(0,30)+'.'+p.ext;
       return call('uploadFile',nm,p.mime,p.b64);
     }).then(function(fid){
       if(!fid) throw new Error('ไม่ได้รับไฟล์คืน'); var t=attObj(tid); t.files=fileIds(t).concat([fid]).join(',');
