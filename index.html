@@ -2178,8 +2178,8 @@ function casePullAdd(k,quiet){
 function caseCommit(){
   var f=caseRead(); if(!f.hn&&!f.dx&&!f.learning) { toast('ใส่ HN หรือ Dx ก่อนครับ'); return null; }
   if(!f.ctype&&(f.dx||f.postdx||f.operation)) Object.assign(f,caseAuto(f));
-  var tmp=!f.id; S.cases=S.cases||[];
-  if(tmp){f.id='tmp'+Date.now();f._tid=f.id;f.added=S.today;S.cases.push(f);} else Object.assign(byId(S.cases,f.id)||{},f);
+  var tmp=!f.id; S.cases=S.cases||[]; var o0=tmp?null:byId(S.cases,f.id); if(o0) f.files=o0.files||'';
+  if(tmp){f.id='tmp'+Date.now();f._tid=f.id;f.added=S.today;S.cases.push(f);} else Object.assign(o0||{},f);
   var row=tmp?f:byId(S.cases,f.id), p=Object.assign({},f); delete p._tid; if(tmp) delete p.id;
   call('saveCase',p).then(function(id){if(tmp&&id){row.id=id;} render(); toast('บันทึกเคสแล้ว');})
     .catch(function(e){if(/ไม่รู้จักคำสั่ง/.test(e.message)) toast('ต้องวาง Code.gs ใหม่และ Deploy ก่อน');});
@@ -2442,17 +2442,18 @@ function attUpload(tid,files){
   files=[].slice.call(files||[]).filter(function(f){return /^image\//.test(f.type);}); if(!files.length) return;
   var box=document.querySelector('#sheet .atts[data-t="'+tid+'"]');
   files.forEach(function(){if(box){var d=document.createElement('div');d.className='att up';d.textContent='กำลังอัปโหลด…';box.insertBefore(d,box.lastChild);}});
-  toast('กำลังอัปโหลด '+files.length+' รูป…'); setSync(true);
+  toast('กำลังอัปโหลด '+files.length+' รูป…'); setSync(true); var okN=0, bad=[];
   files.forEach(function(f){
     S.attQ=S.attQ.then(function(){return prepImg(f);}).then(function(p){
       var nm=new Date().toISOString().slice(0,10)+'_'+((attObj(tid)||{}).task||(attObj(tid)||{}).hn||'pic').slice(0,30)+'.'+p.ext;
       return call('uploadFile',nm,p.mime,p.b64);
     }).then(function(fid){
-      if(!fid) return; var t=attObj(tid); t.files=fileIds(t).concat([fid]).join(',');
-      return call(attFn(tid),{id:tid,files:t.files}).then(function(){attRefresh(tid);render();});
-    }).catch(function(e){toast('อัปโหลดไม่สำเร็จ: '+(e&&e.message||e));attRefresh(tid);});
+      if(!fid) throw new Error('ไม่ได้รับไฟล์คืน'); var t=attObj(tid); t.files=fileIds(t).concat([fid]).join(',');
+      return call(attFn(tid),{id:tid,files:t.files}).then(function(){okN++;attRefresh(tid);render();});
+    }).catch(function(e){bad.push((f.name||'รูป')+': '+(e&&e.message||e));attRefresh(tid);});
   });
-  S.attQ.then(function(){setSync(false);attRefresh(tid);toast('แนบรูปแล้ว');});
+  S.attQ.then(function(){setSync(false);attRefresh(tid);
+    if(!bad.length) toast('แนบรูปแล้ว '+okN+' รูป'); else alert('แนบสำเร็จ '+okN+' รูป, ไม่สำเร็จ '+bad.length+' รูป\n\n'+bad.join('\n'));});
 }
 function attPick(tid,inp){attUpload(tid,inp.files);inp.value='';}
 function attDel(tid,fid){
@@ -2635,7 +2636,7 @@ function backProj(pid){
   return true;
 }
 function saveTask(f){
-  var tmp=!f.id; if(tmp){f.id='tmp'+Date.now();f._tid=f.id;S.tasks.push(f);} else {var o=byId(S.tasks,f.id);Object.assign(o,f);}
+  var tmp=!f.id; if(tmp){f.id='tmp'+Date.now();f._tid=f.id;S.tasks.push(f);} else {var o=byId(S.tasks,f.id); if(o) f.files=o.files||''; Object.assign(o||{},f);}
   render();
   var payload=Object.assign({},f); if(tmp) delete payload.id;
   call('saveTask',payload).then(function(r){f.id=gotNext(r);render();toast('บันทึกแล้ว');});
