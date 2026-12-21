@@ -619,6 +619,9 @@
   #thpop .tm button.on::before{content:"✓";position:absolute;left:10px}
   #thpop .tm .h{color:var(--sub);font-size:11px;padding:4px 10px 2px}#thpop .tm hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
   #thpop .tm i{width:13px;height:13px;border-radius:50%;border:1px solid #777;display:inline-block}
+  .rmd .opts button{padding:6px 10px;font-size:13px}.rmd .rh{font-size:12px;color:var(--sub);margin-top:6px}
+  .rmd details{margin-top:6px;font-size:13px}.rmd summary{color:var(--q2);cursor:pointer}
+  .rmd .ag{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;margin:8px 0}.rmd .ag input,.rmd .ag select{border:1px solid var(--line);border-radius:10px;padding:6px 8px;font:inherit;background:var(--fill);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -1966,7 +1969,8 @@ function openTask(t){
     +'<div class="field"><label>Matrix</label><div class="opts" id="o_q">'+Object.keys(QUADS).map(function(q){return '<button data-v="'+q+'" class="'+(f.quadrant===q?'on':'')+'" onclick="pick(\'quadrant\',\''+q+'\',this)">'+QUADS[q].icon+' '+QUADS[q].name+'</button>';}).join('')+'</div></div>'
     +'<div class="field"><label>ช่วงเวลา</label><div class="opts">'+PERIODS.map(function(p){return '<button class="'+(f.period===p[0]?'on':'')+'" onclick="pick(\'period\',\''+p[0]+'\',this)">'+p[1]+'</button>';}).join('')+'</div></div>'
     +'<div class="row2"><div class="field"><label>วันที่จะทำ</label><input type="date" id="f_date" value="'+esc(f.date)+'"></div>'
-    +'<div class="field"><label>เวลา (ถ้ามี)</label><div class="trange"><input type="time" id="f_time" value="'+esc(f.time)+'"><span>–</span><input type="time" id="f_end" title="ถึง (ไม่ใส่ก็ได้)" value="'+esc(f.end)+'"></div></div></div>'
+    +'<div class="field"><label>เวลา (ถ้ามี)</label><div class="trange"><input type="time" id="f_time" value="'+esc(f.time)+'" onchange="remindDraw()"><span>–</span><input type="time" id="f_end" title="ถึง (ไม่ใส่ก็ได้)" value="'+esc(f.end)+'"></div></div></div>'
+    +'<div class="field" id="f_remind"></div>'
     +'<div class="row2"><div class="field"><label>Deadline</label><input type="date" id="f_due" value="'+esc(f.due)+'"></div>'
     +'<div class="field"><label>หมวด</label><select id="f_cat"><option value="">-</option>'+S.categories.map(function(c){return '<option'+(c.name===f.category?' selected':'')+'>'+esc(c.name)+'</option>';}).join('')+'</select></div></div>'
     +'<div class="row2"><div class="field"><label>ทำซ้ำ</label><select id="f_rep">'+REPEATS.map(function(r){return '<option value="'+r[0]+'"'+((f.repeat||'')===r[0]?' selected':'')+'>'+r[1]+'</option>';}).join('')+'</select></div>'
@@ -1983,12 +1987,37 @@ function openTask(t){
     +'<div class="actions">'+(isNew?'':'<button class="btn danger" onclick="delTask(\''+t.id+'\')">ลบ</button>')
     +(isNew?'':'<button class="btn ghost" onclick="openTask({parent:\''+t.id+'\',quadrant:\''+f.quadrant+'\',category:\''+esc(f.category||'')+'\'})">+ งานย่อย</button>')
     +'<button class="btn" onclick="submitTask()">บันทึก</button></div>';
-  openSheet(h); document.getElementById('sheet').scrollTop=0; if(!isNew) attLoad(); if(isNew) setTimeout(function(){document.getElementById('f_task').focus();},250);
+  openSheet(h); remindDraw(); document.getElementById('sheet').scrollTop=0; if(!isNew) attLoad(); if(isNew) setTimeout(function(){document.getElementById('f_task').focus();},250);
 }
+
+/* ===== เตือน To do (v64): Tasks.remind '' = ค่าเริ่มต้น, off, หรือจำนวนนาที; เวลาสรุปช่วงอยู่ใน S.alerts (Code.gs) ===== */
+var ALERT_DEF={'ช':'07:00','ก':'12:00','ย':'17:00','ด':'20:00',lead:10,on:true};
+function alertsOf(){return Object.assign({},ALERT_DEF,S.alerts||{});}
+function remindVal(f){var v=S.form&&S.form._rm; if(v===undefined) return f.remind||''; var a=alertsOf(); return (v!=='off'&&+v===+a.lead)?'':v;}
+function rmPick(v){S.form._rm=v;remindDraw();}
+function remindDraw(){var el=document.getElementById('f_remind');if(!el||!S.form)return;var f=S.form,a=alertsOf();
+  var tm=(document.getElementById('f_time')||{}).value||'';
+  var cur=f._rm!==undefined?f._rm:(String(f.remind||'')===''?String(a.lead):String(f.remind));
+  var pn={'ช':'เช้า','ก':'กลางวัน','ย':'เย็น','ด':'ดึก'}, h='<label>🔔 เตือน</label><div class="rmd">';
+  if(!a.on) h+='<div class="rh">ปิดการเตือนทั้งหมดอยู่ (เปิดได้ที่ตั้งค่าด้านล่าง)</div>';
+  else if(tm){h+='<div class="opts">'+[['off','ไม่เตือน'],['0','ตรงเวลา'],['5','5 นาที'],['10','10 นาที'],['15','15 นาที'],['30','30 นาที'],['60','1 ชม.']].map(function(x){return '<button type="button" class="'+(cur===x[0]?'on':'')+'" onclick="rmPick(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div>';}
+  else if(!(f.period&&a[f.period])) h+='<div class="rh">ใส่เวลา หรือเลือกช่วงเวลา (เช้า/กลางวัน/เย็น/ดึก) แล้วจะเตือนให้</div>';
+  else {var p=f.period&&a[f.period];h+='<div class="opts"><button type="button" class="'+(cur!=='off'?'on':'')+'" onclick="rmPick(\''+a.lead+'\')">'+(p?'รวมในสรุปช่วง'+pn[f.period]+' '+p:'ใส่เวลาหรือช่วงเวลาก่อน')+'</button><button type="button" class="'+(cur==='off'?'on':'')+'" onclick="rmPick(\'off\')">ไม่เตือน</button></div>';}
+  h+='<details><summary>⚙️ ตั้งเวลาสรุปแต่ละช่วง / ค่าเริ่มต้น</summary><div class="ag">'
+    +['ช','ก','ย','ด'].map(function(k){return '<span>'+pn[k]+'</span><input type="time" id="al_'+k+'" value="'+a[k]+'">';}).join('')
+    +'<span>เตือนก่อน (ค่าเริ่มต้น)</span><select id="al_lead">'+[0,5,10,15,30,60].map(function(n){return '<option value="'+n+'"'+(+a.lead===n?' selected':'')+'>'+(n?n+' นาที':'ตรงเวลา')+'</option>';}).join('')+'</select>'
+    +'<span>เปิดการเตือน</span><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="al_on" style="width:auto"'+(a.on?' checked':'')+'> เตือนผ่านปฏิทิน "Pan Life To do"</label></div>'
+    +'<button type="button" class="btn ghost" style="width:100%" onclick="saveAlerts()">บันทึกการตั้งค่าการเตือน</button></details></div>';
+  var op=el.querySelector('details')&&el.querySelector('details').open; el.innerHTML=h; if(op) el.querySelector('details').open=true;}
+function saveAlerts(){var a={};['ช','ก','ย','ด'].forEach(function(k){a[k]=document.getElementById('al_'+k).value||ALERT_DEF[k];});
+  a.lead=+document.getElementById('al_lead').value; a.on=document.getElementById('al_on').checked;
+  S.alerts=Object.assign(alertsOf(),a); remindDraw();
+  call('saveAlerts',a).then(function(){toast('บันทึกการตั้งค่าการเตือนแล้ว');}).catch(function(e){toast(/ไม่รู้จักคำสั่ง/.test(String(e&&e.message||e))?'ต้อง deploy Code.gs ใหม่ก่อนครับ':'บันทึกไม่สำเร็จ ลองอีกครั้ง');});}
 function pick(k,v,el){
   S.form[k]=(S.form[k]===v && k==='period')?'':v;
   Array.prototype.forEach.call(el.parentNode.children,function(b){b.classList.remove('on');});
   if(S.form[k]===v) el.classList.add('on');
+  if(k==='period') remindDraw();
 }
 function submitTask(){
   var f=S.form;
@@ -1999,6 +2028,7 @@ function submitTask(){
   f.parent=document.getElementById('f_parent').value; f.note=document.getElementById('f_note').value;
   f.repeat=document.getElementById('f_rep').value; f.until=f.repeat?document.getElementById('f_until').value:'';
   f.kind=document.getElementById('f_proj').checked?'project':'';
+  f.remind=remindVal(f); delete f._rm;
   f.money=document.getElementById('f_money').value; f.amount=String(document.getElementById('f_amount').value).replace(/[,฿\s]/g,'');
   f.status=f.status||'todo';
   var rp=S.retProj; saveTask(f); if(!backProj(rp)) closeSheet();
