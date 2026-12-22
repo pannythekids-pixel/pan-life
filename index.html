@@ -2330,7 +2330,7 @@ function caseSheet(msg){
   var f=S.form, isNew=!f.id, used=cAllTags(), tags=cTags(f), ck='c:'+(f.id||'new');
   var pool=used.concat(CTAG0.filter(function(t){return used.indexOf(t)<0;})).concat(tags.filter(function(t){return used.indexOf(t)<0&&CTAG0.indexOf(t)<0;}));
   var sum=cDxOp(f)+(f.manufac?' · '+esc(f.manufac):'')+(f.staff?' · '+esc(f.staff):'');
-  openSheet('<h3>'+(isNew?'＋ เคสใหม่':'แก้ไขเคส')+'</h3>'
+  openSheet('<h3>'+(isNew?'＋ เคสใหม่':'🫀 '+esc(caseLabel(f)))+'</h3>'
     +'<div class="field"><label>HN</label><div class="cpull"><input id="c_hn" inputmode="numeric" autocomplete="off" value="'+esc(f.hn)+'" onkeydown="if(event.key===\'Enter\'){event.preventDefault();casePull();}"><button class="btn" id="cpb" onclick="casePull()">⤵ ดึง'+(S.wide?'จากตารางเคส':'')+'</button></div><div id="cmsg">'+(msg||'')+'</div></div>'
     +uNote('prep','📝 เตรียมเคส (ก่อนเข้า)','ประวัติ, ECG, imaging, แผน, อุปกรณ์…',uDraft(ck,'prep',f.prep),ck,{hn:f.hn||''})
     +uNote('learning','⭐ ทำไมน่าสนใจ / Learning point','พิมพ์สั้นๆ หรือกดไมค์พูดได้',uDraft(ck,'learning',f.learning),ck,{hn:f.hn||''})
