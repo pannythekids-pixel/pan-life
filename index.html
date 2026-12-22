@@ -223,13 +223,16 @@
   .uread{background:#F7F7F9;border-left:3px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:15px;line-height:1.6;overflow-wrap:anywhere;white-space:normal;cursor:text}.uread a{color:#2f6fe0}
   .field label.ulab{display:flex;align-items:center;gap:6px}#sheet.ufocus .sfs{display:none}.ulab .sp{flex:1}.ulab .chip{font-size:12.5px;padding:3px 9px}
   .ugrow{overflow:hidden;resize:none;line-height:1.55}
-  .ufmt{display:flex;gap:4px;margin:0 0 6px;align-items:center}.ufmt button{width:32px;height:28px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;padding:0;cursor:pointer}.ufmt small{font-size:11.5px;color:var(--sub);margin-left:6px}
+  .ufmt{display:flex;gap:4px;margin:0 0 6px;align-items:center}.ufmt button{width:32px;height:28px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;padding:0;cursor:pointer}.ufmt button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}.ufmt small{font-size:11.5px;color:var(--sub);margin-left:6px}
   .uread u{text-decoration-thickness:1.5px;text-underline-offset:2px}
   .uatt .att{width:64px;height:64px}
   .ufh{display:none;align-items:center;gap:8px;margin-bottom:8px}.ufh b{flex:1;font-size:15px}
   #sheet.ufocus #sheetin>*:not(.upf){display:none}#sheet.ufocus .upf>label{display:none}#sheet.ufocus .ufh{display:flex}
-  #sheet.ufocus #u_prep{height:calc(100vh - 110px)!important;overflow:auto;font-size:16px}
-  body:not(.wide) #sheet.ufocus{max-height:none;top:0;border-radius:0}body:not(.wide) #sheet.ufocus #u_prep{height:calc(100dvh - 140px)!important}
+  .ued{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);color:var(--ink);font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;outline:none;cursor:text;-webkit-user-modify:read-write}
+  .ued:focus{border-color:#3478F6;box-shadow:0 0 0 3px rgba(52,120,246,.15)}.ued.lg{min-height:96px}.ued.sm{min-height:44px}
+  .ued:empty:before{content:attr(data-ph);color:var(--sub);pointer-events:none}.ued u{text-underline-offset:2px}
+  #sheet.ufocus #u_prep_ed{height:calc(100vh - 150px);overflow:auto;font-size:16px}
+  body:not(.wide) #sheet.ufocus{max-height:none;top:0;border-radius:0}body:not(.wide) #sheet.ufocus #u_prep_ed{height:calc(100dvh - 160px)}
   body.wide #sheet.ufocus{width:640px}
   .pread{position:relative;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;font-size:15px;line-height:1.7;overflow-wrap:anywhere}.pread .pedit{float:right;margin:-4px -6px 4px 8px;font-size:13px}.pread a{color:#2f6fe0}
   .row2{display:flex;gap:10px}.row2>.field{flex:1;min-width:0}
@@ -1868,26 +1871,60 @@ function uNote(fld,lab,ph,v,key,it){
     +(fld==='prep'?'<div class="ufh"><b>📝 เตรียมเคส · '+esc(it.hn)+'</b><button class="chip" onclick="uFocus(0)">⤡ ย่อ</button><button class="chip" style="background:var(--ink);color:var(--card)" onclick="uQuick(\''+k+'\')">บันทึก</button></div>':'')
     +'<label class="ulab">'+lab+'<span class="sp"></span>'+(fld==='prep'?'<button class="chip" onclick="uFocus(1)" title="ขยายช่องเขียน">⤢ ขยาย</button>':'')+(rd?'<button class="chip" onclick="uEdit(\''+fld+'\')">✏️ แก้ไข</button>':'')+'</label>'
     +(rd?'<div class="uread" onclick="if(!event.target.closest(\'a\'))uEdit(\''+fld+'\')">'+mdNote(v)+'</div>':'')
-    +'<div class="ufmt"'+(rd?' style="display:none"':'')+'>'+[['**','<b>B</b>','ตัวหนา ⌘B'],['_','<i>I</i>','ตัวเฉียง ⌘I'],['++','<u>U</u>','ขีดเส้นใต้ ⌘U'],['~~','<s>S</s>','ขีดฆ่า']].map(function(b){return '<button type="button" title="'+b[2]+'" onmousedown="event.preventDefault()" onclick="fmtWrap(\''+id+'\',\''+b[0]+'\')">'+b[1]+'</button>';}).join('')+(S.wide?'<small>เลือกข้อความแล้วกด · ⌘B ⌘I ⌘U</small>':'')+'</div>'
-    +'<textarea id="'+id+'" class="ugrow" rows="'+(fld==='prep'?4:2)+'" placeholder="'+ph+'"'+(rd?' style="display:none"':'')
-    +' oninput="grow(this,'+(fld==='prep'?96:44)+');uDraftSet(\''+k+'\',\''+fld+'\',this.value)"'
-    +' onkeydown="uKey(event,\''+k+'\',\''+id+'\')">'+esc(v)+'</textarea></div>';
+    +'<div class="ufmt"'+(rd?' style="display:none"':'')+'>'+[['**','<b>B</b>','ตัวหนา ⌘B'],['_','<i>I</i>','ตัวเฉียง ⌘I'],['++','<u>U</u>','ขีดเส้นใต้ ⌘U'],['~~','<s>S</s>','ขีดฆ่า']].map(function(b){return '<button type="button" title="'+b[2]+'" onmousedown="event.preventDefault()" onclick="fmtCmd(\''+id+'\',\''+b[0]+'\')">'+b[1]+'</button>';}).join('')+(S.wide?'<small>เลือกข้อความแล้วกด · ⌘B ⌘I ⌘U</small>':'')+'</div>'
+    +'<textarea id="'+id+'" style="display:none">'+esc(v)+'</textarea>'
+    +'<div id="'+id+'_ed" class="ued '+(fld==='prep'?'lg':'sm')+'" contenteditable="true" spellcheck="false" data-ph="'+ph+'"'+(rd?' style="display:none"':'')
+    +' oninput="uSync(\''+id+'\',\''+k+'\',\''+fld+'\')" onpaste="uPaste(event)" onkeydown="uKey(event,\''+k+'\',\''+id+'\')">'+mdHtml(v)+'</div></div>';
 }
 function uDraft(key,fld,v){var d=lsGet('pl_ud_'+fld+'_'+key); return d!=null&&d!==''?d:String(v||'');}
 function uDraftSet(key,fld,v){lsSet('pl_ud_'+fld+'_'+key,v);}
 function uDraftClr(key){try{localStorage.removeItem('pl_ud_prep_'+key);localStorage.removeItem('pl_ud_learning_'+key);}catch(e){}}
 function uEdit(fld){
-  S.uEd=S.uEd||{}; S.uEd[fld]=1; var id=fld==='prep'?'u_prep':'u_learn', e=document.getElementById(id); if(!e) return;
+  S.uEd=S.uEd||{}; S.uEd[fld]=1; var id=fld==='prep'?'u_prep':'u_learn', e=document.getElementById(id+'_ed'); if(!e) return;
   var f=e.closest('.field'), r=f.querySelector('.uread'); if(r) r.remove(); var tb=f.querySelector('.ufmt'); if(tb) tb.style.display=''; var b=f.querySelector('.ulab .chip[onclick^="uEdit"]'); if(b) b.remove();
-  e.style.display=''; grow(e,fld==='prep'?96:44); e.focus({preventScroll:true}); e.setSelectionRange(e.value.length,e.value.length);
+  e.style.display=''; e.focus({preventScroll:true}); edEnd(e);
 }
+function edEnd(e){try{var r=document.createRange();r.selectNodeContents(e);r.collapse(false);var sl=getSelection();sl.removeAllRanges();sl.addRange(r);}catch(x){}}
 function uFocus(on){
   var sh=document.getElementById('sheet'); if(on) uEdit('prep'); sh.classList.toggle('ufocus',!!on);
-  var e=document.getElementById('u_prep'); if(!e) return;
-  if(on){e.style.height='';sh.scrollTop=0;e.focus({preventScroll:true});} else grow(e,96);
+  var e=document.getElementById('u_prep_ed'); if(!e) return;
+  if(on){sh.scrollTop=0;e.focus({preventScroll:true});}
 }
+/* ช่องพิมพ์แบบ Word: แสดงตัวหนา/เฉียง/ขีดเส้นใต้/ขีดฆ่าทันที แต่เก็บลง Sheet เป็นข้อความ **หนา** _เฉียง_ ++ขีดเส้นใต้++ ~~ขีดฆ่า~~ */
+function mdHtml(v){v=String(v||''); if(!v) return ''; return v.split('\n').map(function(l){return '<div>'+(fmtLine(esc(l))||'<br>')+'</div>';}).join('');}
+function edMd(root){
+  function fmtOf(el){var t=el.tagName, st=el.style||{}, f={};
+    if(t==='B'||t==='STRONG'||/^(bold|[6-9]00)$/.test(st.fontWeight)) f.b=1;
+    if(t==='I'||t==='EM'||st.fontStyle==='italic') f.i=1;
+    var td=(st.textDecoration||'')+' '+(st.textDecorationLine||'');
+    if(t==='U'||/underline/.test(td)) f.u=1;
+    if(t==='S'||t==='STRIKE'||t==='DEL'||/line-through/.test(td)) f.s=1;
+    return f;}
+  function wrap(c,m){return c.split('\n').map(function(l){var x=/^(\s*)([\s\S]*?)(\s*)$/.exec(l); return x[2]?x[1]+m+x[2]+m+x[3]:l;}).join('\n');}
+  function walk(n){var s='';
+    [].forEach.call(n.childNodes,function(c){
+      if(c.nodeType===3){s+=c.nodeValue.replace(/\u00a0/g,' ').replace(/\u200b/g,'');return;}
+      if(c.nodeType!==1) return; var t=c.tagName;
+      if(t==='BR'){s+='\n';return;}
+      var inner=walk(c), f=fmtOf(c);
+      if(f.u) inner=wrap(inner,'++'); if(f.s) inner=wrap(inner,'~~'); if(f.i) inner=wrap(inner,'_'); if(f.b) inner=wrap(inner,'**');
+      if(t==='DIV'||t==='P'||t==='LI'){ if(inner==='\n') inner=''; else inner=inner.replace(/\n$/,''); s+=(s&&!/\n$/.test(s)?'\n':'')+inner+'\n'; }
+      else s+=inner;
+    });
+    return s;}
+  return walk(root).replace(/\n$/,'');
+}
+function uSync(id,key,fld){var e=document.getElementById(id+'_ed'), t=document.getElementById(id); if(!e||!t) return; t.value=edMd(e); uDraftSet(key,fld,t.value);
+  if(!t.value&&e.innerHTML&&!e.textContent) e.innerHTML='';}
+document.addEventListener('selectionchange',function(){var e=document.activeElement; if(!e||!e.classList||!e.classList.contains('ued')) return;
+  var tb=e.parentNode.querySelector('.ufmt'); if(!tb) return; ['bold','italic','underline','strikeThrough'].forEach(function(c,i){var b=tb.children[i]; if(b) b.classList.toggle('on',!!document.queryCommandState(c));});});
+function uPaste(ev){var tx=(ev.clipboardData||window.clipboardData); if(!tx) return; ev.preventDefault(); var v=tx.getData('text/plain'); if(v) document.execCommand('insertText',false,v);}
+function fmtCmd(id,mk){var e=document.getElementById(id+'_ed'); if(!e) return; if(document.activeElement!==e) e.focus();
+  try{document.execCommand('styleWithCSS',false,false);}catch(x){}
+  document.execCommand({'**':'bold','_':'italic','++':'underline','~~':'strikeThrough'}[mk]); e.dispatchEvent(new Event('input'));}
 function uKey(ev,key,id){
-  if((ev.metaKey||ev.ctrlKey)&&!ev.altKey&&id){var mk={b:'**',i:'_',u:'++'}[ev.key.toLowerCase()]; if(mk){ev.preventDefault();fmtWrap(id,mk);return;}}
+  if((ev.metaKey||ev.ctrlKey)&&!ev.altKey&&id){var mk={b:'**',i:'_',u:'++'}[ev.key.toLowerCase()]; if(mk){ev.preventDefault();fmtCmd(id,mk);return;}
+    if(ev.shiftKey&&ev.key.toLowerCase()==='x'){ev.preventDefault();fmtCmd(id,'~~');return;}}
   if(ev.key==='Escape'&&document.getElementById('sheet').classList.contains('ufocus')){ev.preventDefault();ev.stopPropagation();uFocus(0);return;}
   if(ev.key==='Enter'&&(ev.metaKey||ev.ctrlKey)){ev.preventDefault();uQuick(key);}
 }
