@@ -1763,7 +1763,12 @@ function vidHtml(c){
 }
 function vidDraw(cid){var b=document.getElementById('vids'); if(!b||b.dataset.c!==String(cid)) return; var c=byId(S.cases||[],cid); if(c) b.innerHTML=vidHtml(c);}
 function vidSpace(cid){ if(S.dspAt&&Date.now()-S.dspAt<300000) return; S.dspAt=Date.now(); api('driveSpace').then(function(j){S.dsp=JSON.parse(j);vidDraw(cid);}).catch(function(){S.dspAt=0;}); }
-function vidOpen(id){window.open('https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view','_blank','noopener');}
+function vidOpen(id){var u='https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view';
+  // iPhone แอปบนหน้าจอโฮม: เปิดแอป Google Drive ตรง ๆ ไม่ผ่านหน้าเว็บในแอป (ซึ่งค้างเป็นหน้าขาวเมื่อเด้งไปแอป Drive)
+  if(navigator.standalone){var gone=false,h=function(){if(document.hidden)gone=true;};document.addEventListener('visibilitychange',h);
+    location.href='googledrive://'+u;
+    setTimeout(function(){document.removeEventListener('visibilitychange',h);if(!gone&&!document.hidden)window.open(u,'_blank','noopener');},1500);return;}
+  window.open(u,'_blank','noopener');}
 function vidClr(cid){S.vup[cid]=(S.vup[cid]||[]).filter(function(u){return u.st!=='err';});vidDraw(cid);}
 function vidDel(cid,id){ if(!confirm('ลบวิดีโอนี้? (ไปอยู่ในถังขยะของ Google Drive กู้คืนได้ 30 วัน)')) return;
   api('deleteVideo',[cid,id]).then(function(v){var c=byId(S.cases,cid); if(c) c.videos=v; vidDraw(cid); render(); toast('ลบวิดีโอแล้ว');}).catch(function(e){toast('ลบไม่สำเร็จ: '+e.message);}); }
