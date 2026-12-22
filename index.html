@@ -1803,7 +1803,7 @@ function vidOne(cid,u){
     .then(function(j){ j=JSON.parse(j); var c=byId(S.cases,cid); if(c) c.videos=j.videos; u.st='ok'; u.f=null; S.dspAt=0; vidSpace(cid); vidDraw(cid); render(); toast('✓ '+u.name+' อยู่ใน Drive แล้ว ตรวจไฟล์ตรงกัน'); })
     .catch(function(e){ u.st='err'; u.err=(e&&e.message)||String(e); vidDraw(cid); if(/ไม่รู้จักคำสั่ง/.test(u.err)) u.err='ต้องวาง Code.gs ใหม่และ Deploy ก่อน'; vidDraw(cid); });
 }
-function caseLabel(c){if(!c) return 'เคส'; var ty=String(c.std||c.postdx||c.dx||c.operation||'').split(',')[0].trim(); var hn=String(c.hn||'').replace(/\D/g,''); return [ty||'เคส',c.date?shortDate(String(c.date)):'',hn?'HN …'+hn.slice(-4):''].filter(Boolean).join(' · ');}
+function caseLabel(c){if(!c) return 'เคส'; var ty=String(c.std||c.postdx||c.dx||c.operation||'').split(',')[0].trim(); var hn=String(c.hn||'').replace(/\D/g,''); return [ty||'เคส',c.date?shortDate(String(c.date)):'',hn?'HN '+hn:''].filter(Boolean).join(' · ');}
 function caseCatName(){var a=AREAS.filter(isCaseArea)[0]; return a||'';}
 function cFuOf(cid){if(!cid) return []; var ids=[String(cid)], c=byId(S.cases||[],cid); if(c){ids.push(String(c.id)); if(c._tid) ids.push(c._tid);}
   return S.tasks.filter(function(t){return t.case&&ids.indexOf(String(t.case))>=0;}).sort(function(a,b){return (a.status==='done')-(b.status==='done')||String(a.date||'9').localeCompare(String(b.date||'9'));});}
