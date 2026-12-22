@@ -223,6 +223,8 @@
   .uread{background:#F7F7F9;border-left:3px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:15px;line-height:1.6;overflow-wrap:anywhere;white-space:normal;cursor:text}.uread a{color:#2f6fe0}
   .field label.ulab{display:flex;align-items:center;gap:6px}#sheet.ufocus .sfs{display:none}.ulab .sp{flex:1}.ulab .chip{font-size:12.5px;padding:3px 9px}
   .ugrow{overflow:hidden;resize:none;line-height:1.55}
+  .ufmt{display:flex;gap:4px;margin:0 0 6px;align-items:center}.ufmt button{width:32px;height:28px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;padding:0;cursor:pointer}.ufmt small{font-size:11.5px;color:var(--sub);margin-left:6px}
+  .uread u{text-decoration-thickness:1.5px;text-underline-offset:2px}
   .uatt .att{width:64px;height:64px}
   .ufh{display:none;align-items:center;gap:8px;margin-bottom:8px}.ufh b{flex:1;font-size:15px}
   #sheet.ufocus #sheetin>*:not(.upf){display:none}#sheet.ufocus .upf>label{display:none}#sheet.ufocus .ufh{display:flex}
@@ -1865,17 +1867,18 @@ function uNote(fld,lab,ph,v,key,it){
   return '<div class="field'+(fld==='prep'?' upf':'')+'">'
     +(fld==='prep'?'<div class="ufh"><b>📝 เตรียมเคส · '+esc(it.hn)+'</b><button class="chip" onclick="uFocus(0)">⤡ ย่อ</button><button class="chip" style="background:var(--ink);color:var(--card)" onclick="uQuick(\''+k+'\')">บันทึก</button></div>':'')
     +'<label class="ulab">'+lab+'<span class="sp"></span>'+(fld==='prep'?'<button class="chip" onclick="uFocus(1)" title="ขยายช่องเขียน">⤢ ขยาย</button>':'')+(rd?'<button class="chip" onclick="uEdit(\''+fld+'\')">✏️ แก้ไข</button>':'')+'</label>'
-    +(rd?'<div class="uread" onclick="if(!event.target.closest(\'a\'))uEdit(\''+fld+'\')">'+linkify(v)+'</div>':'')
+    +(rd?'<div class="uread" onclick="if(!event.target.closest(\'a\'))uEdit(\''+fld+'\')">'+mdNote(v)+'</div>':'')
+    +'<div class="ufmt"'+(rd?' style="display:none"':'')+'>'+[['**','<b>B</b>','ตัวหนา ⌘B'],['_','<i>I</i>','ตัวเฉียง ⌘I'],['++','<u>U</u>','ขีดเส้นใต้ ⌘U'],['~~','<s>S</s>','ขีดฆ่า']].map(function(b){return '<button type="button" title="'+b[2]+'" onmousedown="event.preventDefault()" onclick="fmtWrap(\''+id+'\',\''+b[0]+'\')">'+b[1]+'</button>';}).join('')+(S.wide?'<small>เลือกข้อความแล้วกด · ⌘B ⌘I ⌘U</small>':'')+'</div>'
     +'<textarea id="'+id+'" class="ugrow" rows="'+(fld==='prep'?4:2)+'" placeholder="'+ph+'"'+(rd?' style="display:none"':'')
     +' oninput="grow(this,'+(fld==='prep'?96:44)+');uDraftSet(\''+k+'\',\''+fld+'\',this.value)"'
-    +' onkeydown="uKey(event,\''+k+'\')">'+esc(v)+'</textarea></div>';
+    +' onkeydown="uKey(event,\''+k+'\',\''+id+'\')">'+esc(v)+'</textarea></div>';
 }
 function uDraft(key,fld,v){var d=lsGet('pl_ud_'+fld+'_'+key); return d!=null&&d!==''?d:String(v||'');}
 function uDraftSet(key,fld,v){lsSet('pl_ud_'+fld+'_'+key,v);}
 function uDraftClr(key){try{localStorage.removeItem('pl_ud_prep_'+key);localStorage.removeItem('pl_ud_learning_'+key);}catch(e){}}
 function uEdit(fld){
   S.uEd=S.uEd||{}; S.uEd[fld]=1; var id=fld==='prep'?'u_prep':'u_learn', e=document.getElementById(id); if(!e) return;
-  var f=e.closest('.field'), r=f.querySelector('.uread'); if(r) r.remove(); var b=f.querySelector('.ulab .chip[onclick^="uEdit"]'); if(b) b.remove();
+  var f=e.closest('.field'), r=f.querySelector('.uread'); if(r) r.remove(); var tb=f.querySelector('.ufmt'); if(tb) tb.style.display=''; var b=f.querySelector('.ulab .chip[onclick^="uEdit"]'); if(b) b.remove();
   e.style.display=''; grow(e,fld==='prep'?96:44); e.focus({preventScroll:true}); e.setSelectionRange(e.value.length,e.value.length);
 }
 function uFocus(on){
@@ -1883,7 +1886,8 @@ function uFocus(on){
   var e=document.getElementById('u_prep'); if(!e) return;
   if(on){e.style.height='';sh.scrollTop=0;e.focus({preventScroll:true});} else grow(e,96);
 }
-function uKey(ev,key){
+function uKey(ev,key,id){
+  if((ev.metaKey||ev.ctrlKey)&&!ev.altKey&&id){var mk={b:'**',i:'_',u:'++'}[ev.key.toLowerCase()]; if(mk){ev.preventDefault();fmtWrap(id,mk);return;}}
   if(ev.key==='Escape'&&document.getElementById('sheet').classList.contains('ufocus')){ev.preventDefault();ev.stopPropagation();uFocus(0);return;}
   if(ev.key==='Enter'&&(ev.metaKey||ev.ctrlKey)){ev.preventDefault();uQuick(key);}
 }
@@ -2011,11 +2015,11 @@ function caseList(){
     +list.map(function(c){return '<div class="crow'+(S.cOpen===c.id?' on':'')+'"'+stBar(c)+' onclick="openCase(\''+esc(c.id)+'\')"><div>'+(c.date?shortDate(c.date):'')+'</div>'
       +'<div>'+stBadges(c)+esc(c.hn)+'<div class="s">'+esc(cName(c.name))+(c.age?' ('+esc(c.age)+')':'')+'</div></div>'
       +'<div>'+(cStdChips(c)||esc(c.postdx||c.dx))+'<div class="s">'+[c.operation,c.manufac,c.staff].filter(Boolean).map(esc).join(' · ')+'</div></div>'
-      +'<div>'+(c.learning?esc(String(c.learning).split('\n')[0]):'<span class="s">—</span>')+'<div>'+tagH(c)+'</div></div><div>'+cStatus(c)+'</div></div>';}).join('')+'</div>';
+      +'<div>'+(c.learning?esc(stripFmt(String(c.learning).split('\n')[0])):'<span class="s">—</span>')+'<div>'+tagH(c)+'</div></div><div>'+cStatus(c)+'</div></div>';}).join('')+'</div>';
   return '<div class="card" style="padding:0;overflow:hidden">'+list.map(function(c){
     return '<div class="ccard"'+stBar(c)+' onclick="openCase(\''+esc(c.id)+'\')"><div class="s">'+stBadges(c)+[c.date?shortDate(c.date):'',esc(c.hn)].filter(Boolean).join(' · ')+'</div>'
       +'<div class="n">'+(cDxOp(c)||'<span class="s">ยังไม่มี Dx</span>')+'</div>'+(cStdChips(c)?'<div>'+cStdChips(c)+'</div>':'')
-      +(c.learning?'<div class="lp">'+esc(String(c.learning).split('\n')[0])+'</div>':'')
+      +(c.learning?'<div class="lp">'+esc(stripFmt(String(c.learning).split('\n')[0]))+'</div>':'')
       +'<div>'+tagH(c)+(c.status?' '+cStatus(c):'')+'</div></div>';}).join('')+'</div>';
 }
 /* ---- หมวดมาตรฐาน (ตามรูปแบบที่ตกลงในตารางเคส EP) ---- */
@@ -2120,7 +2124,7 @@ function caseSheet(msg){
   openSheet('<h3>'+(isNew?'＋ เคสใหม่':'แก้ไขเคส')+'</h3>'
     +'<div class="field"><label>HN</label><div class="cpull"><input id="c_hn" inputmode="numeric" autocomplete="off" value="'+esc(f.hn)+'" onkeydown="if(event.key===\'Enter\'){event.preventDefault();casePull();}"><button class="btn" id="cpb" onclick="casePull()">⤵ ดึง'+(S.wide?'จากตารางเคส':'')+'</button></div><div id="cmsg">'+(msg||'')+'</div></div>'
     +uNote('prep','📝 เตรียมเคส (ก่อนเข้า)','ประวัติ, ECG, imaging, แผน, อุปกรณ์…',uDraft(ck,'prep',f.prep),ck,{hn:f.hn||''})
-    +'<div class="field"><label>⭐ ทำไมน่าสนใจ / Learning point</label><textarea id="c_learning" class="ugrow" oninput="grow(this,96)" rows="4" placeholder="พิมพ์สั้นๆ หรือกดไมค์พูดได้">'+esc(f.learning)+'</textarea></div>'
+    +uNote('learning','⭐ ทำไมน่าสนใจ / Learning point','พิมพ์สั้นๆ หรือกดไมค์พูดได้',uDraft(ck,'learning',f.learning),ck,{hn:f.hn||''})
     +'<div class="field"><label>หมวดมาตรฐาน</label><div id="cstdbox"></div></div>'
     +'<details class="cdet"'+(S.wide||!isNew?' open':'')+'><summary>'+(sum?'<span class="cdx">'+sum+'</span> · ':'')+'▸ รายละเอียด (ชื่อ อายุ Dx Operation…)</summary>'
     +'<div class="row2">'+cInp('date','วันที่','date')+cInp('age','อายุ')+'</div>'+cInp('name','ชื่อ')
@@ -2134,7 +2138,7 @@ function caseSheet(msg){
     +'<div class="field"><label>สถานะ</label><div class="opts">'+CST.map(function(s){return '<button class="'+(f.status===s[0]?'on':'')+'" onclick="cStT(\''+s[0]+'\',this)">'+s[1]+' '+s[2]+'</button>';}).join('')+'</div></div>'
     +'<div class="actions">'+(isNew?'':'<button class="btn danger" onclick="delCase(\''+f.id+'\')">ลบ</button>')+'<button class="btn" onclick="submitCase()">บันทึก</button></div>');
   if(f.id) attLoad(); cStdDraw(); document.getElementById('sheet').classList.remove('ufocus');
-  ['u_prep','c_learning'].forEach(function(i){var e=document.getElementById(i);if(e&&e.offsetParent)grow(e,96);});
+  ['u_prep','u_learn'].forEach(function(i){var e=document.getElementById(i);if(e&&e.offsetParent)grow(e,i==='u_learn'?44:96);});
 }
 function cTagT(b){b.classList.toggle('on');}
 function cTagAdd(inp){var v=inp.value.trim().replace(/,/g,' ');if(!v)return;inp.value='';
@@ -2145,7 +2149,7 @@ function cStT(k,b){S.form.status=S.form.status===k?'':k;[].forEach.call(b.parent
 function caseRead(){
   var f=S.form; f.hn=document.getElementById('c_hn').value.trim();
   CF.forEach(function(x){var el=document.getElementById('c_'+x[0]);if(el)f[x[0]]=el.value.trim();});
-  f.learning=document.getElementById('c_learning').value; var up=document.getElementById('u_prep'); if(up) f.prep=up.value;
+  var ul=document.getElementById('u_learn'); if(ul) f.learning=ul.value; var up=document.getElementById('u_prep'); if(up) f.prep=up.value;
   var ti=document.querySelector('#ctags .ctin'); if(ti) cTagAdd(ti);
   f.tags=[].filter.call(document.querySelectorAll('#ctags button.on'),function(){return 1;}).map(function(b){return b.textContent;}).join(', ');
   return f;
@@ -2368,6 +2372,26 @@ function pSaveAll(id){
   closeSheet();
   if(Object.keys(ch).length){Object.assign(t,ch);render();call('saveTask',Object.assign({id:id},ch)).then(function(){toast('บันทึกแล้ว');});}
   else toast('บันทึกแล้ว');
+}
+/* โน้ตเคส: **หนา** _เฉียง_ ++ขีดเส้นใต้++ ~~ขีดฆ่า~~ (เก็บเป็นข้อความธรรมดาใน Sheet) */
+function fmtLine(h){
+  return h.replace(/\*\*(\S(?:[^\n]*?\S)?)\*\*/g,'<b>$1</b>').replace(/~~(\S(?:[^\n]*?\S)?)~~/g,'<s>$1</s>')
+    .replace(/\+\+(\S(?:[^\n]*?\S)?)\+\+/g,'<u>$1</u>').replace(/(^|[^A-Za-z0-9_])_(\S(?:[^\n_]*?\S)?)_(?![A-Za-z0-9_])/gm,'$1<i>$2</i>');
+}
+function mdNote(v){
+  return String(v||'').split(/(https?:\/\/[^\s]+)/).map(function(x,i){
+    if(i%2) {var u=esc(x);return '<a href="'+u+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">'+u+'</a>';}
+    return fmtLine(esc(x));}).join('').replace(/\n/g,'<br>');
+}
+function stripFmt(v){return String(v||'').replace(/\*\*|~~|\+\+/g,'').replace(/(^|[^A-Za-z0-9_])_(\S(?:[^\n_]*?\S)?)_(?![A-Za-z0-9_])/gm,'$1$2');}
+function fmtWrap(id,a){
+  var el=document.getElementById(id); if(!el) return; var s0=el.selectionStart,e0=el.selectionEnd,v=el.value,sel=v.slice(s0,e0),n=a.length;
+  el.focus();
+  if(v.slice(s0-n,s0)===a&&v.slice(e0,e0+n)===a){ el.setSelectionRange(s0-n,e0+n); ins(sel); el.setSelectionRange(s0-n,e0-n); }
+  else if(sel.length>2*n&&sel.slice(0,n)===a&&sel.slice(-n)===a){ ins(sel.slice(n,-n)); el.setSelectionRange(s0,e0-2*n); }
+  else { var m=/^(\s*)([\s\S]*?)(\s*)$/.exec(sel); ins(m[1]+a+m[2]+a+m[3]); var st=s0+m[1].length+n; el.setSelectionRange(st,st+m[2].length); }
+  el.dispatchEvent(new Event('input'));
+  function ins(t){ if(!(document.execCommand&&document.execCommand('insertText',false,t))) el.setRangeText(t); }
 }
 function linkify(v){return esc(v).replace(/(https?:\/\/[^\s<]+)/g,function(u){return '<a href="'+u+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">'+u+'</a>';}).replace(/\n/g,'<br>');}
 function pNoteEdit(id){S.pnEdit=id;openProject(id);setTimeout(function(){var e=document.getElementById('pnote');if(e){grow(e);e.focus();e.setSelectionRange(e.value.length,e.value.length);}},50);}
