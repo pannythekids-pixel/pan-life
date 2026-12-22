@@ -1725,6 +1725,7 @@ function addMoney(k){
 /* ================= 🫀 Case เก็บไว้ (แท็บ Cases ใน Sheet; ข้อมูลผู้ป่วยอยู่ใน Sheet ส่วนตัวเท่านั้น) ================= */
 function isCaseArea(a){return /case/i.test(String(a||''));}
 /* ✅ ต้องตาม: to do ของเคส = แถวใน Tasks ที่มี case = id เคส (ขึ้นใน To do และเตือนผ่านปฏิทินเหมือน to do ปกติ) */
+function cMedia(c){var n=fileIds(c).length,v=vidList(c).length,a=[];if(n)a.push('📎'+n);if(v)a.push('🎞'+v);return a.join(' · ');}
 function cFuBadge(c){var fu=cFuOf(c.id).filter(function(t){return t.status!=='done';}).length;return fu?' <span class="ub f">✅ ต้องตาม '+fu+'</span>':'';}
 /* MD5 แบบทีละท่อน (ใช้ตรวจว่าไฟล์ใน Drive ตรงกับไฟล์ในเครื่อง) */
 function MD5(){this.h=[1732584193,-271733879,-1732584194,271733878];this.buf=new Uint8Array(64);this.bl=0;this.len=0;this.w=new Int32Array(16);}
@@ -1938,7 +1939,7 @@ function upView(){
     return '<div class="urow'+(S.uOpen===it.key?' on':'')+'"'+stBar(f)+' onclick="openUp(\''+esc(it.key)+'\')"><div class="q">'+esc(r0.queue||'')+'</div><div>'
       +'<div class="s">'+stBadges(f)+esc(it.hn)+(S.wide&&r0.name?' · '+esc(cName(r0.name))+(r0.age?' ('+esc(r0.age)+')':''):'')+'</div>'
       +'<div class="op">'+esc(f.operation||'')+'</div><div>'+cStdChips(f)+(S.wide&&(f.postdx||f.dx)?' <span class="s">'+esc(f.postdx||f.dx)+'</span>':'')+'</div>'
-      +(function(){var fu=sv?cFuOf(sv.id).filter(function(t){return t.status!=='done';}).length:0; return sv&&(sv.prep||sv.learning||fu)?'<div>'+(sv.prep?'<span class="ub">📝 เตรียมแล้ว</span>':'')+(sv.learning?'<span class="ub k">⭐ Point</span>':'')+(fu?'<span class="ub f">✅ ต้องตาม '+fu+'</span>':'')+'</div>':'';})()
+      +(function(){var fu=sv?cFuOf(sv.id).filter(function(t){return t.status!=='done';}).length:0; var md=sv?cMedia(sv):''; return sv&&(sv.prep||sv.learning||fu||md)?'<div>'+(sv.prep?'<span class="ub">📝 เตรียมแล้ว</span>':'')+(sv.learning?'<span class="ub k">⭐ Point</span>':'')+(fu?'<span class="ub f">✅ ต้องตาม '+fu+'</span>':'')+(md?'<span class="ub">'+md+'</span>':'')+'</div>':'';})()
       +'</div><button class="ustar'+(kept?' on':'')+'" onclick="event.stopPropagation();upKeep(\''+esc(it.key)+'\')">'+(kept?'⭐ เก็บแล้ว':'☆ เก็บ')+'</button></div>';}).join('')+'</div>'
     +'<div style="text-align:center;margin-top:10px"><button class="chip" onclick="upLoad(true).then(function(){toast(\'อัปเดตตารางเคสแล้ว\')})">↻ อ่านตารางเคสใหม่</button></div>';
   return h;
@@ -2185,7 +2186,7 @@ function caseList(){
   var list=caseFiltered();
   if(!kc().length) return '<div class="card"><div class="empty">ยังไม่มีเคส · กด ＋ แล้วใส่ HN กด ⤵ ดึง</div></div>';
   if(!list.length) return '<div class="card"><div class="empty">ไม่พบเคสที่ตรงกับตัวกรอง</div></div>';
-  function tagH(c){return cTags(c).map(function(t){return '<span class="ctag">'+esc(t)+'</span>';}).join('')+(fileIds(c).length?' <span class="s">📎'+fileIds(c).length+'</span>':'');}
+  function tagH(c){return cTags(c).map(function(t){return '<span class="ctag">'+esc(t)+'</span>';}).join('')+(cMedia(c)?' <span class="s">'+cMedia(c)+'</span>':'');}
   if(S.wide) return '<div class="card ctbl"><div class="crow chd"><div>วันที่</div><div>HN · ชื่อ</div><div>หมวด · Operation</div><div>⭐ Learning point</div><div>สถานะ</div></div>'
     +list.map(function(c){return '<div class="crow'+(S.cOpen===c.id?' on':'')+'"'+stBar(c)+' onclick="openCase(\''+esc(c.id)+'\')"><div>'+(c.date?shortDate(c.date):'')+'</div>'
       +'<div>'+stBadges(c)+esc(c.hn)+'<div class="s">'+esc(cName(c.name))+(c.age?' ('+esc(c.age)+')':'')+'</div></div>'
