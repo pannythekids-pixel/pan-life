@@ -1821,7 +1821,7 @@ function cFuHtml(cid){
     +'<label class="'+(CFU_D.some(function(d){return addD(S.today,+d[0])===F.d;})?'':'on')+'">🗓 '+(CFU_D.some(function(d){return addD(S.today,+d[0])===F.d;})?'เลือกวัน':shortDate(F.d))+'<input type="date" value="'+esc(F.d)+'" onchange="cFuSet(\'d\',this.value)"></label></div>'
     +'<div class="cfuq">'+CFU_P.map(function(x){return '<button class="'+(!F.t&&F.p===x[0]?'on':'')+'" onclick="cFuSet(\'p\',\''+x[0]+'\')">🔔 '+x[1]+'</button>';}).join('')
     +'<label class="'+(F.t?'on':'')+'">⏰ '+(F.t?esc(F.t):'เวลา')+'<input type="time" value="'+esc(F.t)+'" onchange="cFuSet(\'t\',this.value)"></label></div>'
-    +'<div class="muted" style="font-size:11.5px;margin-top:4px">ขึ้นใน To do วันนั้นและเตือนในปฏิทิน · ข้อความเตือนไม่มีชื่อ/HN คนไข้ อย่าพิมพ์ชื่อคนไข้ในรายการ</div></div>';
+    +'<div class="muted" style="font-size:11.5px;margin-top:4px">ขึ้นใน To do วันนั้นและเตือนในปฏิทิน · ข้อความเตือนบอกประเภทเคส วันที่ และ HN (ไม่มีชื่อคนไข้) · อย่าพิมพ์ชื่อคนไข้ในรายการ</div></div>';
 }
 function pName(p){var x=CFU_P.filter(function(y){return y[0]===p;})[0];return x?x[1]:p;}
 function cFuBox(){return document.getElementById('cfubox');}
