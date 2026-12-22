@@ -226,6 +226,17 @@
   .ufmt{display:flex;gap:4px;margin:0 0 6px;align-items:center}.ufmt button{width:32px;height:28px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;padding:0;cursor:pointer}.ufmt button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}.ufmt small{font-size:11.5px;color:var(--sub);margin-left:6px}
   .uread u{text-decoration-thickness:1.5px;text-underline-offset:2px}
   .uatt .att{width:64px;height:64px}
+  .vrow{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:7px;margin-bottom:7px;cursor:pointer}.vrow.up{cursor:default}
+  .vth{width:64px;height:42px;border-radius:8px;background:linear-gradient(135deg,#3b2a63,#c0395a 55%,#f2a93b);display:grid;place-items:center;color:#fff;font-size:18px;flex:none}
+  .vi{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}.vi small{display:block;color:var(--sub);font-size:12px;margin-top:2px}.vi small.ok{color:#1e8e3e}.vi small.er{color:#C5221F}
+  .vrow .x{width:24px;height:24px;border-radius:50%;border:0;background:var(--fill);color:var(--sub);flex:none;cursor:pointer}
+  .vbar{height:6px;background:var(--fill);border-radius:4px;margin-top:5px;overflow:hidden}.vbar i{display:block;height:100%;background:#3478F6;transition:width .3s}
+  .cfu{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;font-size:14.5px}.cfu .t{flex:1;cursor:pointer}.cfu.dn .t{color:var(--sub);text-decoration:line-through}
+  .cfu .chk{width:20px;height:20px;flex:none;border:2px solid #C7C7CC;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#fff;cursor:pointer}.cfu .chk.done{background:#34A853;border-color:#34A853}
+  .pill.al{background:#FFF4D6;color:#8a6100}.ub.f{background:#E6F4EA;color:#1e7e34}.pill.cpl{background:#FDE8EC;color:#B3264A;cursor:pointer}
+  .cfuadd{display:flex;gap:6px}.cfuadd input{flex:1}
+  .cfuq{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.cfuq button,.cfuq label{position:relative;font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:14px;padding:4px 10px;background:var(--card);color:var(--ink);cursor:pointer}
+  .cfuq .on{background:var(--ink);color:var(--card);border-color:var(--ink)}.cfuq label input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
   .ufh{display:none;align-items:center;gap:8px;margin-bottom:8px}.ufh b{flex:1;font-size:15px}
   #sheet.ufocus #sheetin>*:not(.upf){display:none}#sheet.ufocus .upf>label{display:none}#sheet.ufocus .ufh{display:flex}
   .ued{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);color:var(--ink);font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;outline:none;cursor:text;-webkit-user-modify:read-write}
@@ -737,7 +748,7 @@ var EN_MON = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV',
 function api(fn,args){
   var url=lsGet('pl_url'), key=lsGet('pl_key');
   if(!url||!key) return Promise.reject(new Error('ยังไม่ได้ตั้งค่า'));
-  var wr=!/^(getAll|getCalendar|getFile|stamp|getHolidays|lookupCase|caseDays)$/.test(fn); if(wr){S.wseq=(S.wseq||0)+1;S.wpend=(S.wpend||0)+1;}
+  var wr=!/^(getAll|getCalendar|getFile|stamp|getHolidays|lookupCase|caseDays|driveSpace)$/.test(fn); if(wr){S.wseq=(S.wseq||0)+1;S.wpend=(S.wpend||0)+1;}
   S.pend=(S.pend||0)+1; function done(){S.pend=Math.max(0,S.pend-1); if(wr) S.wpend=Math.max(0,S.wpend-1);}
   return fetch(url,{method:'POST',body:JSON.stringify({key:key,fn:fn,args:args||[]})})
     .then(function(r){return r.json();})
@@ -752,7 +763,7 @@ function waitReal(tmp){
 }
 function call(fn){
   var args = Array.prototype.slice.call(arguments,1), a0=args[0], keys=[];
-  if(isTmp(a0)) keys=[null]; else if(a0&&typeof a0==='object') ['id','parent'].forEach(function(k){if(isTmp(a0[k]))keys.push(k);});
+  if(isTmp(a0)) keys=[null]; else if(a0&&typeof a0==='object') ['id','parent','case'].forEach(function(k){if(isTmp(a0[k]))keys.push(k);});
   if(keys.length) return Promise.all(keys.map(function(k){return waitReal(k?a0[k]:a0);})).then(function(ids){
     if(ids.some(function(x){return !x;})) return '';
     if(keys[0]===null) args[0]=ids[0]; else {var c=Object.assign({},a0); keys.forEach(function(k,i){c[k]=ids[i];}); args[0]=c;}
@@ -1266,6 +1277,7 @@ function taskRow(t,withChildren,grip){
   if(t.time) meta.push('🕐 '+tmTxt(t)+(t.span==='cont'&&t.end_date>t.date?' <span class="muted">(เริ่ม–จบ)</span>':''));
   if(fileIds(t).length) meta.push('📎'+fileIds(t).length);
   if((t.money==='in'||t.money==='out')&&amt(t)) meta.push('<span class="pill" style="color:'+(t.money==='in'?'#2E9E4F':'#D64545')+';font-weight:600">'+(t.money==='in'?'+':'−')+baht(amt(t))+'</span>');
+  if(t.case){var cs0=byId(S.cases||[],t.case); meta.push('<span class="pill cpl" onclick="event.stopPropagation();openCase(\''+esc(t.case)+'\')">🫀 '+esc(caseLabel(cs0))+'</span>'); c=null;}
   if(c&&!(S.view==='tasks'&&S.taskMode==='cat')) meta.push('<span class="pill">'+c.emoji+' '+esc(c.name)+'</span>');
   if(t.due){var dd=daysBetween(S.today,t.due);meta.push('<span class="pill'+(dd<0&&!done?' over':'')+'">ส่ง '+shortDate(t.due)+'</span>');}
   else if(t.date && lastDay(t)<S.today && !done) meta.push('<span class="pill over">ค้างจาก '+shortDate(lastDay(t))+'</span>');
@@ -1712,6 +1724,121 @@ function addMoney(k){
 }
 /* ================= 🫀 Case เก็บไว้ (แท็บ Cases ใน Sheet; ข้อมูลผู้ป่วยอยู่ใน Sheet ส่วนตัวเท่านั้น) ================= */
 function isCaseArea(a){return /case/i.test(String(a||''));}
+/* ✅ ต้องตาม: to do ของเคส = แถวใน Tasks ที่มี case = id เคส (ขึ้นใน To do และเตือนผ่านปฏิทินเหมือน to do ปกติ) */
+function cFuBadge(c){var fu=cFuOf(c.id).filter(function(t){return t.status!=='done';}).length;return fu?' <span class="ub f">✅ ต้องตาม '+fu+'</span>':'';}
+/* MD5 แบบทีละท่อน (ใช้ตรวจว่าไฟล์ใน Drive ตรงกับไฟล์ในเครื่อง) */
+function MD5(){this.h=[1732584193,-271733879,-1732584194,271733878];this.buf=new Uint8Array(64);this.bl=0;this.len=0;this.w=new Int32Array(16);}
+MD5.K=(function(){var k=[];for(var i=0;i<64;i++)k[i]=(Math.abs(Math.sin(i+1))*4294967296)|0;return k;})();
+MD5.S=[7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+MD5.prototype.blk=function(b,o){var w=this.w,K=MD5.K,S=MD5.S,i;for(i=0;i<16;i++)w[i]=b[o+i*4]|(b[o+i*4+1]<<8)|(b[o+i*4+2]<<16)|(b[o+i*4+3]<<24);
+  var a=this.h[0],B=this.h[1],c=this.h[2],d=this.h[3],f,g,t;
+  for(i=0;i<64;i++){if(i<16){f=(B&c)|(~B&d);g=i;}else if(i<32){f=(d&B)|(~d&c);g=(5*i+1)&15;}else if(i<48){f=B^c^d;g=(3*i+5)&15;}else{f=c^(B|~d);g=(7*i)&15;}
+    t=d;d=c;c=B;var x=(a+f+K[i]+w[g])|0;B=(B+((x<<S[i])|(x>>>(32-S[i]))))|0;a=t;}
+  this.h[0]=(this.h[0]+a)|0;this.h[1]=(this.h[1]+B)|0;this.h[2]=(this.h[2]+c)|0;this.h[3]=(this.h[3]+d)|0;};
+MD5.prototype.append=function(ab){var b=ab instanceof Uint8Array?ab:new Uint8Array(ab),n=b.length,i=0;this.len+=n;
+  if(this.bl){while(i<n&&this.bl<64)this.buf[this.bl++]=b[i++];if(this.bl<64)return this;this.blk(this.buf,0);this.bl=0;}
+  for(;i+64<=n;i+=64)this.blk(b,i);while(i<n)this.buf[this.bl++]=b[i++];return this;};
+MD5.prototype.hex=function(){var bits=this.len*8,p=new Uint8Array(((this.bl<56)?56:120)-this.bl);p[0]=0x80;
+  var L=new Uint8Array(8),lo=bits>>>0,hi=Math.floor(bits/4294967296);for(var i=0;i<4;i++){L[i]=(lo>>>(8*i))&255;L[i+4]=(hi>>>(8*i))&255;}
+  var len=this.len;this.append(p);this.append(L);this.len=len;var s='';for(i=0;i<4;i++)for(var j=0;j<4;j++)s+=('0'+((this.h[i]>>>(8*j))&255).toString(16)).slice(-2);return s;};
+
+/* 🎞 วิดีโอเคส: ส่งตรงจากเบราว์เซอร์เข้า Drive ทีละท่อน 8 MB แล้วให้ Code.gs ตรวจขนาด + MD5 ก่อนผูกกับเคส */
+S.vup={}; var VCH=8*1024*1024;
+function vidList(c){return String((c&&c.videos)||'').split('\n').filter(Boolean).map(function(l){var a=l.split('\t');return {id:a[0],name:a[1]||'video',size:+a[2]||0};});}
+function mb(n){return n>=1e9?(n/1e9).toFixed(2)+' GB':Math.max(0.1,n/1e6).toFixed(n<1e7?1:0)+' MB';}
+function vidBlock(c){
+  if(!c||!c.id||isTmp(String(c.id))) return '';
+  return '<div class="field" id="vids" data-c="'+esc(c.id)+'">'+vidHtml(c)+'</div>';
+}
+function vidHtml(c){
+  var up=(S.vup[c.id]||[]).filter(function(u){return u.st!=='ok';}), vs=vidList(c);
+  return '<label class="ulab">🎞 วิดีโอ (3D map, Flu)<span class="sp"></span><label class="chip" style="cursor:pointer;position:relative">＋ อัปโหลดวิดีโอ<input type="file" accept="video/*,.mp4,.mov,.m4v" multiple style="position:absolute;inset:0;opacity:0;width:100%" onchange="vidPick(\''+esc(c.id)+'\',this)"></label></label>'
+    +vs.map(function(v){return '<div class="vrow" onclick="vidOpen(\''+esc(v.id)+'\')"><div class="vth">▶</div><div class="vi">'+esc(v.name)+'<small class="ok">✓ อยู่ใน Drive แล้ว · '+mb(v.size)+' · ตรวจไฟล์ตรงกัน ลบในเครื่องได้</small></div><button class="x" title="ลบวิดีโอ" onclick="event.stopPropagation();vidDel(\''+esc(c.id)+'\',\''+esc(v.id)+'\')">✕</button></div>';}).join('')
+    +up.map(function(u){var pc=u.size?Math.floor(100*u.sent/u.size):0;
+      return '<div class="vrow up"><div class="vth" style="background:linear-gradient(135deg,#333,#777)">▶</div><div class="vi">'+esc(u.name)
+        +'<small'+(u.st==='err'?' class="er"':'')+'>'+(u.st==='err'?'❌ ไม่สำเร็จ: '+esc(u.err)+' · ไฟล์ในเครื่องยังอยู่ อย่าเพิ่งลบ':u.st==='chk'?'กำลังตรวจไฟล์ใน Drive…':u.st==='wait'?'รอคิว · '+mb(u.size):'กำลังอัปโหลด '+pc+'% · '+mb(u.sent)+' / '+mb(u.size)+' · อย่าเพิ่งปิดแอป')+'</small>'
+        +(u.st==='up'||u.st==='chk'?'<div class="vbar"><i style="width:'+pc+'%"></i></div>':'')+'</div>'+(u.st==='err'?'<button class="x" onclick="vidClr(\''+esc(c.id)+'\')">✕</button>':'')+'</div>';}).join('')
+    +'<div class="muted" style="font-size:11.5px;margin-top:4px">แตะวิดีโอ = เปิดดูใน Google Drive'+(S.dsp?' · Drive เหลือ '+mb(Math.max(0,S.dsp.limit-S.dsp.used))+' จาก '+mb(S.dsp.limit):'')+(S.wide?'':' · บน iPhone เลือกไฟล์จาก "เลือกไฟล์" (Files) จะได้ไฟล์ต้นฉบับ ไม่ถูกบีบอัด')+'</div>';
+}
+function vidDraw(cid){var b=document.getElementById('vids'); if(!b||b.dataset.c!==String(cid)) return; var c=byId(S.cases||[],cid); if(c) b.innerHTML=vidHtml(c);}
+function vidSpace(cid){ if(S.dspAt&&Date.now()-S.dspAt<300000) return; S.dspAt=Date.now(); api('driveSpace').then(function(j){S.dsp=JSON.parse(j);vidDraw(cid);}).catch(function(){S.dspAt=0;}); }
+function vidOpen(id){window.open('https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view','_blank','noopener');}
+function vidClr(cid){S.vup[cid]=(S.vup[cid]||[]).filter(function(u){return u.st!=='err';});vidDraw(cid);}
+function vidDel(cid,id){ if(!confirm('ลบวิดีโอนี้? (ไปอยู่ในถังขยะของ Google Drive กู้คืนได้ 30 วัน)')) return;
+  api('deleteVideo',[cid,id]).then(function(v){var c=byId(S.cases,cid); if(c) c.videos=v; vidDraw(cid); render(); toast('ลบวิดีโอแล้ว');}).catch(function(e){toast('ลบไม่สำเร็จ: '+e.message);}); }
+function vidBusy(){return Object.keys(S.vup).some(function(k){return S.vup[k].some(function(u){return u.st==='up'||u.st==='wait'||u.st==='chk';});});}
+window.addEventListener('beforeunload',function(e){if(vidBusy()){e.preventDefault();e.returnValue='กำลังอัปโหลดวิดีโอ';return e.returnValue;}});
+function vidPick(cid,inp){
+  var fs=[].slice.call(inp.files||[]); inp.value=''; if(!fs.length) return;
+  var bad=fs.filter(function(f){return !/^video\//.test(f.type)&&!/\.(mp4|mov|m4v)$/i.test(f.name);}); if(bad.length) return toast('รับเฉพาะไฟล์วิดีโอ');
+  if(S.dsp){var need=fs.reduce(function(a,f){return a+f.size;},0); if(need>S.dsp.limit-S.dsp.used&&!confirm('ที่ว่างใน Drive อาจไม่พอ (เหลือ '+mb(S.dsp.limit-S.dsp.used)+' ต้องใช้ '+mb(need)+') ลองต่อไหม?')) return;}
+  S.vup[cid]=S.vup[cid]||[]; fs.forEach(function(f){S.vup[cid].push({f:f,name:f.name,size:f.size,sent:0,st:'wait'});}); vidDraw(cid);
+  if(!S.vq) S.vq=Promise.resolve();
+  fs.forEach(function(f){var u=S.vup[cid].filter(function(x){return x.f===f;})[0]; S.vq=S.vq.then(function(){return vidOne(cid,u);});});
+}
+function vidXhr(url,off,end,size,blob,u,cid){ // ส่ง 1 ท่อน คืน {done,file} หรือ {next}
+  return new Promise(function(res,rej){var x=new XMLHttpRequest(); x.open('PUT',url,true);
+    x.setRequestHeader('Content-Range',blob?'bytes '+off+'-'+(end-1)+'/'+size:'bytes */'+size);
+    if(blob) x.upload.onprogress=function(e){u.sent=off+e.loaded;vidDraw(cid);};
+    x.onload=function(){ if(x.status===200||x.status===201){try{res({done:1,file:JSON.parse(x.responseText)});}catch(e){rej(new Error('Drive ตอบกลับแปลก'));}}
+      else if(x.status===308){var r=x.getResponseHeader('Range'), m=/bytes=0-(\d+)/.exec(r||''); res({next:m?+m[1]+1:(blob?end:0),hasRange:!!m});}
+      else rej(new Error('Drive ตอบ '+x.status+(x.status===404||x.status===410?' (ช่องอัปโหลดหมดอายุ)':'')));};
+    x.onerror=function(){rej(new Error('เน็ตหลุด'));}; x.ontimeout=x.onerror; x.timeout=10*60*1000;
+    x.send(blob||null);});
+}
+function vidOne(cid,u){
+  var f=u.f, size=f.size, md5=new MD5(), hashed=0, off=0, url, tries=0; u.st='up'; vidDraw(cid);
+  function hashTo(n){ if(n<=hashed) return Promise.resolve(); return f.slice(hashed,n).arrayBuffer().then(function(b){md5.append(b);hashed=n;}); }
+  function step(){
+    if(off>=size&&size>0) return Promise.reject(new Error('Drive ยังไม่ยืนยันว่าได้ไฟล์ครบ'));
+    var end=Math.min(size,off+VCH), blob=f.slice(off,end);
+    return hashTo(end).then(function(){return vidXhr(url,off,end,size,blob,u,cid);}).then(function(r){
+      tries=0; if(r.done) return r.file; off=r.next; u.sent=off; vidDraw(cid); return step();
+    },function(e){ if(++tries>6) throw e; u.err=e.message;
+      return new Promise(function(ok){setTimeout(ok,Math.min(30000,1500*Math.pow(2,tries)));}).then(function(){return vidXhr(url,0,0,size,null,u,cid);})
+        .then(function(r){ if(r.done) return r.file; off=r.hasRange?r.next:0; return step(); },function(){return step();}); });
+  }
+  return api('startVideo',[cid,f.name,f.type||'video/mp4',size]).then(function(x){url=x; return size?step():vidXhr(url,0,0,0,null,u,cid).then(function(r){return r.file;});})
+    .then(function(file){ return hashTo(size).then(function(){ u.st='chk'; u.sent=size; vidDraw(cid); return api('finishVideo',[cid,file.id,size,md5.hex()]); }); })
+    .then(function(j){ j=JSON.parse(j); var c=byId(S.cases,cid); if(c) c.videos=j.videos; u.st='ok'; u.f=null; S.dspAt=0; vidSpace(cid); vidDraw(cid); render(); toast('✓ '+u.name+' อยู่ใน Drive แล้ว ตรวจไฟล์ตรงกัน'); })
+    .catch(function(e){ u.st='err'; u.err=(e&&e.message)||String(e); vidDraw(cid); if(/ไม่รู้จักคำสั่ง/.test(u.err)) u.err='ต้องวาง Code.gs ใหม่และ Deploy ก่อน'; vidDraw(cid); });
+}
+function caseLabel(c){return c?('เคส '+(c.date?shortDate(String(c.date)):'')+(c.queue?' '+c.queue:'')).trim():'เคส';}
+function caseCatName(){var a=AREAS.filter(isCaseArea)[0]; return a||'';}
+function cFuOf(cid){if(!cid) return []; var ids=[String(cid)], c=byId(S.cases||[],cid); if(c){ids.push(String(c.id)); if(c._tid) ids.push(c._tid);}
+  return S.tasks.filter(function(t){return t.case&&ids.indexOf(String(t.case))>=0;}).sort(function(a,b){return (a.status==='done')-(b.status==='done')||String(a.date||'9').localeCompare(String(b.date||'9'));});}
+var CFU_D=[['0','วันนี้'],['1','พรุ่งนี้'],['3','+3 วัน'],['7','+1 สัปดาห์']], CFU_P=[['ช','เช้า'],['ก','กลางวัน'],['ย','เย็น'],['ด','ดึก']];
+function cFuHtml(cid){
+  var F=S.cfu=S.cfu||{d:addD(S.today,1),p:'ช',t:''}, list=cFuOf(cid), left=list.filter(function(t){return t.status!=='done';}).length;
+  return '<div class="field"><label class="ulab">✅ ต้องตาม<span class="sp"></span>'+(left?'<span class="muted" style="font-size:12px">ค้าง '+left+'</span>':'')+'</label>'
+    +list.map(function(t){var dn=t.status==='done', late=!dn&&t.date&&t.date<S.today;
+      return '<div class="cfu'+(dn?' dn':'')+'"><span class="chk'+(dn?' done':'')+'" onclick="cFuTick(\''+t.id+'\')">'+(dn?'✓':'')+'</span>'
+        +'<span class="t" onclick="cFuOpen(\''+t.id+'\')">'+esc(t.task)+'</span>'
+        +(t.date?'<span class="pill'+(late?' over':'')+'">'+(late?'ค้าง ':'🗓 ')+shortDate(t.date)+'</span>':'')
+        +(dn?'':(t.time?'<span class="pill al">🔔 '+esc(t.time)+'</span>':(t.period?'<span class="pill al">🔔 '+pName(t.period)+'</span>':'')))+'</div>';}).join('')
+    +'<div class="cfuadd"><input id="cfu_in" autocomplete="off" enterkeyhint="done" placeholder="＋ เพิ่มสิ่งที่ต้องตาม… เช่น ขอ file 3D map" onkeydown="if(event.key===\'Enter\'&&!event.isComposing){event.preventDefault();cFuAdd();}"><button class="chip" onclick="cFuAdd()">เพิ่ม</button></div>'
+    +'<div class="cfuq">'+CFU_D.map(function(d){var v=addD(S.today,+d[0]);return '<button class="'+(F.d===v?'on':'')+'" onclick="cFuSet(\'d\',\''+v+'\')">'+d[1]+'</button>';}).join('')
+    +'<label class="'+(CFU_D.some(function(d){return addD(S.today,+d[0])===F.d;})?'':'on')+'">🗓 '+(CFU_D.some(function(d){return addD(S.today,+d[0])===F.d;})?'เลือกวัน':shortDate(F.d))+'<input type="date" value="'+esc(F.d)+'" onchange="cFuSet(\'d\',this.value)"></label></div>'
+    +'<div class="cfuq">'+CFU_P.map(function(x){return '<button class="'+(!F.t&&F.p===x[0]?'on':'')+'" onclick="cFuSet(\'p\',\''+x[0]+'\')">🔔 '+x[1]+'</button>';}).join('')
+    +'<label class="'+(F.t?'on':'')+'">⏰ '+(F.t?esc(F.t):'เวลา')+'<input type="time" value="'+esc(F.t)+'" onchange="cFuSet(\'t\',this.value)"></label></div>'
+    +'<div class="muted" style="font-size:11.5px;margin-top:4px">ขึ้นใน To do วันนั้นและเตือนในปฏิทิน · ข้อความเตือนไม่มีชื่อ/HN คนไข้ อย่าพิมพ์ชื่อคนไข้ในรายการ</div></div>';
+}
+function pName(p){var x=CFU_P.filter(function(y){return y[0]===p;})[0];return x?x[1]:p;}
+function cFuBox(){return document.getElementById('cfubox');}
+function cFuCid(){var b=cFuBox(); if(!b) return null; if(b.dataset.c!=null) return b.dataset.c||null; var it=upFind(b.dataset.k); return it&&it.saved?it.saved.id:null;}
+function cFuDraw(){var b=cFuBox(); if(!b) return; var v=(document.getElementById('cfu_in')||{}).value||''; b.innerHTML=cFuHtml(cFuCid()); var i=document.getElementById('cfu_in'); if(i&&v) i.value=v;}
+function cFuSet(k,v){S.cfu=S.cfu||{}; if(k==='t'){S.cfu.t=v;} else if(k==='p'){S.cfu.p=v;S.cfu.t='';} else S.cfu.d=v||S.today; cFuDraw();}
+function cFuAdd(){
+  var i=document.getElementById('cfu_in'), v=i&&i.value.trim(); if(!v) return toast('พิมพ์สิ่งที่ต้องตามก่อนครับ');
+  var b=cFuBox(), cid;
+  if(b.dataset.c!=null){ cid=b.dataset.c; if(!cid){ var row=caseCommit(); if(!row) return; cid=row.id; b.dataset.c=cid; S.form=row; S.cOpen=row.id; } }
+  else { var it=upFind(b.dataset.k); if(!it) return; var sv=it.saved||upSave(it,{},true); it.saved=sv; cid=sv.id; }
+  var F=S.cfu||{}, t={task:v,category:caseCatName(),case:cid,date:F.d||addD(S.today,1),period:F.t?'':(F.p||'ช'),time:F.t||'',status:'todo',quadrant:'Q1'};
+  saveTask(t); i.value=''; cFuDraw(); var i2=document.getElementById('cfu_in'); if(i2) i2.focus({preventScroll:true});
+}
+function cFuTick(id){toggleTask(id); cFuDraw();}
+function cFuOpen(id){var b=cFuBox(); S.retCase=b&&b.dataset.c!=null?{id:cFuCid()}:{k:b&&b.dataset.k}; openTask(byId(S.tasks,id));}
+function backCase(){var r=S.retCase; S.retCase=null; if(!r) return false; if(r.k&&upFind(r.k)){openUp(r.k);return true;} if(r.id&&byId(S.cases||[],r.id)){openCase(r.id);return true;} return false;}
 function kc(){return (S.cases||[]).filter(function(c){return c.kept!=='no'&&c.kept!=='cfg';});}
 /* ---- สีตาม staff: ค่าตั้งต้น + สีที่ Pan ตั้งเอง (เก็บเป็นแถวพิเศษใน Cases: kept=cfg, tags="S:#hex, Ab:#hex") ---- */
 var STAFF0=[['S','#E5604F'],['Ab','#F2A93B'],['W','#34A853'],['Ar','#4F8DF5']];
@@ -1811,7 +1938,7 @@ function upView(){
     return '<div class="urow'+(S.uOpen===it.key?' on':'')+'"'+stBar(f)+' onclick="openUp(\''+esc(it.key)+'\')"><div class="q">'+esc(r0.queue||'')+'</div><div>'
       +'<div class="s">'+stBadges(f)+esc(it.hn)+(S.wide&&r0.name?' · '+esc(cName(r0.name))+(r0.age?' ('+esc(r0.age)+')':''):'')+'</div>'
       +'<div class="op">'+esc(f.operation||'')+'</div><div>'+cStdChips(f)+(S.wide&&(f.postdx||f.dx)?' <span class="s">'+esc(f.postdx||f.dx)+'</span>':'')+'</div>'
-      +(sv&&(sv.prep||sv.learning)?'<div>'+(sv.prep?'<span class="ub">📝 เตรียมแล้ว</span>':'')+(sv.learning?'<span class="ub k">⭐ Point</span>':'')+'</div>':'')
+      +(function(){var fu=sv?cFuOf(sv.id).filter(function(t){return t.status!=='done';}).length:0; return sv&&(sv.prep||sv.learning||fu)?'<div>'+(sv.prep?'<span class="ub">📝 เตรียมแล้ว</span>':'')+(sv.learning?'<span class="ub k">⭐ Point</span>':'')+(fu?'<span class="ub f">✅ ต้องตาม '+fu+'</span>':'')+'</div>':'';})()
       +'</div><button class="ustar'+(kept?' on':'')+'" onclick="event.stopPropagation();upKeep(\''+esc(it.key)+'\')">'+(kept?'⭐ เก็บแล้ว':'☆ เก็บ')+'</button></div>';}).join('')+'</div>'
     +'<div style="text-align:center;margin-top:10px"><button class="chip" onclick="upLoad(true).then(function(){toast(\'อัปเดตตารางเคสแล้ว\')})">↻ อ่านตารางเคสใหม่</button></div>';
   return h;
@@ -1855,14 +1982,15 @@ function openUp(key){
     +'<div class="craw" style="margin-bottom:10px">'+it.rows.map(function(r){return esc([r.postdx||r.dx,r.operation,r.manufac,r.staff?'Staff '+r.staff:'',r.remark].filter(Boolean).join(' · '));}).join('<br>')+'</div>'
     +uNote('prep','📝 เตรียมเคส (ก่อนเข้า)','ประวัติ, ECG, imaging, แผน, อุปกรณ์…',pv,key,it)
     +uNote('learning','⭐ Point ที่ได้ (หลังเข้า)','เรียนรู้อะไรจากเคสนี้',lv,key,it)
-    +(sv&&!isTmp(String(sv.id))?'<div class="uatt">'+attBlock(sv)+'</div>':'<div class="field muted" style="font-size:12.5px">📎 แนบรูปได้หลังบันทึกโน้ตครั้งแรก</div>')
+    +'<div id="cfubox" data-k="'+esc(key)+'">'+cFuHtml(sv&&sv.id)+'</div>'
+    +(sv&&!isTmp(String(sv.id))?'<div class="uatt">'+attBlock(sv)+'</div>'+vidBlock(sv):'<div class="field muted" style="font-size:12.5px">📎 แนบรูปได้หลังบันทึกโน้ตครั้งแรก</div>')
     +'<div class="actions">'+(sv?'<button class="btn" style="background:var(--card);color:var(--ink);border:1px solid var(--line)" onclick="upFull(\''+esc(key)+'\')">เปิดแบบเต็ม</button>':'')
     +'<button class="btn" style="'+(kept?'':'background:var(--gold);color:#1C1C1E')+'" onclick="upSubmit(\''+esc(key)+'\','+(kept?'0':'1')+')">'+(kept?'บันทึก':'⭐ บันทึก + เก็บเคสนี้')+'</button>'
     +(kept?'':'<button class="btn" onclick="upSubmit(\''+esc(key)+'\',0)">บันทึกโน้ต</button>')+'</div>');
   document.getElementById('sheet').classList.remove('ufocus');
   ['u_prep','u_learn'].forEach(function(i){var e=document.getElementById(i);if(e&&e.offsetParent)grow(e,i==='u_learn'?44:96);});
   if(rec) toast('กู้ร่างที่ยังไม่ได้บันทึกกลับมาแล้ว');
-  if(sv) attLoad(); if(S.wide) render();
+  if(sv){ attLoad(); if(!isTmp(String(sv.id))) vidSpace(sv.id); } if(S.wide) render();
 }
 /* ช่องโน้ตเคส: มีเนื้อหาแล้วเปิดเป็นโหมดอ่าน (เต็มทุกบรรทัด) · แก้ = ช่องยืดตามเนื้อหา · ร่างเก็บในเครื่องกันหาย */
 function uNote(fld,lab,ph,v,key,it){
@@ -2062,11 +2190,11 @@ function caseList(){
     +list.map(function(c){return '<div class="crow'+(S.cOpen===c.id?' on':'')+'"'+stBar(c)+' onclick="openCase(\''+esc(c.id)+'\')"><div>'+(c.date?shortDate(c.date):'')+'</div>'
       +'<div>'+stBadges(c)+esc(c.hn)+'<div class="s">'+esc(cName(c.name))+(c.age?' ('+esc(c.age)+')':'')+'</div></div>'
       +'<div>'+(cStdChips(c)||esc(c.postdx||c.dx))+'<div class="s">'+[c.operation,c.manufac,c.staff].filter(Boolean).map(esc).join(' · ')+'</div></div>'
-      +'<div>'+(c.learning?esc(stripFmt(String(c.learning).split('\n')[0])):'<span class="s">—</span>')+'<div>'+tagH(c)+'</div></div><div>'+cStatus(c)+'</div></div>';}).join('')+'</div>';
+      +'<div>'+(c.learning?esc(stripFmt(String(c.learning).split('\n')[0])):'<span class="s">—</span>')+'<div>'+tagH(c)+cFuBadge(c)+'</div></div><div>'+cStatus(c)+'</div></div>';}).join('')+'</div>';
   return '<div class="card" style="padding:0;overflow:hidden">'+list.map(function(c){
     return '<div class="ccard"'+stBar(c)+' onclick="openCase(\''+esc(c.id)+'\')"><div class="s">'+stBadges(c)+[c.date?shortDate(c.date):'',esc(c.hn)].filter(Boolean).join(' · ')+'</div>'
       +'<div class="n">'+(cDxOp(c)||'<span class="s">ยังไม่มี Dx</span>')+'</div>'+(cStdChips(c)?'<div>'+cStdChips(c)+'</div>':'')
-      +(c.learning?'<div class="lp">'+esc(stripFmt(String(c.learning).split('\n')[0]))+'</div>':'')
+      +(c.learning?'<div class="lp">'+esc(stripFmt(String(c.learning).split('\n')[0]))+'</div>':'')+(cFuBadge(c)?'<div>'+cFuBadge(c)+'</div>':'')
       +'<div>'+tagH(c)+(c.status?' '+cStatus(c):'')+'</div></div>';}).join('')+'</div>';
 }
 /* ---- หมวดมาตรฐาน (ตามรูปแบบที่ตกลงในตารางเคส EP) ---- */
@@ -2172,6 +2300,7 @@ function caseSheet(msg){
     +'<div class="field"><label>HN</label><div class="cpull"><input id="c_hn" inputmode="numeric" autocomplete="off" value="'+esc(f.hn)+'" onkeydown="if(event.key===\'Enter\'){event.preventDefault();casePull();}"><button class="btn" id="cpb" onclick="casePull()">⤵ ดึง'+(S.wide?'จากตารางเคส':'')+'</button></div><div id="cmsg">'+(msg||'')+'</div></div>'
     +uNote('prep','📝 เตรียมเคส (ก่อนเข้า)','ประวัติ, ECG, imaging, แผน, อุปกรณ์…',uDraft(ck,'prep',f.prep),ck,{hn:f.hn||''})
     +uNote('learning','⭐ ทำไมน่าสนใจ / Learning point','พิมพ์สั้นๆ หรือกดไมค์พูดได้',uDraft(ck,'learning',f.learning),ck,{hn:f.hn||''})
+    +'<div id="cfubox" data-c="'+esc(f.id||'')+'">'+cFuHtml(f.id)+'</div>'
     +'<div class="field"><label>หมวดมาตรฐาน</label><div id="cstdbox"></div></div>'
     +'<details class="cdet"'+(S.wide||!isNew?' open':'')+'><summary>'+(sum?'<span class="cdx">'+sum+'</span> · ':'')+'▸ รายละเอียด (ชื่อ อายุ Dx Operation…)</summary>'
     +'<div class="row2">'+cInp('date','วันที่','date')+cInp('age','อายุ')+'</div>'+cInp('name','ชื่อ')
@@ -2179,12 +2308,12 @@ function caseSheet(msg){
     +'<div class="row2">'+cInp('operation','Operation')+cInp('manufac','Manufac.')+'</div>'
     +'<div class="row2">'+cInp('staff','Staff')+cInp('fellow','Fellow')+cInp('queue','Queue')+'</div>'
     +cInp('remark','Remark')+'</details>'
-    +(f.id?attBlock(f):'<div class="field"><label>📎 รูป ECG / EGM / fluoro / map</label><label class="chip" style="display:inline-block;cursor:pointer">＋ เพิ่มรูป<input type="file" accept="image/*" multiple style="display:none" onchange="caseNewPics(this)"></label> <span class="muted" style="font-size:12px">ระบบจะบันทึกเคสให้ก่อน แล้วแนบรูป</span></div>')
+    +(f.id?attBlock(f)+vidBlock(f):'<div class="field"><label>📎 รูป ECG / EGM / fluoro / map</label><label class="chip" style="display:inline-block;cursor:pointer">＋ เพิ่มรูป<input type="file" accept="image/*" multiple style="display:none" onchange="caseNewPics(this)"></label> <span class="muted" style="font-size:12px">ระบบจะบันทึกเคสให้ก่อน แล้วแนบรูป</span></div>')
     +'<div class="field"><label>แท็ก</label><div class="opts" id="ctags">'+pool.map(function(t){return '<button class="'+(tags.indexOf(t)>=0?'on':'')+'" onclick="cTagT(this)">'+esc(t)+'</button>';}).join('')
     +'<input class="ctin" placeholder="+ แท็ก" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cTagAdd(this);}" onblur="cTagAdd(this)"></div></div>'
     +'<div class="field"><label>สถานะ</label><div class="opts">'+CST.map(function(s){return '<button class="'+(f.status===s[0]?'on':'')+'" onclick="cStT(\''+s[0]+'\',this)">'+s[1]+' '+s[2]+'</button>';}).join('')+'</div></div>'
     +'<div class="actions">'+(isNew?'':'<button class="btn danger" onclick="delCase(\''+f.id+'\')">ลบ</button>')+'<button class="btn" onclick="submitCase()">บันทึก</button></div>');
-  if(f.id) attLoad(); cStdDraw(); document.getElementById('sheet').classList.remove('ufocus');
+  if(f.id){ attLoad(); vidSpace(f.id); } cStdDraw(); document.getElementById('sheet').classList.remove('ufocus');
   ['u_prep','u_learn'].forEach(function(i){var e=document.getElementById(i);if(e&&e.offsetParent)grow(e,i==='u_learn'?44:96);});
 }
 function cTagT(b){b.classList.toggle('on');}
@@ -2242,9 +2371,9 @@ function caseCommit(){
   var f=caseRead(); if(!f.hn&&!f.dx&&!f.learning) { toast('ใส่ HN หรือ Dx ก่อนครับ'); return null; }
   if(!f.ctype&&(f.dx||f.postdx||f.operation)) Object.assign(f,caseAuto(f));
   if(f.id&&uClash(f.prep,f.learning)) return null; uBaseSet(f.prep,f.learning);
-  var tmp=!f.id; S.cases=S.cases||[]; var o0=tmp?null:byId(S.cases,f.id); if(o0) f.files=o0.files||'';
+  var tmp=!f.id; S.cases=S.cases||[]; var o0=tmp?null:byId(S.cases,f.id); if(o0){ f.files=o0.files||''; f.videos=o0.videos||''; f.folder=o0.folder||''; }
   if(tmp){f.id='tmp'+Date.now();f._tid=f.id;f.added=S.today;S.cases.push(f);} else Object.assign(o0||{},f);
-  var row=tmp?f:byId(S.cases,f.id), p=Object.assign({},f); delete p._tid; if(tmp) delete p.id;
+  var row=tmp?f:byId(S.cases,f.id), p=Object.assign({},f); delete p._tid; if(tmp) delete p.id; delete p.files; delete p.videos; delete p.folder; // รูป/วิดีโอ/โฟลเดอร์ บันทึกแยกเอง ห้ามฟอร์มเขียนทับ
   call('saveCase',p).then(function(id){if(tmp&&id){row.id=id;} render(); toast('บันทึกเคสแล้ว');})
     .catch(function(e){if(/ไม่รู้จักคำสั่ง/.test(e.message)) toast('ต้องวาง Code.gs ใหม่และ Deploy ก่อน');});
   return row;
@@ -2530,7 +2659,7 @@ function attUpload(tid,files){
   files.forEach(function(f){
     S.attQ=S.attQ.then(function(){return prepImg(f);}).then(function(p){
       var nm=new Date().toISOString().slice(0,10)+'_'+String((attObj(tid)||{}).task||(attObj(tid)||{}).hn||'pic').replace(/[\\/:*?"<>|]/g,'').slice(0,30)+'.'+p.ext;
-      return call('uploadFile',nm,p.mime,p.b64);
+      return call('uploadFile',nm,p.mime,p.b64,attFn(tid)==='saveCase'?tid:'');
     }).then(function(fid){
       if(!fid) throw new Error('ไม่ได้รับไฟล์คืน'); var t=attObj(tid); t.files=fileIds(t).concat([fid]).join(',');
       return call(attFn(tid),{id:tid,files:t.files}).then(function(){okN++;attRefresh(tid);render();});
@@ -2709,7 +2838,7 @@ function submitTask(){
   f.remind=remindVal(f); delete f._rm;
   f.money=document.getElementById('f_money').value; f.amount=String(document.getElementById('f_amount').value).replace(/[,฿\s]/g,'');
   f.status=f.status||'todo';
-  var rp=S.retProj; saveTask(f); if(!backProj(rp)) closeSheet();
+  var rp=S.retProj; saveTask(f); if(!backProj(rp)&&!backCase()) closeSheet();
 }
 /* กลับไปแผงโปรเจกต์เดิม ตรงหัวข้อ To do */
 function backProj(pid){
