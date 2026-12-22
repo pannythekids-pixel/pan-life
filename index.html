@@ -1847,7 +1847,7 @@ function upKeep(key){var it=upFind(key), kept=it.saved&&it.saved.kept!=='no';
   if(kept&&!confirm('เอาออกจาก "เคสที่เก็บไว้"? (โน้ตยังอยู่)')) return;
   upSave(it,{kept:kept?'no':''},true); toast(kept?'เอาออกจากเคสที่เก็บไว้แล้ว':'⭐ เก็บเข้า Case เก็บไว้แล้ว'); render(); if(S.uOpen===key) openUp(key);}
 function openUp(key){
-  var it=upFind(key); if(!it) return; if(S.uOpen!==key) S.uEd={}; S.uOpen=key; var f=upFields(it), sv=it.saved, kept=sv&&sv.kept!=='no', r0=it.rows[0], dd=pd(it.date);
+  var it=upFind(key); if(!it) return; if(S.uOpen!==key){S.uEd={}; S.uBase={id:it.saved&&it.saved.id,prep:String(it.saved&&it.saved.prep||''),learning:String(it.saved&&it.saved.learning||'')};} S.uOpen=key; var f=upFields(it), sv=it.saved, kept=sv&&sv.kept!=='no', r0=it.rows[0], dd=pd(it.date);
   var pv=uDraft(key,'prep',sv&&sv.prep), lv=uDraft(key,'learning',sv&&sv.learning), rec=pv!==String(sv&&sv.prep||'')||lv!==String(sv&&sv.learning||'');
   openSheet('<h3 style="margin-bottom:2px">'+esc(it.hn)+' · '+WD[dd.getDay()]+' '+shortDate(it.date)+(r0.queue?' · '+esc(r0.queue):'')+'</h3>'
     +'<div class="muted" style="font-size:13px">'+esc(r0.name||'')+(r0.age?' ('+esc(r0.age)+')':'')+'</div>'
@@ -1876,8 +1876,17 @@ function uNote(fld,lab,ph,v,key,it){
     +'<div id="'+id+'_ed" class="ued '+(fld==='prep'?'lg':'sm')+'" contenteditable="true" spellcheck="false" data-ph="'+ph+'"'+(rd?' style="display:none"':'')
     +' oninput="uSync(\''+id+'\',\''+k+'\',\''+fld+'\')" onpaste="uPaste(event)" onkeydown="uKey(event,\''+k+'\',\''+id+'\')">'+mdHtml(v)+'</div></div>';
 }
-function uDraft(key,fld,v){var d=lsGet('pl_ud_'+fld+'_'+key); return d!=null&&d!==''?d:String(v||'');}
-function uDraftSet(key,fld,v){lsSet('pl_ud_'+fld+'_'+key,v);}
+/* ร่างในเครื่อง: ใช้คืนเฉพาะเมื่อโน้ตที่บันทึกไว้ยังเหมือนตอนเริ่มพิมพ์ (ถ้าอีกเครื่องบันทึกไปแล้ว ร่างเก่าทิ้ง) */
+function uDraft(key,fld,v){var d=lsGet('pl_ud_'+fld+'_'+key), cur=String(v||''); if(d==null||d==='') return cur;
+  try{var o=JSON.parse(d); if(o&&typeof o==='object'&&'v' in o) return o.b===cur?o.v:cur;}catch(e){} return d;}
+function uDraftSet(key,fld,v){lsSet('pl_ud_'+fld+'_'+key,JSON.stringify({v:v,b:String((S.uBase||{})[fld]||'')}));}
+/* กันบันทึกทับ: ถ้าอีกเครื่องแก้โน้ตนี้หลังจากเปิดหน้าต่างนี้ ให้ถามก่อน */
+function uClash(pr,le){var b=S.uBase||{}; if(!b.id) return false; var live=byId(S.cases||[],b.id); if(!live) return false;
+  var hit=[['prep',pr,'เตรียมเคส'],['learning',le,'Learning point']].filter(function(x){var l=String(live[x[0]]||'');return x[1]!=null&&l!==String(b[x[0]]||'')&&l!==String(x[1]);});
+  if(!hit.length) return false;
+  if(confirm('โน้ต '+hit.map(function(x){return x[2];}).join(', ')+' ถูกแก้จากอีกเครื่องหลังจากเปิดหน้านี้\n\nกด OK = บันทึกทับด้วยข้อความในหน้านี้\nกด Cancel = ยกเลิก แล้วเปิดใหม่เพื่อดูฉบับล่าสุด')) return false;
+  return true;}
+function uBaseSet(pr,le){S.uBase=S.uBase||{}; if(pr!=null) S.uBase.prep=String(pr); if(le!=null) S.uBase.learning=String(le);}
 function uDraftClr(key){try{localStorage.removeItem('pl_ud_prep_'+key);localStorage.removeItem('pl_ud_learning_'+key);}catch(e){}}
 function uEdit(fld){
   S.uEd=S.uEd||{}; S.uEd[fld]=1; var id=fld==='prep'?'u_prep':'u_learn', e=document.getElementById(id+'_ed'); if(!e) return;
@@ -1932,12 +1941,13 @@ function uQuick(key){ // บันทึกโดยไม่ปิดหน้�
   if(key==='c:new'){ submitCase(); return; }
   if(/^c:/.test(key)){ if(caseCommit()){uDraftClr(key);} return; }
   var it=upFind(key); if(!it) return; var pr=document.getElementById('u_prep').value, le=document.getElementById('u_learn').value;
-  if(!it.saved&&!pr.trim()&&!le.trim()) return;
-  upSave(it,{prep:pr,learning:le},true); uDraftClr(key); toast('บันทึกโน้ตแล้ว');
+  if(!it.saved&&!pr.trim()&&!le.trim()) return; if(uClash(pr,le)) return;
+  var r=upSave(it,{prep:pr,learning:le},true); S.uBase.id=r&&r.id; uBaseSet(pr,le); uDraftClr(key); toast('บันทึกโน้ตแล้ว');
 }
 function upSubmit(key,keep){
   var it=upFind(key), pr=document.getElementById('u_prep').value, le=document.getElementById('u_learn').value, ex={prep:pr,learning:le};
   if(keep) ex.kept=''; if(!it.saved&&!pr.trim()&&!le.trim()&&!keep){uDraftClr(key);closeSheet();S.uOpen=null;render();return;}
+  if(uClash(pr,le)) return;
   upSave(it,ex,true); uDraftClr(key); toast(keep?'⭐ เก็บเข้า Case เก็บไว้แล้ว':'บันทึกโน้ตแล้ว'); closeSheet(); S.uOpen=null; render();
 }
 function upFull(key){var it=upFind(key); if(it&&it.saved){closeSheet(); openCase(it.saved.id);}}
@@ -2151,7 +2161,7 @@ function cInp(k,lab,type){return '<div class="field"><label>'+lab+'</label><inpu
 function openCase(id){
   var c=id?byId(S.cases||[],id):null; S.form=c?JSON.parse(JSON.stringify(c)):{date:'',status:'',tags:'',ctype:'',std:'',tech:''};
   if(c&&!S.form.ctype) Object.assign(S.form,caseAuto(S.form));
-  S.cOpen=c?c.id:null; S.cStdOpen=0; S.uEd={}; caseSheet(); if(S.wide) render();
+  S.cOpen=c?c.id:null; S.cStdOpen=0; S.uEd={}; S.uBase={id:c&&c.id,prep:String(c&&c.prep||''),learning:String(c&&c.learning||'')}; caseSheet(); if(S.wide) render();
   if(!c) setTimeout(function(){var i=document.getElementById('c_hn');if(i)i.focus();},80);
 }
 function caseSheet(msg){
@@ -2231,6 +2241,7 @@ function casePullAdd(k,quiet){
 function caseCommit(){
   var f=caseRead(); if(!f.hn&&!f.dx&&!f.learning) { toast('ใส่ HN หรือ Dx ก่อนครับ'); return null; }
   if(!f.ctype&&(f.dx||f.postdx||f.operation)) Object.assign(f,caseAuto(f));
+  if(f.id&&uClash(f.prep,f.learning)) return null; uBaseSet(f.prep,f.learning);
   var tmp=!f.id; S.cases=S.cases||[]; var o0=tmp?null:byId(S.cases,f.id); if(o0) f.files=o0.files||'';
   if(tmp){f.id='tmp'+Date.now();f._tid=f.id;f.added=S.today;S.cases.push(f);} else Object.assign(o0||{},f);
   var row=tmp?f:byId(S.cases,f.id), p=Object.assign({},f); delete p._tid; if(tmp) delete p.id;
@@ -3409,7 +3420,7 @@ function openSheet(html){
   document.getElementById('backdrop').style.display='block';
   requestAnimationFrame(function(){s.classList.add('open');});
 }
-function closeSheet(){S.pnOpen=null;S.pnDirty=false;S.retProj=null;document.getElementById('sheet').classList.remove('ufocus');
+function closeSheet(){S.pnOpen=null;S.uOpen=null;S.pnDirty=false;S.retProj=null;document.getElementById('sheet').classList.remove('ufocus');
   document.getElementById('sheet').classList.remove('open');
   document.getElementById('backdrop').style.display='none';
 }
