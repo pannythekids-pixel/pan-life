@@ -1725,7 +1725,7 @@ function addMoney(k){
 /* ================= 🫀 Case เก็บไว้ (แท็บ Cases ใน Sheet; ข้อมูลผู้ป่วยอยู่ใน Sheet ส่วนตัวเท่านั้น) ================= */
 function isCaseArea(a){return /case/i.test(String(a||''));}
 /* ✅ ต้องตาม: to do ของเคส = แถวใน Tasks ที่มี case = id เคส (ขึ้นใน To do และเตือนผ่านปฏิทินเหมือน to do ปกติ) */
-function cMedia(c){var n=fileIds(c).length,v=vidList(c).length,a=[];if(n)a.push('📎'+n);if(v)a.push('🎞'+v);return a.join(' · ');}
+function cMedia(c){var n=fileIds(c).length,v=vidList(c).length,a=[];if(n)a.push('🖼 '+n);if(v)a.push('🎥 '+v);return a.join(' ');}
 function cFuBadge(c){var fu=cFuOf(c.id).filter(function(t){return t.status!=='done';}).length;return fu?' <span class="ub f">✅ ต้องตาม '+fu+'</span>':'';}
 /* MD5 แบบทีละท่อน (ใช้ตรวจว่าไฟล์ใน Drive ตรงกับไฟล์ในเครื่อง) */
 function MD5(){this.h=[1732584193,-271733879,-1732584194,271733878];this.buf=new Uint8Array(64);this.bl=0;this.len=0;this.w=new Int32Array(16);}
@@ -1753,7 +1753,7 @@ function vidBlock(c){
 }
 function vidHtml(c){
   var up=(S.vup[c.id]||[]).filter(function(u){return u.st!=='ok';}), vs=vidList(c);
-  return '<label class="ulab">🎞 วิดีโอ (3D map, Flu)<span class="sp"></span><label class="chip" style="cursor:pointer;position:relative">＋ อัปโหลดวิดีโอ<input type="file" accept="video/*,.mp4,.mov,.m4v" multiple style="position:absolute;inset:0;opacity:0;width:100%" onchange="vidPick(\''+esc(c.id)+'\',this)"></label></label>'
+  return '<label class="ulab">🎥 วิดีโอ (3D map, Flu)<span class="sp"></span><label class="chip" style="cursor:pointer;position:relative">＋ อัปโหลดวิดีโอ<input type="file" accept="video/*,.mp4,.mov,.m4v" multiple style="position:absolute;inset:0;opacity:0;width:100%" onchange="vidPick(\''+esc(c.id)+'\',this)"></label></label>'
     +vs.map(function(v){return '<div class="vrow" onclick="vidOpen(\''+esc(v.id)+'\')"><div class="vth">▶</div><div class="vi">'+esc(v.name)+'<small class="ok">✓ อยู่ใน Drive แล้ว · '+mb(v.size)+' · ตรวจไฟล์ตรงกัน ลบในเครื่องได้</small></div><button class="x" title="ลบวิดีโอ" onclick="event.stopPropagation();vidDel(\''+esc(c.id)+'\',\''+esc(v.id)+'\')">✕</button></div>';}).join('')
     +up.map(function(u){var pc=u.size?Math.floor(100*u.sent/u.size):0;
       return '<div class="vrow up"><div class="vth" style="background:linear-gradient(135deg,#333,#777)">▶</div><div class="vi">'+esc(u.name)
@@ -1984,7 +1984,7 @@ function openUp(key){
     +uNote('prep','📝 เตรียมเคส (ก่อนเข้า)','ประวัติ, ECG, imaging, แผน, อุปกรณ์…',pv,key,it)
     +uNote('learning','⭐ Point ที่ได้ (หลังเข้า)','เรียนรู้อะไรจากเคสนี้',lv,key,it)
     +'<div id="cfubox" data-k="'+esc(key)+'">'+cFuHtml(sv&&sv.id)+'</div>'
-    +(sv&&!isTmp(String(sv.id))?'<div class="uatt">'+attBlock(sv)+'</div>'+vidBlock(sv):'<div class="field muted" style="font-size:12.5px">📎 แนบรูปได้หลังบันทึกโน้ตครั้งแรก</div>')
+    +(sv&&!isTmp(String(sv.id))?'<div class="uatt">'+attBlock(sv)+'</div>'+vidBlock(sv):'<div class="field muted" style="font-size:12.5px">🖼 แนบรูปได้หลังบันทึกโน้ตครั้งแรก</div>')
     +'<div class="actions">'+(sv?'<button class="btn" style="background:var(--card);color:var(--ink);border:1px solid var(--line)" onclick="upFull(\''+esc(key)+'\')">เปิดแบบเต็ม</button>':'')
     +'<button class="btn" style="'+(kept?'':'background:var(--gold);color:#1C1C1E')+'" onclick="upSubmit(\''+esc(key)+'\','+(kept?'0':'1')+')">'+(kept?'บันทึก':'⭐ บันทึก + เก็บเคสนี้')+'</button>'
     +(kept?'':'<button class="btn" onclick="upSubmit(\''+esc(key)+'\',0)">บันทึกโน้ต</button>')+'</div>');
@@ -2309,7 +2309,7 @@ function caseSheet(msg){
     +'<div class="row2">'+cInp('operation','Operation')+cInp('manufac','Manufac.')+'</div>'
     +'<div class="row2">'+cInp('staff','Staff')+cInp('fellow','Fellow')+cInp('queue','Queue')+'</div>'
     +cInp('remark','Remark')+'</details>'
-    +(f.id?attBlock(f)+vidBlock(f):'<div class="field"><label>📎 รูป ECG / EGM / fluoro / map</label><label class="chip" style="display:inline-block;cursor:pointer">＋ เพิ่มรูป<input type="file" accept="image/*" multiple style="display:none" onchange="caseNewPics(this)"></label> <span class="muted" style="font-size:12px">ระบบจะบันทึกเคสให้ก่อน แล้วแนบรูป</span></div>')
+    +(f.id?attBlock(f)+vidBlock(f):'<div class="field"><label>🖼 รูป ECG / EGM / fluoro / map</label><label class="chip" style="display:inline-block;cursor:pointer">＋ เพิ่มรูป<input type="file" accept="image/*" multiple style="display:none" onchange="caseNewPics(this)"></label> <span class="muted" style="font-size:12px">ระบบจะบันทึกเคสให้ก่อน แล้วแนบรูป</span></div>')
     +'<div class="field"><label>แท็ก</label><div class="opts" id="ctags">'+pool.map(function(t){return '<button class="'+(tags.indexOf(t)>=0?'on':'')+'" onclick="cTagT(this)">'+esc(t)+'</button>';}).join('')
     +'<input class="ctin" placeholder="+ แท็ก" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cTagAdd(this);}" onblur="cTagAdd(this)"></div></div>'
     +'<div class="field"><label>สถานะ</label><div class="opts">'+CST.map(function(s){return '<button class="'+(f.status===s[0]?'on':'')+'" onclick="cStT(\''+s[0]+'\',this)">'+s[1]+' '+s[2]+'</button>';}).join('')+'</div></div>'
@@ -2611,7 +2611,7 @@ function attFn(id){return !byId(S.tasks,id)&&byId(S.cases||[],id)?'saveCase':'sa
 function fileIds(t){return String((t&&t.files)||'').split(',').map(function(x){return x.trim();}).filter(Boolean);}
 function attBlock(t){
   var ids=fileIds(t);
-  return '<div class="field" style="margin-top:12px"><label>📎 รูปแนบ <span class="muted" style="font-weight:400">· วางรูปด้วย ⌘V / Ctrl+V ได้</span></label>'
+  return '<div class="field" style="margin-top:12px"><label>🖼 รูปแนบ <span class="muted" style="font-weight:400">· วางรูปด้วย ⌘V / Ctrl+V ได้</span></label>'
     +'<div class="atts" data-t="'+esc(t.id)+'">'+ids.map(function(f,i){return '<div class="att" data-f="'+esc(f)+'" onclick="attView(\''+t.id+'\','+i+')"><span>กำลังโหลด…</span><button class="x" onclick="event.stopPropagation();attDel(\''+t.id+'\',\''+esc(f)+'\')">✕</button></div>';}).join('')
     +'<label class="att add">+ เพิ่มรูป<input type="file" accept="image/*" multiple onchange="attPick(\''+t.id+'\',this)"></label></div>'
     +'<label class="attorig"><input type="checkbox"'+(lsGet('pl_attorig')==='1'?' checked':'')+' onchange="lsSet(\'pl_attorig\',this.checked?\'1\':\'\')"> เก็บต้นฉบับ (ไม่ย่อรูป ไฟล์ใหญ่ขึ้น)</label></div>';
