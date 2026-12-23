@@ -1243,7 +1243,7 @@ function todayTasks(){
   if(!any) out+='<div class="empty">ยังไม่มีงานของ'+(hd()===S.today?'วันนี้':'วันนี้ที่เลือก')+' เพิ่มด้านล่างได้เลย</div>';
   if(hd()!==S.today&&!S.calDays[hd()]) out+='<div class="empty">กำลังอ่าน Google Calendar…</div>';
   else if(hd()===S.today&&!S.calLoaded) out+='<div class="empty">กำลังอ่าน Google Calendar…</div>';
-  out+='<div class="quick"><select id="qp">'+PERIODS.map(function(p){return '<option value="'+p[0]+'">'+p[1]+'</option>';}).join('')+'</select>'
+  out+='<div class="quick"><select id="qp" onchange="S.qp=this.value">'+PERIODS.map(function(p){return '<option value="'+p[0]+'"'+(S.qp===p[0]?' selected':'')+'>'+p[1]+'</option>';}).join('')+'</select>'
      +'<input id="qt" autocomplete="off" placeholder="เพิ่มงาน'+(hd()===S.today?'วันนี้':'วัน'+TH_DAYS[pd(hd()).getDay()]+' '+shortDate(hd()))+'…" onkeydown="if(event.key===\'Enter\')quickAdd()"><button class="chip" onclick="quickAdd()">เพิ่ม</button></div>';
   return out+'</div>';
 }
@@ -1386,8 +1386,8 @@ function ideaBoard(){
   var names=S.categories.map(function(c){return c.name;});
   var all=S.tasks.filter(isIdea).sort(function(a,b){return idNum(b.id)-idNum(a.id);});
   var h='<div class="card ideacap"><textarea id="ni" rows="2" placeholder="จดความคิดไว้ก่อน… (ไม่ต้องเลือก Matrix หรือวันที่)"></textarea>'
-    +'<div class="row2" style="margin-top:8px;align-items:center"><select id="nic">'
-    +'<option value="">📎 ไม่มีหมวด</option>'+S.categories.map(function(c){return '<option value="'+esc(c.name)+'"'+(S.catFilter===c.name?' selected':'')+'>'+c.emoji+' '+esc(c.name)+'</option>';}).join('')
+    +'<div class="row2" style="margin-top:8px;align-items:center"><select id="nic" onchange="S.nic=this.value">'
+    +'<option value="">📎 ไม่มีหมวด</option>'+S.categories.map(function(c){return '<option value="'+esc(c.name)+'"'+(((S.nic!=null?S.nic:S.catFilter)===c.name)?' selected':'')+'>'+c.emoji+' '+esc(c.name)+'</option>';}).join('')
     +'</select><button class="btn" style="flex:0 0 auto;padding:10px 18px" onclick="addIdea()">จด</button></div></div>';
   var groups=names.concat(['']), any=false;
   groups.forEach(function(name){
