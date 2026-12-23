@@ -298,10 +298,13 @@
   .achips button.add{border-style:dashed;color:var(--sub)}
   #vbg{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:200;display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 8px)}
   #vbg .vbox{width:100%;max-width:1100px;display:flex;flex-direction:column;gap:8px;color:#fff;max-height:100%}
-  #vbg .vtop{display:flex;align-items:center;gap:8px}#vbg .vtop b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#vbg .vtop .sp{flex:1}
+  #vbg .vtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#vbg .vtop b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#vbg .vtop .sp{flex:1}
   #vbg .chip{background:rgba(255,255,255,.14);color:#fff;border-color:transparent}
   #vbg video{width:100%;max-height:calc(100vh - 120px);background:#000;border-radius:10px}
   #vbg .muted{color:#bbb;font-size:12.5px}#vbg .vload{padding:30px 6px;text-align:center}
+  #vbg .vnum{font-size:12.5px;color:#ccc;white-space:nowrap}
+  #sheet.vdrop{outline:3px dashed #4a8cff;outline-offset:-8px}
+  #sheet.vdrop::after{content:'วางวิดีโอหรือรูปที่นี่เพื่ออัปโหลด';position:absolute;left:50%;top:40%;transform:translateX(-50%);background:#4a8cff;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;z-index:5;pointer-events:none}
   #vbg .vbar{height:6px;background:rgba(255,255,255,.18);border-radius:3px;overflow:hidden;margin-bottom:10px}#vbg .vbar i{display:block;height:100%;background:#4a8cff;transition:width .2s}
   .agrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
   .atile{position:relative;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:16px;padding:13px 13px 12px;min-height:84px;text-align:left;font:inherit;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -1823,8 +1826,18 @@ var VCH=2*1024*1024, VCACHE='pl-vid';
 function vidMime(n,m){if(m&&/^video\//.test(m))return m;return /\.mov$/i.test(n||'')?'video/quicktime':/\.webm$/i.test(n||'')?'video/webm':'video/mp4';}
 function vidShow(h){var b=document.getElementById('vbg');if(!b){b=document.createElement('div');b.id='vbg';b.onclick=function(e){if(e.target===b)vidClose();};document.body.appendChild(b);}b.innerHTML='<div class="vbox">'+h+'</div>';b.style.display='flex';}
 document.addEventListener('keydown',function(e){var b=document.getElementById('vbg');if(e.key==='Escape'&&b&&b.style.display==='flex'){e.stopPropagation();vidClose();}},true);
-function vidClose(){var b=document.getElementById('vbg');if(!b)return;var v=b.querySelector('video');if(v){v.pause();v.removeAttribute('src');v.load();}if(S.vurl){URL.revokeObjectURL(S.vurl);S.vurl=null;}if(S.vjob&&S.vjob.st&&!S.vjob.st.fillDone){var st=S.vjob.st;st.dead=true;delete S.vs[st.v.id];}S.vjob=null;b.style.display='none';b.innerHTML='';}
-function vidHead(name,id){return '<div class="vtop"><b>'+esc(name)+'</b><span class="sp"></span><button class="chip" onclick="vidOpen(\''+esc(id)+'\')">เปิดใน Drive</button><button class="chip" onclick="vidClose()">✕ ปิด</button></div>';}
+function vidClose(){var b=document.getElementById('vbg');if(!b)return;var v=b.querySelector('video');if(v){v.pause();v.removeAttribute('src');v.load();}if(S.vurl){URL.revokeObjectURL(S.vurl);S.vurl=null;}if(S.vjob&&S.vjob.st&&!S.vjob.st.done&&!S.vjob.st.bgKeep){var st=S.vjob.st;st.dead=true;delete S.vs[st.v.id];}S.vjob=null;b.style.display='none';b.innerHTML='';}
+function vidHead(name,id){ var c=S.vcid&&byId(S.cases,S.vcid), vs=vidList(c), k=vs.map(function(v){return v.id;}).indexOf(id), nav='';
+  if(vs.length>1&&k>=0) nav='<button class="chip" '+(k>0?'onclick="vidStep(-1)"':'disabled style="opacity:.35"')+'>‹ ก่อนหน้า</button><span class="vnum">'+(k+1)+' / '+vs.length+'</span><button class="chip" '+(k<vs.length-1?'onclick="vidStep(1)"':'disabled style="opacity:.35"')+'>ถัดไป ›</button>';
+  return '<div class="vtop"><b>'+esc(name)+'</b><span class="sp"></span>'+nav+'<button class="chip" onclick="vidOpen(\''+esc(id)+'\')">เปิดใน Drive</button><button class="chip" onclick="vidClose()">✕ ปิด</button></div>';}
+/* เลื่อนไปวิดีโอก่อนหน้า/ถัดไปของเคสเดียวกัน โดยไม่ต้องปิดตัวเล่น */
+function vidStep(d){ var c=byId(S.cases,S.vcid), vs=vidList(c), k=vs.map(function(v){return v.id;}).indexOf(S.vjob&&S.vjob.id); var n=vs[k+d]; if(!n) return;
+  var b=document.getElementById('vbg'), v=b&&b.querySelector('video'); if(v){v.pause();v.removeAttribute('src');v.load();} if(S.vurl){URL.revokeObjectURL(S.vurl);S.vurl=null;}
+  var st=S.vjob&&S.vjob.st; if(st&&!st.done){st.bgKeep=true;} // ไฟล์เดิมโหลดต่อเบื้องหลัง เปิดกลับมาจะเร็ว
+  vidPlay(n.id,S.vcid); }
+function vidNextPre(cid,id){ // ระหว่างดู: โหลดคลิปถัดไปรอไว้ (หลังไฟล์ปัจจุบันครบแล้ว)
+  var vs=vidList(byId(S.cases,cid)), k=vs.map(function(v){return v.id;}).indexOf(id), n=vs[k+1]; if(!n||!n.size||n.size>200*1024*1024) return;
+  vidCached(n).then(function(bl){ if(bl) return; var st=vStore(n); st.bgKeep=true; vFill(st).catch(function(){}); }); }
 function vidKey(id){return 'https://pan-life.local/vid/'+encodeURIComponent(id);}
 function vidCached(v){if(typeof caches==='undefined')return Promise.resolve(null);return caches.open(VCACHE).then(function(ca){return ca.match(vidKey(v.id)).then(function(r){return r?r.blob():null;});}).then(function(bl){return bl&&(!v.size||bl.size===v.size)?bl:null;}).catch(function(){return null;});}
 function vidStore(v,b){if(typeof caches==='undefined')return;caches.open(VCACHE).then(function(ca){return ca.put(vidKey(v.id),new Response(b,{headers:{'Content-Type':b.type}})).then(function(){return ca.keys();}).then(function(ks){ks.slice(0,Math.max(0,ks.length-5)).forEach(function(k){ca.delete(k);});});}).catch(function(){});}
@@ -1842,7 +1855,7 @@ function vProg(st){var b=document.getElementById('vbar'),t=document.getElementBy
 function vFill(st){ if(st.fill) return st.fill;
   st.fill=new Promise(function(res,rej){ var next=0, bad=null;
     function pump(){ if(st.dead) return rej(new Error('ยกเลิก')); if(bad) return;
-      if(st.parts.filter(Boolean).length===st.n){ var bl=new Blob(st.parts,{type:st.mime}); if(bl.size!==st.size) return rej(new Error('ไฟล์ไม่ครบ')); vidStore(st.v,bl); return res(bl);}
+      if(st.parts.filter(Boolean).length===st.n){ var bl=new Blob(st.parts,{type:st.mime}); if(bl.size!==st.size) return rej(new Error('ไฟล์ไม่ครบ')); vidStore(st.v,bl); st.done=true; return res(bl);}
       while(st.live<4&&next<st.n){ var i=next++; if(st.parts[i]||st.prom[i]) continue; vChunk(st,i).then(pump,function(e){bad=e;rej(e);}); }
       if(next>=st.n) setTimeout(pump,300);
     }
@@ -1853,10 +1866,10 @@ if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('messa
   vChunk(st,d.i).then(function(u){e.ports[0].postMessage({buf:u.buffer.slice(0)});},function(er){e.ports[0].postMessage({err:er.message});});});
 function vidPreload(){}
 function vidPlay(id,cid){
-  var c=byId(S.cases,cid), v=vidList(c).filter(function(x){return x.id===id;})[0]||{id:id,name:'video',size:0}, job={id:id};
+  S.vcid=cid; var c=byId(S.cases,cid), v=vidList(c).filter(function(x){return x.id===id;})[0]||{id:id,name:'video',size:0}, job={id:id};
   S.vjob=job; vidShow(vidHead(v.name,id)+'<div class="vload"><div class="vbar"><i id="vbar" style="width:0"></i></div><div id="vtxt" class="muted">กำลังเตรียมไฟล์ต้นฉบับ…</div></div>');
   function fail(e){ if(S.vjob!==job) return; vidShow(vidHead(v.name,id)+'<div class="vload"><div id="vtxt" class="muted"><b style="color:var(--red,#d33)">โหลดไม่สำเร็จ:</b> '+esc(/ไม่รู้จักคำสั่ง/.test(e.message)?'ต้องวาง Code.gs ใหม่และ Deploy ก่อน':e.message)+' · กด "เปิดใน Drive" แทนได้</div></div>'); }
-  function playBlob(b){ if(S.vjob!==job) return; S.vurl=URL.createObjectURL(b);
+  function playBlob(b){ if(S.vjob!==job) return; S.vurl=URL.createObjectURL(b); vidNextPre(cid,id);
     vidShow(vidHead(v.name,id)+'<video controls playsinline autoplay src="'+S.vurl+'"></video><div class="muted vnote">ไฟล์ต้นฉบับ '+mb(b.size)+' · ถ้าเล่นไม่ได้ กด "เปิดใน Drive"</div>');
     var el=document.querySelector('#vbg video'); if(el) el.onerror=function(){var n=document.querySelector('#vbg .vnote');if(n)n.innerHTML='<b style="color:var(--red,#d33)">เครื่องนี้เล่นไฟล์ชนิดนี้ไม่ได้</b> กด "เปิดใน Drive" แทนครับ';}; }
   vidCached(v).then(function(bl){ if(S.vjob!==job) return; if(bl) return playBlob(bl);
@@ -1873,7 +1886,7 @@ function vidPlay(id,cid){
     el.addEventListener('loadedmetadata',function(){ok=true;});
     el.onerror=function(){ if(S.vjob!==job) return; if(!ok){ S.vnoStream=true; vidShow(vidHead(v.name,id)+'<div class="vload"><div class="vbar"><i id="vbar" style="width:0"></i></div><div id="vtxt" class="muted">กำลังโหลดไฟล์ต้นฉบับ…</div></div>'); vProg(st); vFill(st).then(playBlob,fail); }
       else { var n=document.getElementById('vtxt'); if(n) n.innerHTML='<b style="color:var(--red,#d33)">เล่นต่อไม่ได้</b> กด "เปิดใน Drive" แทนครับ'; } };
-    vFill(st).catch(function(){});
+    vFill(st).then(function(){st.done=true; if(S.vjob===job) vidNextPre(cid,id);}).catch(function(){});
   }
 }
 function vidFetch(v){ var st=vStore(v); return vFill(st); }
@@ -1882,6 +1895,19 @@ function vidDel(cid,id){ if(!confirm('ลบวิดีโอนี้? (ไป
   api('deleteVideo',[cid,id]).then(function(v){var c=byId(S.cases,cid); if(c) c.videos=v; vidDraw(cid); render(); toast('ลบวิดีโอแล้ว');}).catch(function(e){toast('ลบไม่สำเร็จ: '+e.message);}); }
 function vidBusy(){return Object.keys(S.vup).some(function(k){return S.vup[k].some(function(u){return u.st==='up'||u.st==='wait'||u.st==='chk';});});}
 window.addEventListener('beforeunload',function(e){if(vidBusy()){e.preventDefault();e.returnValue='กำลังอัปโหลดวิดีโอ';return e.returnValue;}});
+/* Mac: ลากวิดีโอ/รูปมาวางบนแผงเคส = อัปโหลด (วิดีโอเข้า 🎥, รูปเข้า 🖼) */
+(function(){ function box(){return document.querySelector('#sheet #vids[data-c]');}
+  function hasFiles(e){var t=e.dataTransfer&&e.dataTransfer.types;return t&&[].indexOf.call(t,'Files')>=0;}
+  var cnt=0; function on(v){var sh=document.getElementById('sheet');if(sh)sh.classList.toggle('vdrop',v);}
+  document.addEventListener('dragenter',function(e){if(!hasFiles(e)||!box())return;cnt++;on(true);});
+  document.addEventListener('dragleave',function(e){if(!hasFiles(e)||!box())return;cnt=Math.max(0,cnt-1);if(!cnt)on(false);});
+  document.addEventListener('dragover',function(e){if(!hasFiles(e)||!box())return;e.preventDefault();e.dataTransfer.dropEffect='copy';});
+  document.addEventListener('drop',function(e){ var b=box(); if(!hasFiles(e)||!b) return; e.preventDefault(); cnt=0; on(false);
+    var fs=[].slice.call(e.dataTransfer.files||[]), cid=b.dataset.c;
+    var vids=fs.filter(function(f){return /^video\//.test(f.type)||/\.(mp4|mov|m4v)$/i.test(f.name);}), pics=fs.filter(function(f){return /^image\//.test(f.type);});
+    if(!vids.length&&!pics.length) return toast('วางได้เฉพาะวิดีโอหรือรูปภาพ');
+    if(vids.length) vidPick(cid,{files:vids}); if(pics.length) attUpload(cid,pics); });
+})();
 function vidPick(cid,inp){
   var fs=[].slice.call(inp.files||[]); inp.value=''; if(!fs.length) return;
   var bad=fs.filter(function(f){return !/^video\//.test(f.type)&&!/\.(mp4|mov|m4v)$/i.test(f.name);}); if(bad.length) return toast('รับเฉพาะไฟล์วิดีโอ');
