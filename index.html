@@ -1805,7 +1805,7 @@ function vidOpen(id){var u='https://drive.google.com/file/d/'+encodeURIComponent
     setTimeout(function(){document.removeEventListener('visibilitychange',h);if(!gone&&!document.hidden)window.open(u,'_blank','noopener');},1500);return;}
   window.open(u,'_blank','noopener');}
 /* ▶ เล่นไฟล์ต้นฉบับในแอป: โหลดจาก Drive ผ่าน Code.gs ทีละท่อน 6 MB (4 ท่อนพร้อมกัน) แล้วเก็บไว้ในเครื่อง 5 ไฟล์ล่าสุด เปิดซ้ำได้ทันที */
-var VCH=6*1024*1024, VCACHE='pl-vid';
+var VCH=3*1024*1024, VCACHE='pl-vid';
 function vidMime(n,m){if(m&&/^video\//.test(m))return m;return /\.mov$/i.test(n||'')?'video/quicktime':/\.webm$/i.test(n||'')?'video/webm':'video/mp4';}
 function vidShow(h){var b=document.getElementById('vbg');if(!b){b=document.createElement('div');b.id='vbg';b.onclick=function(e){if(e.target===b)vidClose();};document.body.appendChild(b);}b.innerHTML='<div class="vbox">'+h+'</div>';b.style.display='flex';}
 document.addEventListener('keydown',function(e){var b=document.getElementById('vbg');if(e.key==='Escape'&&b&&b.style.display==='flex'){e.stopPropagation();vidClose();}},true);
@@ -1824,19 +1824,22 @@ function vidPlay(id,cid){
   .catch(function(e){ if(S.vjob!==job) return; var t=document.getElementById('vtxt'); if(t) t.innerHTML='<b style="color:var(--red,#d33)">โหลดไม่สำเร็จ:</b> '+esc(/ไม่รู้จักคำสั่ง/.test(e.message)?'ต้องวาง Code.gs ใหม่และ Deploy ก่อน':e.message)+' · กด "เปิดใน Drive" แทนได้'; });
 }
 function vidFetch(v,job){
-  return api('videoChunk',[v.id,0,VCH-1]).then(function(j){ j=JSON.parse(j); var size=+j.size, mime=vidMime(v.name,j.mime), n=Math.ceil(size/VCH), parts=new Array(n), done=0, got=0, next=1;
-    function b64(s){var bin=atob(s),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;}
-    function prog(){var b=document.getElementById('vbar'),t=document.getElementById('vtxt');if(b)b.style.width=Math.round(got/size*100)+'%';if(t)t.textContent='กำลังโหลดไฟล์ต้นฉบับ '+mb(got)+' / '+mb(size);}
-    parts[0]=b64(j.data); got+=parts[0].length; done=1; prog(); if(n===1) return new Blob(parts,{type:mime});
+  // รู้ขนาดไฟล์จากแถวเคสอยู่แล้ว จึงยิงทุกท่อนพร้อมกันได้ทันที (6 ท่อนพร้อมกัน) ไม่ต้องรอท่อนแรกก่อน
+  function b64(s){var bin=atob(s),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;}
+  function run(size,mime,first){ var n=Math.max(1,Math.ceil(size/VCH)), parts=new Array(n), done=0, got=0, next=0;
+    function prog(){var b=document.getElementById('vbar'),t=document.getElementById('vtxt');if(b)b.style.width=Math.max(3,Math.round(got/size*100))+'%';if(t)t.textContent='กำลังโหลดไฟล์ต้นฉบับ '+mb(got)+' / '+mb(size);}
+    if(first){parts[0]=first;got=first.length;done=1;next=1;} prog(); if(done===n) return Promise.resolve(new Blob(parts,{type:mime}));
     return new Promise(function(res,rej){ var dead=false;
       function one(i,tries){ if(dead||S.vjob!==job) return; var st=i*VCH;
         api('videoChunk',[v.id,st,Math.min(size,st+VCH)-1]).then(function(r){ if(dead||S.vjob!==job) return; parts[i]=b64(JSON.parse(r).data); got+=parts[i].length; done++; prog();
           if(done===n){ var bl=new Blob(parts,{type:mime}); if(bl.size!==size) return rej(new Error('ไฟล์ไม่ครบ')); return res(bl);} if(next<n) one(next++,0); })
         .catch(function(e){ if(dead) return; if(tries<3) return setTimeout(function(){one(i,tries+1);},1500*(tries+1)); dead=true; rej(e); });
       }
-      for(var k=0;k<4&&next<n;k++) one(next++,0);
+      for(var k=0;k<6&&next<n;k++) one(next++,0);
     });
-  });
+  }
+  if(v.size>0) return run(v.size,vidMime(v.name));
+  return api('videoChunk',[v.id,0,VCH-1]).then(function(j){ j=JSON.parse(j); return run(+j.size,vidMime(v.name,j.mime),b64(j.data)); });
 }
 function vidClr(cid){S.vup[cid]=(S.vup[cid]||[]).filter(function(u){return u.st!=='err';});vidDraw(cid);}
 function vidDel(cid,id){ if(!confirm('ลบวิดีโอนี้? (ไปอยู่ในถังขยะของ Google Drive กู้คืนได้ 30 วัน)')) return;
