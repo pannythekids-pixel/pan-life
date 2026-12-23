@@ -1811,12 +1811,22 @@ function vidShow(h){var b=document.getElementById('vbg');if(!b){b=document.creat
 document.addEventListener('keydown',function(e){var b=document.getElementById('vbg');if(e.key==='Escape'&&b&&b.style.display==='flex'){e.stopPropagation();vidClose();}},true);
 function vidClose(){var b=document.getElementById('vbg');if(!b)return;var v=b.querySelector('video');if(v){v.pause();v.removeAttribute('src');v.load();}if(S.vurl){URL.revokeObjectURL(S.vurl);S.vurl=null;}S.vjob=null;b.style.display='none';b.innerHTML='';}
 function vidHead(name,id){return '<div class="vtop"><b>'+esc(name)+'</b><span class="sp"></span><button class="chip" onclick="vidOpen(\''+esc(id)+'\')">เปิดใน Drive</button><button class="chip" onclick="vidClose()">✕ ปิด</button></div>';}
+function vidKey(id){return 'https://pan-life.local/vid/'+encodeURIComponent(id);}
+function vidCached(v){if(typeof caches==='undefined')return Promise.resolve(null);return caches.open(VCACHE).then(function(ca){return ca.match(vidKey(v.id)).then(function(r){return r?r.blob():null;});}).then(function(bl){return bl&&(!v.size||bl.size===v.size)?bl:null;}).catch(function(){return null;});}
+function vidStore(v,b){if(typeof caches==='undefined')return;caches.open(VCACHE).then(function(ca){return ca.put(vidKey(v.id),new Response(b,{headers:{'Content-Type':b.type}})).then(function(){return ca.keys();}).then(function(ks){ks.slice(0,Math.max(0,ks.length-5)).forEach(function(k){ca.delete(k);});});}).catch(function(){});}
+/* ได้ไฟล์จากเครื่อง > จากที่กำลังโหลดล่วงหน้า > โหลดใหม่ */
+function vidGet(v,job){S.vpre=S.vpre||{};
+  return vidCached(v).then(function(bl){ if(bl) return bl; if(S.vpre[v.id]) return S.vpre[v.id];
+    var p=vidFetch(v,job).then(function(b){vidStore(v,b);delete S.vpre[v.id];return b;},function(e){delete S.vpre[v.id];throw e;}); S.vpre[v.id]=p; return p; });
+}
+/* เปิดเคสแล้วเริ่มโหลดวิดีโอไว้ก่อน (ทีละไฟล์ ไม่เกิน 150 MB ต่อไฟล์) แตะดูทีหลังจะเล่นได้แทบทันที */
+function vidPreload(c){ var vs=vidList(c).filter(function(v){return v.size&&v.size<=150*1024*1024;}).slice(0,5);
+  vs.reduce(function(pr,v){return pr.then(function(){return vidGet(v,{id:v.id,bg:true}).catch(function(){});});},Promise.resolve());
+}
 function vidPlay(id,cid){
-  var c=byId(S.cases,cid), v=vidList(c).filter(function(x){return x.id===id;})[0]||{id:id,name:'video',size:0}, key='https://pan-life.local/vid/'+encodeURIComponent(id), job={id:id};
+  var c=byId(S.cases,cid), v=vidList(c).filter(function(x){return x.id===id;})[0]||{id:id,name:'video',size:0}, job={id:id};
   S.vjob=job; vidShow(vidHead(v.name,id)+'<div class="vload"><div class="vbar"><i id="vbar" style="width:0"></i></div><div id="vtxt" class="muted">กำลังเตรียมไฟล์ต้นฉบับ…</div></div>');
-  var hasC=typeof caches!=='undefined';
-  (hasC?caches.open(VCACHE).then(function(ca){return ca.match(key).then(function(r){return r?r.blob():null;});}).catch(function(){return null;}):Promise.resolve(null))
-  .then(function(bl){ if(bl&&(!v.size||bl.size===v.size)) return bl; return vidFetch(v,job).then(function(b){ if(hasC) caches.open(VCACHE).then(function(ca){return ca.put(key,new Response(b,{headers:{'Content-Type':b.type}})).then(function(){return ca.keys();}).then(function(ks){ks.slice(0,Math.max(0,ks.length-5)).forEach(function(k){ca.delete(k);});});}).catch(function(){}); return b;}); })
+  vidGet(v,job)
   .then(function(b){ if(S.vjob!==job) return; S.vurl=URL.createObjectURL(b);
     vidShow(vidHead(v.name,id)+'<video controls playsinline autoplay src="'+S.vurl+'"></video><div class="muted vnote">ไฟล์ต้นฉบับ '+mb(b.size)+' · ถ้าเล่นไม่ได้ กด "เปิดใน Drive"</div>');
     var el=document.querySelector('#vbg video'); if(el) el.onerror=function(){var n=document.querySelector('#vbg .vnote');if(n)n.innerHTML='<b style="color:var(--red,#d33)">เครื่องนี้เล่นไฟล์ชนิดนี้ไม่ได้</b> กด "เปิดใน Drive" แทนครับ';};
@@ -1824,14 +1834,15 @@ function vidPlay(id,cid){
   .catch(function(e){ if(S.vjob!==job) return; var t=document.getElementById('vtxt'); if(t) t.innerHTML='<b style="color:var(--red,#d33)">โหลดไม่สำเร็จ:</b> '+esc(/ไม่รู้จักคำสั่ง/.test(e.message)?'ต้องวาง Code.gs ใหม่และ Deploy ก่อน':e.message)+' · กด "เปิดใน Drive" แทนได้'; });
 }
 function vidFetch(v,job){
+  function gone(){return !job.bg&&S.vjob!==job;}
   // รู้ขนาดไฟล์จากแถวเคสอยู่แล้ว จึงยิงทุกท่อนพร้อมกันได้ทันที (6 ท่อนพร้อมกัน) ไม่ต้องรอท่อนแรกก่อน
   function b64(s){var bin=atob(s),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;}
   function run(size,mime,first){ var n=Math.max(1,Math.ceil(size/VCH)), parts=new Array(n), done=0, got=0, next=0;
     function prog(){var b=document.getElementById('vbar'),t=document.getElementById('vtxt');if(b)b.style.width=Math.max(3,Math.round(got/size*100))+'%';if(t)t.textContent='กำลังโหลดไฟล์ต้นฉบับ '+mb(got)+' / '+mb(size);}
     if(first){parts[0]=first;got=first.length;done=1;next=1;} prog(); if(done===n) return Promise.resolve(new Blob(parts,{type:mime}));
     return new Promise(function(res,rej){ var dead=false;
-      function one(i,tries){ if(dead||S.vjob!==job) return; var st=i*VCH;
-        api('videoChunk',[v.id,st,Math.min(size,st+VCH)-1]).then(function(r){ if(dead||S.vjob!==job) return; parts[i]=b64(JSON.parse(r).data); got+=parts[i].length; done++; prog();
+      function one(i,tries){ if(dead||gone()) return; var st=i*VCH;
+        api('videoChunk',[v.id,st,Math.min(size,st+VCH)-1]).then(function(r){ if(dead||gone()) return; parts[i]=b64(JSON.parse(r).data); got+=parts[i].length; done++; prog();
           if(done===n){ var bl=new Blob(parts,{type:mime}); if(bl.size!==size) return rej(new Error('ไฟล์ไม่ครบ')); return res(bl);} if(next<n) one(next++,0); })
         .catch(function(e){ if(dead) return; if(tries<3) return setTimeout(function(){one(i,tries+1);},1500*(tries+1)); dead=true; rej(e); });
       }
@@ -2069,6 +2080,7 @@ function openUp(key){
   ['u_prep','u_learn'].forEach(function(i){var e=document.getElementById(i);if(e&&e.offsetParent)grow(e,i==='u_learn'?44:96);});
   if(rec) toast('กู้ร่างที่ยังไม่ได้บันทึกกลับมาแล้ว');
   if(sv){ attLoad(); if(!isTmp(String(sv.id))) vidSpace(sv.id); } if(S.wide) render();
+  if(sv&&!isTmp(String(sv.id))) vidPreload(sv);
 }
 /* ช่องโน้ตเคส: มีเนื้อหาแล้วเปิดเป็นโหมดอ่าน (เต็มทุกบรรทัด) · แก้ = ช่องยืดตามเนื้อหา · ร่างเก็บในเครื่องกันหาย */
 function uNote(fld,lab,ph,v,key,it){
@@ -2368,7 +2380,7 @@ function openCase(id){
   var c=id?byId(S.cases||[],id):null; S.form=c?JSON.parse(JSON.stringify(c)):{date:'',status:'',tags:'',ctype:'',std:'',tech:''};
   if(c&&!S.form.ctype) Object.assign(S.form,caseAuto(S.form));
   S.cOpen=c?c.id:null; S.cStdOpen=0; S.uEd={}; S.uBase={id:c&&c.id,prep:String(c&&c.prep||''),learning:String(c&&c.learning||'')}; caseSheet(); if(S.wide) render();
-  if(!c) setTimeout(function(){var i=document.getElementById('c_hn');if(i)i.focus();},80);
+  if(!c) setTimeout(function(){var i=document.getElementById('c_hn');if(i)i.focus();},80); else vidPreload(c);
 }
 function caseSheet(msg){
   var f=S.form, isNew=!f.id, used=cAllTags(), tags=cTags(f), ck='c:'+(f.id||'new');
