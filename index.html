@@ -306,6 +306,8 @@
   #sheet.vdrop{outline:3px dashed #4a8cff;outline-offset:-8px}
   #sheet.vdrop::after{content:'วางวิดีโอหรือรูปที่นี่เพื่ออัปโหลด';position:absolute;left:50%;top:40%;transform:translateX(-50%);background:#4a8cff;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;z-index:5;pointer-events:none}
   #vbg .vbar{height:6px;background:rgba(255,255,255,.18);border-radius:3px;overflow:hidden;margin-bottom:10px}#vbg .vbar i{display:block;height:100%;background:#4a8cff;transition:width .2s}
+  .task.rt.rtmissed{opacity:.55}.task.rt.rtmissed .n{text-decoration:line-through}.chk.miss{font-size:13px;color:var(--sub);display:flex;align-items:center;justify-content:center}
+  .zb.rtmiss{padding-left:9px;padding-right:9px;margin-right:4px}
   .agrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
   .atile{position:relative;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:16px;padding:13px 13px 12px;min-height:84px;text-align:left;font:inherit;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .atile .e{font-size:26px;line-height:1}.atile .n{font-size:15px;font-weight:600;margin-top:8px;line-height:1.25}
@@ -1155,7 +1157,7 @@ function dayCount(d){
   var n=S.tasks.filter(function(t){return solo(t)&&t.status!=='done'&&!isIdea(t)&&onDay(t,d);}).length;
   // โปรเจกต์ที่มีทั้งวันจัดและกำหนดส่ง นับเฉพาะวันจัด (เงื่อนไขด้านบนนับแล้ว)
   n+=ghostsOn(d).length;
-  n+=routinesOn(d).filter(function(r){return !r.hol&&countOf(r.rt.id,d)<needOf(r.rt);}).length;
+  n+=routinesOn(d).filter(function(r){return !r.hol&&logOf(r.rt.id,d)>=0&&countOf(r.rt.id,d)<needOf(r.rt);}).length;
   var c=(d===S.today||S.calDays[d])?calPending(d).length:0;
   return {n:n,c:c};
 }
@@ -1208,7 +1210,7 @@ function prefetchCal(){
     .then(function(){if(S.view==='home'){var y=scrollY;render();scrollTo(0,y);}});
 }
 function todayDoneCount(){
-  var list=S.tasks.filter(isTodayTask), rts=routinesOn(hd()).filter(function(r){return !r.hol;});
+  var list=S.tasks.filter(isTodayTask), rts=routinesOn(hd()).filter(function(r){return !r.hol&&logOf(r.rt.id,hd())>=0;});
   var rd=rts.filter(function(r){return countOf(r.rt.id,hd())>=needOf(r.rt);}).length;
   return (list.filter(function(t){return t.status==='done';}).length+rd)+'/'+(list.length+calPending().length+rts.length);
 }
@@ -3123,17 +3125,20 @@ function routinesOn(d){
     .map(function(h){return {rt:h,period:h.period||tPer(h.time)||'Other',time:h.time||'',hol:tru(h.holiday_off)?holOn(d):''};});
 }
 function rtRow(r,d){
-  var h=r.rt, need=needOf(h), done=countOf(h.id,d)>=need, fut=d>S.today, link=rtLink(h);
+  var h=r.rt, need=needOf(h), done=countOf(h.id,d)>=need, miss=logOf(h.id,d)<0, fut=d>S.today, link=rtLink(h);
   var tm=h.time?esc(h.time)+(h.end?'–'+esc(h.end):''):'';
   var pc=String(h.passcode||'').trim();
-  var meta=r.hol?'งดวันนี้ · '+esc(r.hol):done?'✓ เช็คชื่อแล้ว':(tm+(link?' · Zoom เช็คชื่อ':'')+(pc?' · รหัส '+esc(pc):''));
+  var meta=r.hol?'งดวันนี้ · '+esc(r.hol):miss?'✕ ไม่ได้เข้า · แตะ ↩ เพื่อยกเลิก':done?'✓ เช็คชื่อแล้ว':(tm+(link?' · Zoom เช็คชื่อ':'')+(pc?' · รหัส '+esc(pc):''));
   var chk=(r.hol||fut)?'<div class="chk" title="'+(r.hol?'วันหยุดราชการ':'ติ๊กได้เมื่อถึงวัน')+'"'+(fut&&!r.hol?' style="border-style:dashed"':'')+'></div>'
+    :miss?'<div class="chk miss" title="ยกเลิก ไม่ได้เข้า" onclick="setLog(\''+h.id+'\',\''+d+'\',0)">↩</div>'
     :'<div class="chk'+(done?' done':'')+'" onclick="rtTick(\''+h.id+'\',\''+d+'\')">'+(done?'✓':'')+'</div>';
   var btn='';
-  if(!r.hol) btn=link?'<a class="zb'+(done?' ghost':'')+'" href="'+esc(link)+'" target="_blank" rel="noopener" onclick="rtGo(\''+h.id+'\',\''+d+'\')">'+(done?'Zoom ↗':'เข้า Zoom ↗')+'</a>'
-    :'<button class="zb ghost" onclick="openHabit(byId(S.habits,\''+h.id+'\'))">＋ ลิงก์ Zoom</button>';
-  return '<div class="task rt'+(r.hol?' rthol':'')+(done?' isdone':'')+'">'+chk
-    +'<div class="t" onclick="openHabit(byId(S.habits,\''+h.id+'\'))"><div class="n">'+esc(h.icon||'🎥')+' '+esc(h.name)+(r.hol||done?'':'<span class="rtb">Routine</span>')+'</div><div class="meta">'+meta+'</div></div>'+btn+'</div>';
+  if(miss) btn='';
+  else if(!r.hol&&!done&&!fut&&d<S.today) btn='<button class="zb ghost" onclick="setLog(\''+h.id+'\',\''+d+'\',-1)">✕ ไม่ได้เข้า</button>';
+  else if(!r.hol) btn=(!done&&!fut?'<button class="zb ghost rtmiss" title="ไม่ได้เข้าครั้งนี้ (ครั้งหน้ายังขึ้นตามปกติ)" onclick="setLog(\''+h.id+'\',\''+d+'\',-1)">✕</button>':'')+(link?'<a class="zb'+(done?' ghost':'')+'" href="'+esc(link)+'" target="_blank" rel="noopener" onclick="rtGo(\''+h.id+'\',\''+d+'\')">'+(done?'Zoom ↗':'เข้า Zoom ↗')+'</a>'
+    :'<button class="zb ghost" onclick="openHabit(byId(S.habits,\''+h.id+'\'))">＋ ลิงก์ Zoom</button>');
+  return '<div class="task rt'+(r.hol?' rthol':'')+(done?' isdone':'')+(miss?' rtmissed':'')+'">'+chk
+    +'<div class="t" onclick="openHabit(byId(S.habits,\''+h.id+'\'))"><div class="n">'+esc(h.icon||'🎥')+' '+esc(h.name)+(r.hol||done||miss?'':'<span class="rtb">Routine</span>')+'</div><div class="meta">'+meta+'</div></div>'+btn+'</div>';
 }
 /* กดเข้า Zoom: คัดลอกรหัส และติ๊กให้ถ้าเป็นวันนี้ (วันล่วงหน้าแค่เปิดลิงก์) */
 function rtGo(id,d){
