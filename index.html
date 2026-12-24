@@ -1244,17 +1244,18 @@ function todayTasks(){
     var items=list.filter(function(t){return (t.period||'Other')===p[0];})
       .concat(calPending().filter(function(c){return c.period===p[0];}))
       .concat(routinesOn(hd()).filter(function(r){return r.period===p[0];}))
-      .concat(schedOn(hd()).filter(function(r){return r.period===p[0];}))
-      .sort(function(a,b){return String(a.time||'99').localeCompare(String(b.time||'99'))||tOrd(a)-tOrd(b);});
+      .concat(schedOn(hd()).filter(function(r){return r.period===p[0];}));
+    items=homeSort(items);
     if(items.length) any=true;
     out+='<div class="hzone'+(items.length?'':' empty')+'" data-p="'+p[0]+'"><div class="period">'+p[1]+'</div><div class="hlist">';
-    items.forEach(function(t){
-      if(t.rt) return out+='<div class="hitem">'+rtRow(t,hd())+'</div>';
-      if(t.sc) return out+='<div class="hitem">'+schRow(t)+'</div>';
-      if(t.cal_id&&!t.id) return out+='<div class="hitem">'+calRow(t)+'</div>';
-      if(t.ghost) return out+='<div class="hitem">'+ghostRow(t)+'</div>';
+    items.forEach(function(x){
+      var t=x.t, tk=x.f?' data-tk="'+x.k+'"':'';
+      if(t.rt) return out+='<div class="hitem"'+tk+'>'+rtRow(t,hd())+'</div>';
+      if(t.sc) return out+='<div class="hitem"'+tk+'>'+schRow(t)+'</div>';
+      if(t.cal_id&&!t.id) return out+='<div class="hitem"'+tk+'>'+calRow(t)+'</div>';
+      if(t.ghost) return out+='<div class="hitem"'+tk+'>'+ghostRow(t)+'</div>';
       var mv=canDrag&&!t.time&&t.status!=='done'&&!isProj(t)&&!String(t.parent||''); // to do ของโปรเจกต์เรียงในหน้าโปรเจกต์
-      out+='<div class="hitem"'+(mv?' data-h="'+esc(t.id)+'"':'')+'>'+taskRow(t,true,mv)+'</div>';
+      out+='<div class="hitem"'+(mv?' data-h="'+esc(t.id)+'"':tk)+'>'+taskRow(t,true,mv)+'</div>';
     });
     out+='</div></div>';
   });
@@ -2637,12 +2638,28 @@ function projRow(t){
     +'</div>';
 }
 function pToggleRow(id){if(S.popen[id])delete S.popen[id];else S.popen[id]=1;render();}
+/* ลำดับในหน้าวันนี้: งานมีเวลาเรียงตามเวลาเสมอ ส่วนงานไม่มีเวลาวางแทรกตรงไหนก็ได้
+   order ติดลบ = วางไว้ก่อนงานเวลานั้น (HBASE + นาที*1000 + ลำดับในเวลาเดียวกัน*100 + ลำดับที่วาง) · order บวก = ต่อท้ายงานที่มีเวลา */
+var HBASE=-1e7;
+function homeSort(items){
+  var n={}, timed=[], free=[];
+  items.forEach(function(t){(t.time?timed:free).push(t);});
+  timed.sort(function(a,b){return String(a.time).localeCompare(String(b.time))||tOrd(a)-tOrd(b);});
+  var ks=timed.map(function(t){
+    var m=/^(\d{1,2}):(\d{2})/.exec(String(t.time)), mi=m?+m[1]*60+ +m[2]:1439, k=n[mi]=(n[mi]==null?0:Math.min(n[mi]+1,9));
+    return {t:t,k:HBASE+mi*1000+k*100+99,f:1};
+  });
+  return ks.concat(free.map(function(t){return {t:t,k:tOrd(t),f:0};}))
+    .sort(function(a,b){return a.k-b.k||a.f-b.f;});
+}
 function homeOrderSave(c){
   var zone=c.closest('.hzone'); if(!zone){render();return;}
   var p=zone.dataset.p, id=c.dataset.h, t=byId(S.tasks,id), pch=null;
   if(t&&(t.period||'Other')!==p){ t.period=p; pch=p; }
-  var ids=[].map.call(zone.querySelectorAll('.hitem[data-h]'),function(x){return x.dataset.h;}), changed={};
-  ids.forEach(function(x,i){var o=byId(S.tasks,x); if(o&&tOrd(o)!==i+1){o.order=i+1; changed[x]={order:i+1};}});
+  var changed={}, run=[];
+  function flush(base){ run.forEach(function(x,i){var o=byId(S.tasks,x), v=base+(base<0?Math.min(i,98):i+1); if(o&&tOrd(o)!==v){o.order=v; changed[x]={order:v};}}); run=[]; }
+  [].forEach.call(zone.querySelectorAll('.hitem'),function(x){ if(x.dataset.h) run.push(x.dataset.h); else if(x.dataset.tk) flush(+x.dataset.tk-99); });
+  flush(0);
   if(pch!=null){changed[id]=changed[id]||{}; changed[id].period=pch;}
   render(); var keys=Object.keys(changed); if(!keys.length) return;
   if(pch!=null) toast('ย้ายไป'+periodName(pch)+'แล้ว');
