@@ -1952,7 +1952,8 @@ function cFuOf(cid){if(!cid) return []; var ids=[String(cid)], c=byId(S.cases||[
   return S.tasks.filter(function(t){return t.case&&ids.indexOf(String(t.case))>=0;}).sort(function(a,b){return (a.status==='done')-(b.status==='done')||String(a.date||'9').localeCompare(String(b.date||'9'));});}
 var CFU_D=[['0','วันนี้'],['1','พรุ่งนี้'],['3','+3 วัน'],['7','+1 สัปดาห์']], CFU_P=[['ช','เช้า'],['ก','กลางวัน'],['ย','เย็น'],['ด','ดึก']];
 function cFuHtml(cid){
-  var F=S.cfu=S.cfu||{d:addD(S.today,1),p:'ช',t:''}, list=cFuOf(cid), left=list.filter(function(t){return t.status!=='done';}).length;
+  if(S.cfu&&S.cfu.d<S.today) S.cfu=null; // เปิดแอปค้างข้ามคืน: เริ่มใหม่ที่วันนี้
+  var F=S.cfu=S.cfu||{d:S.today,p:nowPer(),t:''}, list=cFuOf(cid), left=list.filter(function(t){return t.status!=='done';}).length;
   return '<div class="field"><label class="ulab">✅ ต้องตาม<span class="sp"></span>'+(left?'<span class="muted" style="font-size:12px">ค้าง '+left+'</span>':'')+'</label>'
     +list.map(function(t){var dn=t.status==='done', late=!dn&&t.date&&t.date<S.today;
       return '<div class="cfu'+(dn?' dn':'')+'"><span class="chk'+(dn?' done':'')+'" onclick="cFuTick(\''+t.id+'\')">'+(dn?'✓':'')+'</span>'
@@ -1970,13 +1971,14 @@ function pName(p){var x=CFU_P.filter(function(y){return y[0]===p;})[0];return x?
 function cFuBox(){return document.getElementById('cfubox');}
 function cFuCid(){var b=cFuBox(); if(!b) return null; if(b.dataset.c!=null) return b.dataset.c||null; var it=upFind(b.dataset.k); return it&&it.saved?it.saved.id:null;}
 function cFuDraw(){var b=cFuBox(); if(!b) return; var v=(document.getElementById('cfu_in')||{}).value||''; b.innerHTML=cFuHtml(cFuCid()); var i=document.getElementById('cfu_in'); if(i&&v) i.value=v;}
+function nowPer(){var n=new Date(),hm=('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2);return tPer(hm)||'ช';}
 function cFuSet(k,v){S.cfu=S.cfu||{}; if(k==='t'){S.cfu.t=v;} else if(k==='p'){S.cfu.p=v;S.cfu.t='';} else S.cfu.d=v||S.today; cFuDraw();}
 function cFuAdd(){
   var i=document.getElementById('cfu_in'), v=i&&i.value.trim(); if(!v) return toast('พิมพ์สิ่งที่ต้องตามก่อนครับ');
   var b=cFuBox(), cid;
   if(b.dataset.c!=null){ cid=b.dataset.c; if(!cid){ var row=caseCommit(); if(!row) return; cid=row.id; b.dataset.c=cid; S.form=row; S.cOpen=row.id; } }
   else { var it=upFind(b.dataset.k); if(!it) return; var sv=it.saved||upSave(it,{},true); it.saved=sv; cid=sv.id; }
-  var F=S.cfu||{}, t={task:v,category:caseCatName(),case:cid,date:F.d||addD(S.today,1),period:F.t?'':(F.p||'ช'),time:F.t||'',status:'todo',quadrant:'Q1'};
+  var F=S.cfu||{}, t={task:v,category:caseCatName(),case:cid,date:F.d||S.today,period:F.t?'':(F.p||nowPer()),time:F.t||'',status:'todo',quadrant:'Q1'};
   saveTask(t); i.value=''; cFuDraw(); var i2=document.getElementById('cfu_in'); if(i2) i2.focus({preventScroll:true});
 }
 function cFuTick(id){toggleTask(id); cFuDraw();}
