@@ -2050,17 +2050,17 @@ function upItems(){ // รวมแถวที่เป็น HN เดีย�
   return out;
 }
 /* 🕘 เคสย้อนหลัง: แถวจากตารางเคสนอกช่วงปกติ (โหลดเมื่อเลือกวัน/ถอยหลัง) เก็บแยกตามวัน */
-S.cdx={};
-function upExtra(){var r=upRange(),out=[];Object.keys(S.cdx).forEach(function(d){if(d<r[0]||d>r[1])out=out.concat(S.cdx[d]);});return out;}
+S.cpast={};
+function upExtra(){var r=upRange(),out=[];Object.keys(S.cpast).forEach(function(d){if(d<r[0]||d>r[1])out=out.concat(S.cpast[d]);});return out;}
 function upFetch(from,to){ // โหลดช่วงวันแล้วเก็บราย "วัน" (วันที่ไม่มีเคสก็จำว่าโหลดแล้ว)
-  return api('caseDays',[from,to]).then(function(j){var rows=JSON.parse(j);for(var d=from;d<=to;d=isoAdd(d,1)) if(!S.cdx[d]) S.cdx[d]=[];
-    rows.forEach(function(r){var a=S.cdx[r.date]||(S.cdx[r.date]=[]);if(!a._f){a.length=0;a._f=1;}a.push(r);}); Object.keys(S.cdx).forEach(function(d){delete S.cdx[d]._f;}); return rows;});
+  return api('caseDays',[from,to]).then(function(j){var rows=JSON.parse(j);for(var d=from;d<=to;d=isoAdd(d,1)) if(!S.cpast[d]) S.cpast[d]=[];
+    rows.forEach(function(r){var a=S.cpast[r.date]||(S.cpast[r.date]=[]);if(!a._f){a.length=0;a._f=1;}a.push(r);}); Object.keys(S.cpast).forEach(function(d){delete S.cpast[d]._f;}); return rows;});
 }
-function upEarliest(){var ds=Object.keys(S.cdx).concat([upRange()[0]]).sort();return ds[0];}
+function upEarliest(){var ds=Object.keys(S.cpast).concat([upRange()[0]]).sort();return ds[0];}
 function upBack(){ var e=upEarliest(), from=isoAdd(e,-14), to=isoAdd(e,-1); toast('กำลังโหลด '+shortDate(from)+' – '+shortDate(to)+'…');
   upFetch(from,to).then(function(rows){ var ds=rows.map(function(r){return r.date;}).sort(); S.udate=ds.length?ds[ds.length-1]:to; S.upick=1; render(); upStripTo(); })
   .catch(function(e){toast('โหลดไม่สำเร็จ: '+e.message);}); }
-function upGo(d){ S.upick=1; var r=upRange(); if(d>=r[0]&&d<=r[1]||S.cdx[d]){S.udate=d;ucalClose();render();upStripTo();return;}
+function upGo(d){ S.upick=1; var r=upRange(); if(d>=r[0]&&d<=r[1]||S.cpast[d]){S.udate=d;ucalClose();render();upStripTo();return;}
   toast('กำลังโหลดเคสวันที่ '+shortDate(d)+'…'); upFetch(d,d).then(function(){S.udate=d;ucalClose();render();upStripTo();}).catch(function(e){toast('โหลดไม่สำเร็จ: '+e.message);}); }
 function upToday(){S.udate=S.today;S.upick=0;render();upStripTo();}
 function upStripTo(){setTimeout(function(){var a=document.querySelector('.udays .uday.on');if(a){var p=a.parentNode;p.scrollLeft=Math.max(0,a.offsetLeft-p.offsetLeft-60);}},30);}
@@ -2069,9 +2069,9 @@ function ucalOpen(){ S.ucm=(S.udate||S.today).slice(0,7); S.uhn=S.uhn||{q:'',res
 function ucalClose(){var b=document.getElementById('ucal');if(b)b.remove();}
 function ucalMonth(n){var d=pd(S.ucm+'-01');d.setMonth(d.getMonth()+n);S.ucm=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);ucalDraw();ucalLoad();}
 function ucalLoad(){ var m=S.ucm, a=m+'-01', d0=pd(a), last=new Date(d0.getFullYear(),d0.getMonth()+1,0), z=m+'-'+('0'+last.getDate()).slice(-2);
-  var need=false; for(var d=a;d<=z;d=isoAdd(d,1)){var r=upRange(); if(!(d>=r[0]&&d<=r[1])&&!S.cdx[d]){need=true;break;}}
+  var need=false; for(var d=a;d<=z;d=isoAdd(d,1)){var r=upRange(); if(!(d>=r[0]&&d<=r[1])&&!S.cpast[d]){need=true;break;}}
   if(!need) return; S.ucLoading=m; ucalDraw(); upFetch(a,z).then(function(){if(S.ucLoading===m)S.ucLoading=null;ucalDraw();}).catch(function(e){S.ucLoading=null;ucalDraw();toast('โหลดไม่สำเร็จ: '+e.message);}); }
-function ucalCount(d){var r=upRange(),rows=(d>=r[0]&&d<=r[1])?((S.cdays&&S.cdays.rows)||[]).filter(function(x){return x.date===d;}):(S.cdx[d]||[]);var k={};rows.forEach(function(x){k[normHn(x.hn)]=1;});return Object.keys(k).length;}
+function ucalCount(d){var r=upRange(),rows=(d>=r[0]&&d<=r[1])?((S.cdays&&S.cdays.rows)||[]).filter(function(x){return x.date===d;}):(S.cpast[d]||[]);var k={};rows.forEach(function(x){k[normHn(x.hn)]=1;});return Object.keys(k).length;}
 function ucalDraw(){ var b=document.getElementById('ucal'); if(!b){b=document.createElement('div');b.id='ucal';b.onclick=function(e){if(e.target===b)ucalClose();};document.body.appendChild(b);}
   var d0=pd(S.ucm+'-01'), y=d0.getFullYear(), mo=d0.getMonth(), nd=new Date(y,mo+1,0).getDate(), off=(d0.getDay()+6)%7, cells='';
   for(var i=0;i<off;i++) cells+='<div></div>';
