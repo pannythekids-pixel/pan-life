@@ -715,6 +715,38 @@
   html.dark .hicon[style*="EEF2FB"]{background:rgba(47,106,233,.2)!important}
   html.dark .task .chk.done,html.dark .chk.done{color:var(--bg)}
   html.dark .jbg,html.dark .backdrop{background:rgba(0,0,0,.55)}
+
+  /* เดือน */
+  .mhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.mhead h1{margin:0 6px 0 0}
+  .mnav,.mtog{display:flex;gap:6px;align-items:center;flex-wrap:wrap}body.wide .mtog{margin-left:auto}
+  body:not(.wide) .mhead h1{font-size:24px}body:not(.wide) .mtog .chip{font-size:12px;padding:5px 9px}
+  .mtog .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .msel{font:inherit;font-size:13px;padding:5px 8px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+  .mbox{background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+  .mwd{display:grid;grid-template-columns:repeat(7,1fr);font-size:12px;color:var(--sub);text-align:center;padding:6px 0;border-bottom:1px solid var(--line)}
+  .mwk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-flow:dense;border-bottom:1px solid var(--line)}
+  .mwk:last-child{border-bottom:0}
+  .mdn{grid-row:1;padding:5px 7px 2px;font-size:13px;cursor:pointer;display:flex;gap:5px;align-items:baseline;min-width:0;border-left:1px solid var(--line)}
+  .mcell{grid-row:3;min-height:92px;padding:2px 4px 6px;cursor:pointer;min-width:0;border-left:1px solid var(--line)}
+  .mdn[style*="column:1"],.mcell[style*="column:1"]{border-left:0}
+  .mdn:hover,.mcell:hover{background:var(--fill)}
+  .mdn.out b,.mcell.out{opacity:.45}.mdn.td b{background:#1A66FF;color:#fff;border-radius:10px;padding:0 6px}
+  .mdn.hol b,.mhl{color:#D93025}.mhl{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mban{grid-row:2;margin:1px 2px 2px;background:rgba(201,146,79,.22);color:var(--ink);font-size:12px;border-radius:5px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mit{font-size:12px;line-height:1.35;padding:1px 3px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
+  .mit:hover{background:var(--fill2)}.mit.done{opacity:.5;text-decoration:line-through}.mit.gh{opacity:.55}
+  .mtm{color:var(--sub);flex:none}.mdot{width:7px;height:7px;border-radius:50%;flex:none}.mdot.sq{background:#34A853;border-radius:2px}
+  .mck{width:9px;height:9px;border:1.4px solid var(--sub);border-radius:50%;flex:none;font-size:8px;line-height:8px;font-style:normal;text-align:center}
+  .mmore{font-size:11px;color:var(--sub);padding:1px 3px}
+  .mpw{display:grid;grid-template-columns:repeat(7,1fr);padding:2px 0}
+  .mpd{border:0;background:none;font:inherit;color:var(--ink);padding:5px 0 3px;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:12px;margin:1px 3px}
+  .mpd b{font-weight:500;font-size:16px}.mpd span{display:flex;gap:2px;height:6px}.mpd i{width:5px;height:5px;border-radius:50%}
+  .mpd.out{opacity:.35}.mpd.hol b{color:#D93025}.mpd.td b{color:#1A66FF;font-weight:700}
+  .mpd.sel{background:var(--ink);color:var(--bg)}.mpd.sel b{color:var(--bg)}
+  .mday{background:var(--card);border-radius:14px;padding:4px 14px 12px;margin-top:12px}.mday h2{margin:10px 0 6px}
+  .mday .mit,.mlist .mit{font-size:15px;padding:8px 2px;white-space:normal;border-bottom:1px solid var(--line);border-radius:0}
+  .mday .mdot,.mlist .mdot{width:9px;height:9px}.mday .mck,.mlist .mck{width:12px;height:12px;font-size:10px;line-height:11px}
+  .mlhol{color:#D93025;font-size:14px;margin:4px 0}
   /* theme button + picker */
   .thb{min-width:30px}
   #thpop{position:fixed;z-index:400;display:none}
@@ -748,9 +780,10 @@
   <div class="brand wonly">Pan Life</div>
   <input class="wonly navq" id="navq" type="search" placeholder="🔍 ค้นหา  ( / )" oninput="doSearch(this.value)">
   <button data-v="home" class="on" onclick="go('home')"><span>🏠</span>วันนี้</button>
-  <button data-v="tasks" onclick="go('tasks')"><span>▦</span>งาน</button>
   <button data-v="week" class="wonly" onclick="go('week')"><span>▤</span>สัปดาห์</button>
-  <button data-v="events" onclick="go('events')"><span>🗓</span>Events</button>
+  <button data-v="month" class="wonly" onclick="S.mm=S.today.slice(0,7);go('month')"><span>🗓</span>เดือน</button>
+  <button data-v="tasks" onclick="go('tasks')"><span>▦</span>งาน</button>
+  <button data-v="events" onclick="go('events')"><span>📅</span>Events</button>
   <button data-v="habits" onclick="go('habits')"><span>✓</span>Habits</button>
   <button data-v="proj" class="monly" onclick="areaGrid()"><span>📁</span>โปรเจกต์</button>
   <button data-v="library" onclick="go('library')"><span>📚</span>คลัง</button>
@@ -786,7 +819,7 @@ var EN_MON = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV',
 function api(fn,args){
   var url=lsGet('pl_url'), key=lsGet('pl_key');
   if(!url||!key) return Promise.reject(new Error('ยังไม่ได้ตั้งค่า'));
-  var wr=!/^(getAll|getCalendar|getFile|stamp|getHolidays|lookupCase|caseDays|driveSpace|videoChunk)$/.test(fn); if(wr){S.wseq=(S.wseq||0)+1;S.wpend=(S.wpend||0)+1;}
+  var wr=!/^(getAll|getCalendar|getCalRange|getFile|stamp|getHolidays|lookupCase|caseDays|driveSpace|videoChunk)$/.test(fn); if(wr){S.wseq=(S.wseq||0)+1;S.wpend=(S.wpend||0)+1;}
   S.pend=(S.pend||0)+1; function done(){S.pend=Math.max(0,S.pend-1); if(wr) S.wpend=Math.max(0,S.wpend-1);}
   return fetch(url,{method:'POST',body:JSON.stringify({key:key,fn:fn,args:args||[]})})
     .then(function(r){return r.json();})
@@ -946,7 +979,7 @@ function setWide(){S.wide=!!(WIDE_MQ&&WIDE_MQ.matches);document.body.classList.t
 setWide(); if(WIDE_MQ){var _wl=function(){setWide();if(S.today)render();}; if(WIDE_MQ.addEventListener)WIDE_MQ.addEventListener('change',_wl);else if(WIDE_MQ.addListener)WIDE_MQ.addListener(_wl);}
 function render(){
   navSave();
-  var html = ({home:viewHome,tasks:viewTasks,proj:viewArea,events:viewEvents,habits:viewHabits,library:viewLibrary,week:viewWeek,search:viewSearch})[S.view]();
+  var html = ({home:viewHome,tasks:viewTasks,proj:viewArea,events:viewEvents,habits:viewHabits,library:viewLibrary,week:viewWeek,month:viewMonth,search:viewSearch})[S.view]();
   var app=document.getElementById('app'), keep=[], ae=document.activeElement, fk=null;
   // เก็บสิ่งที่กำลังพิมพ์ไว้ก่อนวาดหน้าใหม่ (เช่นตอนข้อมูลซิงก์เสร็จระหว่างพิมพ์)
   function ikey(el){return el.id||el.getAttribute('placeholder')||el.name||'';}
@@ -1172,7 +1205,7 @@ function dayStrip(){
   out+='</div><button class="dpick" onclick="openJump()" title="เลือกวัน">🗓<small>เลือกวัน</small></button></div>';
   return out;
 }
-function openJump(){S.jm=hd().slice(0,7);drawJump();}
+function openJump(){if(!S.wide){S.mm=hd().slice(0,7);S.msel=hd();go('month');return;}S.jm=hd().slice(0,7);drawJump();}
 function closeJump(){var b=document.getElementById('jbg');if(b)b.remove();}
 function jumpMonth(n){var y=+S.jm.slice(0,4),m=+S.jm.slice(5,7)-1+n;var d=new Date(y,m,1);S.jm=ymd(d).slice(0,7);drawJump();}
 function jumpTo(d){closeJump();if(d<S.today)d=S.today;setHomeDay(d);}
@@ -1537,6 +1570,99 @@ function viewWeek(){
 /* ================= SEARCH ================= */
 S.q='';
 function doSearch(v){S.q=v; if(v.trim()){ if(S.view!=='search'){S.prevView=S.view;go('search');var el=document.getElementById('navq');if(el)el.focus();} else render(); } else if(S.view==='search') go(S.prevView||'home');}
+
+/* ================= เดือน ================= */
+/* นัด Google Calendar ทั้งเดือนดึงครั้งเดียว (Code.gs getCalRange) เก็บใน S.calM[วันที่] + localStorage pl_calm_<เดือน> */
+S.calM={}; S.calMAt={}; S.mm=''; S.msel='';
+S.mt=(function(){try{return JSON.parse(lsGet('pl_mt')||'null')||{g:1,t:1,s:0};}catch(e){return {g:1,t:1,s:0};}})();
+function mGrid(ym){var y=+ym.slice(0,4),m=+ym.slice(5,7)-1,f=new Date(y,m,1),a=addD(ymd(f),-((f.getDay()+6)%7)),z=ymd(new Date(y,m+1,0));
+  var e=addD(z,(7-pd(z).getDay())%7);return {a:a,z:e};}
+function mLoad(ym,force){
+  var c=lsGet('pl_calm_'+ym); if(c&&!S.calMAt[ym]){try{Object.assign(S.calM,JSON.parse(c));}catch(e){}}
+  if(!force&&S.calMAt[ym]&&Date.now()-S.calMAt[ym]<5*60000) return; S.calMAt[ym]=Date.now();
+  var g=mGrid(ym); S.mLoading=(S.mLoading||0)+1;
+  api('getCalRange',[g.a,g.z]).then(function(j){var o=JSON.parse(j)||{};
+      for(var d=g.a;d<=g.z;d=addD(d,1)) S.calM[d]=o[d]||[];
+      var keep={};Object.keys(o).forEach(function(k){if(k.slice(0,7)===ym)keep[k]=o[k];});lsSet('pl_calm_'+ym,JSON.stringify(keep));
+      S.mNoGs=0;})
+    .catch(function(e){S.calMAt[ym]=0; if(/getCalRange/.test(e&&e.message||''))S.mNoGs=1;})
+    .then(function(){S.mLoading--; if(S.view==='month'){var y=scrollY;render();scrollTo(0,y);}});
+  mHol(ym);
+}
+function mHol(ym){var a=ym+'-01'; if(a>=addD(S.today,-35)&&a<=addD(S.today,60)) return; S.holMon=S.holMon||{}; if(S.holMon[ym]) return; S.holMon[ym]=1;
+  api('getHolidays',[addD(a,-7),addD(a,45)]).then(function(j){try{Object.assign(S.hol=S.hol||{},JSON.parse(j)||{});}catch(e){} if(S.view==='month')render();}).catch(function(){S.holMon[ym]=0;});}
+function mCal(d){var L=(d===S.today?S.cal:S.calDays[d])||S.calM[d]||[];return L.filter(function(c){return !calHidden(c);});}
+function mHas(d){return d===S.today||!!S.calDays[d]||!!S.calM[d];}
+function mTodos(d){var L=S.tasks.filter(function(t){return solo(t)&&!isIdea(t)&&t.status!=='hidecal'&&onDay(t,d);});
+  if(d>S.today) L=L.concat(ghostsOn(d));
+  return L.sort(function(a,b){return (a.time||'99').localeCompare(b.time||'99');});}
+function mItems(d){var o=[], mt=S.mt;
+  if(mt.g) mCal(d).filter(function(c){return !isInfoCal(c);}).forEach(function(c){o.push({k:'c',tm:c.allDay?'':c.time,n:c.title,col:c.color||'#3F7FEA',c:c});});
+  if(mt.s){schedOn(d).filter(function(r){return !r.hol;}).forEach(function(r){o.push({k:'s',tm:r.sc.time||'',n:r.sc.name,sc:r.sc});});
+    routinesOn(d).filter(function(r){return !r.hol;}).forEach(function(r){o.push({k:'r',tm:r.rt.time||'',n:r.rt.name,rt:r.rt});});}
+  o.sort(function(a,b){return (a.tm||'00').localeCompare(b.tm||'00');});
+  if(mt.t) mTodos(d).forEach(function(t){o.push({k:'t',tm:t.time||'',n:t.task,t:t});});
+  return o;}
+function mInfo(d){return S.mt.g?mCal(d).filter(isInfoCal).map(function(c){return c.title;}):[];}
+function mGo(n){var y=+S.mm.slice(0,4),m=+S.mm.slice(5,7)-1+n;S.mm=ymd(new Date(y,m,1)).slice(0,7);S.msel='';render();}
+function mSet(y,m){S.mm=y+'-'+('0'+m).slice(-2);S.msel='';render();}
+function mTog(k){S.mt[k]=S.mt[k]?0:1;lsSet('pl_mt',JSON.stringify(S.mt));render();}
+function mItemH(x,i){var ic=x.k==='c'?'<i class="mdot" style="background:'+esc(x.col)+'"></i>':x.k==='t'?'<i class="mck'+(x.t.status==='done'?' on':'')+'">'+(x.t.status==='done'?'✓':'')+'</i>':'<i class="mdot sq"></i>';
+  return '<div class="mit mk'+x.k+(x.t&&x.t.status==='done'?' done':'')+(x.t&&x.t.ghost?' gh':'')+'" onclick="event.stopPropagation();mOpen(\''+i+'\')" title="'+esc(x.n)+'">'+ic+(x.tm?'<span class="mtm">'+esc(x.tm)+'</span>':'')+esc(x.n)+'</div>';}
+function mOpen(key){var p=key.split('|'),d=p[0],x=mItems(d)[+p[1]]; if(!x) return;
+  if(x.k==='t') return openTask(x.t.ghost?byId(S.tasks,x.t.id):x.t);
+  if(x.k==='s') return openSched(x.sc);
+  if(x.k==='r') return openHabit?openHabit(x.rt):0;
+  var c=x.c; openSheet('<h3>'+esc(c.title)+'</h3><div class="muted" style="font-size:14px;line-height:1.6;margin-bottom:14px">🗓 '+TH_DAYS[pd(d).getDay()]+' '+shortDate(d)+' '+(+d.slice(0,4)+543)+' · '+(c.allDay?'ทั้งวัน':esc(c.time)+(c.end?'–'+esc(c.end):''))
+    +'<br>ปฏิทิน: '+esc(c.calendar)+(c.location?'<br>📍 '+esc(c.location):'')+'</div>'
+    +'<div class="actions">'+(d>=S.today?'<button class="btn ghost" onclick="closeSheet();mDay(\''+d+'\',1)">'+mFull(d)+'</button>':'')+'<button class="btn" onclick="closeSheet()">ปิด</button></div>');}
+function mDay(d,full){
+  if(!S.wide&&!full){S.msel=d;render();return;}
+  if(d<S.today){openSheet('<h3>'+TH_DAYS[pd(d).getDay()]+' '+shortDate(d)+' '+(+d.slice(0,4)+543)+'</h3>'+mList(d)+'<div class="actions"><button class="btn" onclick="closeSheet()">ปิด</button></div>');return;}
+  go('home'); setHomeDay(d);
+}
+function mFull(d){return (d===S.today?'เปิดวันนี้':'เปิดวันนั้น')+'แบบเต็ม ›';}
+function mList(d){var it=mItems(d), inf=mInfo(d), hol=holOn(d);
+  var h=(hol?'<div class="mlhol">'+esc(hol)+'</div>':'')+inf.map(function(t){return '<div class="calinfo"><span>'+esc(t)+'</span></div>';}).join('');
+  h+=it.length?it.map(function(x,i){return mItemH(x,d+'|'+i);}).join(''):'<div class="empty">'+(mHas(d)||!S.mt.g?'ว่าง':'กำลังอ่าน Google Calendar…')+'</div>';
+  return '<div class="mlist">'+h+'</div>';}
+function viewMonth(){
+  if(!S.mm) S.mm=S.today.slice(0,7);
+  var ym=S.mm, y=+ym.slice(0,4), m=+ym.slice(5,7)-1, g=mGrid(ym); mLoad(ym);
+  var ty=+S.today.slice(0,4), ys='';for(var yy=Math.min(ty-2,y);yy<=Math.max(ty+3,y);yy++) ys+='<option value="'+yy+'"'+(yy===y?' selected':'')+'>'+(yy+543)+'</option>';
+  var ms=TH_MON_S.map(function(n,i){return '<option value="'+(i+1)+'"'+(i===m?' selected':'')+'>'+n+'</option>';}).join('');
+  var head='<div class="mhead">'+(S.wide?'':'<button class="chip" onclick="go(\'home\')">‹ วันนี้</button>')
+    +'<h1>'+TH_MONTHS[m]+' '+(y+543)+(S.mLoading?' <small class="muted">↻</small>':'')+'</h1>'
+    +'<span class="mnav"><button class="chip" onclick="mGo(-1)">‹</button><button class="chip" onclick="mGo(1)">›</button>'
+    +(ym!==S.today.slice(0,7)?'<button class="chip mtd" onclick="S.mm=S.today.slice(0,7);S.msel=S.today;render()">วันนี้</button>':'')
+    +'<select class="msel" onchange="mSet(+this.nextSibling.value,+this.value)">'+ms+'</select><select class="msel" onchange="mSet(+this.value,+this.previousSibling.value)">'+ys+'</select></span>'
+    +'<span class="mtog"><button class="chip'+(S.mt.g?' on':'')+'" onclick="mTog(\'g\')">🗓 Google Calendar</button><button class="chip'+(S.mt.t?' on':'')+'" onclick="mTog(\'t\')">○ To do</button><button class="chip'+(S.mt.s?' on':'')+'" onclick="mTog(\'s\')">🟩 ตารางประจำ</button></span></div>';
+  if(S.mNoGs) head+='<div class="upast">ยังดึงนัดทั้งเดือนไม่ได้ ต้องวาง Code.gs ใหม่แล้ว Deploy ก่อน (To do และวันหยุดขึ้นได้แล้ว)</div>';
+  var wdh='<div class="mwd">'+['จ','อ','พ','พฤ','ศ','ส','อา'].map(function(w){return '<div>'+w+'</div>';}).join('')+'</div>', body='';
+  var sel=S.msel||(ym===S.today.slice(0,7)?S.today:ym+'-01');
+  for(var w=g.a;w<=g.z;w=addD(w,7)){
+    var hh='',bb='',segs=[],days=[];for(var i=0;i<7;i++)days.push(addD(w,i));
+    days.forEach(function(d,i){var out=d.slice(0,7)!==ym, hol=holOn(d), wd=pd(d).getDay(), it=mItems(d), cls=(out?' out':'')+(d===S.today?' td':'')+(wd===0||wd===6?' we':'')+(hol?' hol':'')+(!S.wide&&d===sel?' sel':'');
+      var cl=' onclick="mDay(\''+d+'\')"';
+      if(S.wide){
+        hh+='<div class="mdn'+cls+'" style="grid-column:'+(i+1)+'"'+cl+'><b>'+(+d.slice(8))+'</b>'+(hol?'<span class="mhl">'+esc(hol)+'</span>':'')+'</div>';
+        var sh=it.slice(0,it.length>5?4:5).map(function(x,j){return mItemH(x,d+'|'+j);}).join('');
+        bb+='<div class="mcell'+cls+'" style="grid-column:'+(i+1)+'"'+cl+'>'+sh+(it.length>5?'<div class="mmore">+'+(it.length-4)+' อื่นๆ</div>':'')+(!it.length&&S.mt.g&&!mHas(d)?'<div class="mmore">…</div>':'')+'</div>';
+      } else {
+        var dots=it.slice(0,4).map(function(x){return '<i style="background:'+(x.k==='c'?esc(x.col):x.k==='t'?'var(--sub)':'#34A853')+'"></i>';}).join('');
+        hh+='<button class="mpd'+cls+'"'+cl+'><b>'+(+d.slice(8))+'</b><span>'+dots+'</span></button>';
+      }
+      var inf=mInfo(d)[0]||''; if(segs.length&&segs[segs.length-1].t===inf) segs[segs.length-1].n++; else segs.push({t:inf,s:i,n:1});
+    });
+    if(S.wide){var bn=segs.filter(function(x){return x.t;}).map(function(x){return '<div class="mban" style="grid-column:'+(x.s+1)+' / span '+x.n+'" title="'+esc(x.t)+'">'+esc(x.t)+'</div>';}).join('');
+      body+='<div class="mwk">'+hh+(bn?bn:'')+bb+'</div>';}
+    else body+='<div class="mpw">'+hh+'</div>';
+  }
+  if(S.wide) return head+'<div class="mbox">'+wdh+body+'</div>';
+  var sd=pd(sel), inf0=mInfo(sel)[0];
+  return head+'<div class="mbox mp">'+wdh+body+'</div><div class="mday"><h2>'+TH_DAYS[sd.getDay()]+' '+shortDate(sel)+(inf0?' <small>· '+esc(inf0)+'</small>':'')+'</h2>'+mList(sel)
+    +(sel>=S.today?'<button class="chip" style="margin-top:8px" onclick="mDay(\''+sel+'\',1)">'+mFull(sel)+'</button>':'')+'</div>';
+}
 function viewSearch(){
   var q=S.q.trim().toLowerCase(); if(!q) return '<h1>ค้นหา</h1>';
   function m(x){return String(x||'').toLowerCase().indexOf(q)>=0;}
@@ -1564,11 +1690,11 @@ document.addEventListener('keydown',function(e){
   if(!S.today||e.metaKey||e.ctrlKey||e.altKey) return;
   var tg=e.target, tag=tg&&tg.tagName; if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(tg&&tg.isContentEditable)) return;
   if(document.getElementById('sheet').classList.contains('open')) return;
-  var k=e.key.toLowerCase(), views=['home','tasks','week','events','habits','library','proj'];
+  var k=e.key.toLowerCase(), views=S.wide?['home','week','month','tasks','events','habits','library']:['home','tasks','events','habits','library','proj'];
   if(k==='n'){e.preventDefault();openTask({date:S.view==='home'?hd():''});}
   else if(k==='i'){e.preventDefault();S.taskMode='idea';go('tasks');setTimeout(function(){var n=document.getElementById('ni');if(n)n.focus();},30);}
   else if(k==='/'){var q=document.getElementById('navq');if(q&&S.wide){e.preventDefault();if(document.body.classList.contains('navmini'))toggleNav(false);q.focus();}}
-  else if(/^[1-7]$/.test(k)){var v=views[+k-1]; if(v==='week'&&!S.wide) return; e.preventDefault(); go(v);}
+  else if(/^[1-7]$/.test(k)&&views[+k-1]){var v=views[+k-1]; e.preventDefault(); if(v==='month')S.mm=S.today.slice(0,7); go(v);}
 });
 
 /* ================= เลือกหลายงานแล้วย้าย (แทน cut/paste) ================= */
@@ -1644,10 +1770,10 @@ function aHide(){
 S.area=AREAS[0]; S.pstage='open';
 /* กด refresh แล้วอยู่หน้าเดิม (จำในแท็บนี้เท่านั้น เปิดแอปใหม่เริ่มที่วันนี้) */
 (function(){try{var n=JSON.parse(sessionStorage.getItem('pl_nav')||'null'); if(!n) return;
-  if(['home','tasks','proj','events','habits','library','week'].indexOf(n.v)>=0&&(n.v!=='week'||S.wide)) S.view=n.v;
+  if(['home','tasks','proj','events','habits','library','week','month'].indexOf(n.v)>=0&&(n.v!=='week'||S.wide)) S.view=n.v; if(n.mm) S.mm=n.mm;
   if(n.a){S.areaWant=n.a; if(AREAS.indexOf(n.a)>=0) S.area=n.a;} if(n.tm) S.taskMode=n.tm; if(n.lt) S.libTab=n.lt;}catch(e){}})();
 function navSave(){if(!S.navOk){S.navOk=1;var v=S.view;document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.dataset.v===v&&(!b.dataset.a||b.dataset.a===S.area)&&!(S.wide&&b.classList.contains('monly')));});}
-  try{sessionStorage.setItem('pl_nav',JSON.stringify({v:S.view==='search'?(S.prevView||'home'):S.view,a:S.areaWant||S.area,tm:S.taskMode,lt:S.libTab}));}catch(e){}}
+  try{sessionStorage.setItem('pl_nav',JSON.stringify({v:S.view==='search'?(S.prevView||'home'):S.view,a:S.areaWant||S.area,tm:S.taskMode,lt:S.libTab,mm:S.mm}));}catch(e){}}
 var PST=[['active','🟢','กำลังทำ'],['wait','⏳','รอคนอื่น'],['pause','⏸️','พักไว้'],['maybe','💭','รอตัดสินใจ'],['info','📒','ข้อมูล'],['done','✅','เสร็จแล้ว']];
 function pstOf(k){for(var i=0;i<PST.length;i++)if(PST[i][0]===k)return PST[i];return PST[0];}
 function pstBtn(t){var x=pstOf(pStage(t));return '<button class="pst" title="'+x[2]+' · กดเพื่อเปลี่ยนสถานะ" onclick="pStMenu(\''+t.id+'\',event)">'+x[1]+'</button>';}
