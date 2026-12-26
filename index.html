@@ -716,6 +716,22 @@
   html.dark .task .chk.done,html.dark .chk.done{color:var(--bg)}
   html.dark .jbg,html.dark .backdrop{background:rgba(0,0,0,.55)}
 
+
+  /* Conference */
+  .cfyr{display:flex;align-items:baseline;gap:10px;margin:16px 2px 8px}.cfyr b{font-size:19px}.cfyr span{color:var(--sub);font-size:13px}
+  .cfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  body:not(.wide) .cfgrid{grid-template-columns:1fr 1fr;gap:9px}
+  .cfcard{background:var(--card);border-radius:12px;overflow:hidden;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.06);border:2px solid transparent}
+  .cfcard.on{border-color:#1A66FF}.cfcard:hover{box-shadow:0 3px 12px rgba(0,0,0,.12)}
+  .cfpost.pthumb,.cfpost{width:100%;height:auto;aspect-ratio:4/5;border-radius:0;background-position:top center;position:relative;display:block}
+  .cfpost small{position:absolute;right:7px;top:7px;background:rgba(0,0,0,.5);color:#fff;border-radius:8px;padding:1px 6px;font-size:11px}
+  .cfpost.none{background:var(--fill2);display:flex;flex-direction:column;justify-content:center;align-items:center;color:var(--sub)}
+  .cfpost.none span{font-size:34px;opacity:.5}.cfpost.none em{font-style:normal;font-size:12px;margin-top:6px}
+  .cfi{padding:8px 10px 10px}.cfi .n{font-weight:700;font-size:14px;line-height:1.3;margin-bottom:3px}.cfi .m{color:var(--sub);font-size:12px}
+  .cftag{display:inline-block;background:rgba(47,106,233,.12);color:#2F5FCF;border-radius:6px;padding:0 6px;font-size:11px;margin:5px 4px 0 0}
+  html.dark .cftag{color:#8FB0FF}
+  .cfrow{display:flex;gap:8px}.cfrow .field{flex:1;min-width:0}
+  #sheet.cfdrop{outline:3px dashed #4a8cff;outline-offset:-8px}
   /* เดือน */
   .mhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.mhead h1{margin:0 6px 0 0}
   .mnav,.mtog{display:flex;gap:6px;align-items:center;flex-wrap:wrap}body.wide .mtog{margin-left:auto}
@@ -1002,6 +1018,7 @@ function fabAdd(){
   if(S.view==='proj'&&S.agrid&&!S.wide) return aOpen();
   if(S.view==='proj'&&isCaseArea(S.area)) return openCase();
   if(S.view==='proj'&&isSlideArea(S.area)) return openSlide();
+  if(S.view==='proj'&&isConfArea(S.area)) return openConf();
   if(S.view==='proj'){var np=document.getElementById('np');if(np){np.focus();return;}}
   if(S.view==='tasks'&&S.taskMode==='idea'){var q=document.getElementById('ni');if(q){q.focus();return;}}
   return openTask({date: S.view==='home'?S.today:''});
@@ -2141,7 +2158,7 @@ function stSet(n,c){
 /* กดค้างที่ชื่อ staff (iPhone) = เปลี่ยนสี */
 document.addEventListener('touchstart',function(e){var b=e.target.closest&&e.target.closest('.stleg [data-st]');if(!b)return;S.stLp=false;clearTimeout(S.stT);S.stT=setTimeout(function(){S.stLp=true;stPick(b.dataset.st);setTimeout(function(){S.stLp=false;},600);},550);},{passive:true});
 ['touchend','touchmove'].forEach(function(ev){document.addEventListener(ev,function(){clearTimeout(S.stT);},{passive:true});});
-function areaCnt(a){if(isCaseArea(a))return kc().length;if(isSlideArea(a))return (S.slides||[]).length;return projOf(a).filter(function(t){var g=pStage(t);return g==='active'||g==='wait';}).length;}
+function areaCnt(a){if(isCaseArea(a))return kc().length;if(isSlideArea(a))return (S.slides||[]).length;if(isConfArea(a))return projOf(a).length;return projOf(a).filter(function(t){var g=pStage(t);return g==='active'||g==='wait';}).length;}
 var CST=[['fu','⭐','ต้อง F/U'],['rv','✅','รีวิวแล้ว'],['te','🎓','ใช้สอน']];
 var CTAG0=['AF','AFL','AVNRT','AVRT','WPW','VT','PVC','CIED','PFA','Complication'];
 S.cq=''; S.cst=''; S.cstaff=''; S.ctag=''; S.ctype=''; S.cdx=''; S.ctech='';
@@ -2469,6 +2486,96 @@ function delSlide(id){
   if(!confirm('ลบรายการนี้? (ลบแค่รายการในแอป ไฟล์จริงไม่ถูกลบ)'))return;
   S.slides=S.slides.filter(function(x){return String(x.id)!==String(id);}); S.slOpen=null; closeSheet(); render(); call('deleteLibrary',id);
 }
+
+/* ================= 🏥 Conference: สมุดจดว่าเข้างานอะไรบ้าง (แถว Tasks: kind=project, stage=info, คอลัมน์ place/cformat/ctags/link) ================= */
+function isConfArea(a){return /conf/i.test(String(a||''));}
+var CFMT=[['onsite','🏢 onsite'],['online','💻 online'],['hybrid','🔀 hybrid']];
+S.cfy=''; S.cft=''; S.cff=''; S.cfq=''; S.cfOpen=null;
+function cfTags(t){return String(t.ctags||'').split(',').map(function(x){return x.trim();}).filter(Boolean);}
+function cfYear(t){return t.date?String(+String(t.date).slice(0,4)+543):'';}
+function cfAll(){return projOf(S.area);}
+function cfTagList(){var m={};cfAll().forEach(function(t){cfTags(t).forEach(function(g){m[g]=(m[g]||0)+1;});});return Object.keys(m).sort(function(a,b){return m[b]-m[a]||a.localeCompare(b);});}
+function cfDate(t,yr){if(!t.date) return 'ยังไม่ใส่วันที่'; var a=pd(t.date), e=t.end_date&&t.end_date>t.date?pd(t.end_date):null, y=' '+String(a.getFullYear()+543).slice(2);
+  if(!e) return shortDate(t.date)+(yr?y:''); if(e.getMonth()===a.getMonth()&&e.getFullYear()===a.getFullYear()) return a.getDate()+'–'+shortDate(t.end_date)+(yr?y:''); return shortDate(t.date)+' – '+shortDate(t.end_date)+(yr?y:'');}
+function cfFmt(t){var f=CFMT.filter(function(x){return x[0]===t.cformat;})[0];return f?f[1].split(' ')[0]+(S.wide?' '+f[0]:''):'';}
+function cfChip(on,js,lab){return '<button class="chip'+(on?' on':'')+'" onclick="'+js+';render()">'+lab+'</button>';}
+function cfQ(v){S.cfq=v;var b=document.getElementById('cfbox');if(b)b.innerHTML=cfList();}
+function confView(){
+  var all=cfAll(), ys={}; all.forEach(function(t){var y=cfYear(t);if(y)ys[y]=1;}); ys=Object.keys(ys).sort().reverse();
+  var tg=cfTagList();
+  return '<div class="cbar"><input type="search" id="cfq" placeholder="🔍 ค้นชื่องาน สถานที่ หัวข้อ take-home…" value="'+esc(S.cfq)+'" oninput="cfQ(this.value)">'+(S.wide?'<button class="btn" onclick="openConf()">＋ Conference</button>':'')+'</div>'
+    +'<div class="cchips">'+cfChip(!S.cfy,"S.cfy=''",'ทุกปี '+all.length)+ys.map(function(y){return cfChip(S.cfy===y,"S.cfy=S.cfy==='"+y+"'?'':'"+y+"'",y);}).join('')
+    +'<span style="width:8px"></span>'+CFMT.map(function(f){return cfChip(S.cff===f[0],"S.cff=S.cff==='"+f[0]+"'?'':'"+f[0]+"'",f[1]);}).join('')+'</div>'
+    +(tg.length?'<div class="cchips">'+cfChip(!S.cft,"S.cft=''",'ทุกหัวข้อ')+tg.map(function(g){var e=esc(g).replace(/'/g,"\\'");return cfChip(S.cft===g,"S.cft=S.cft==='"+e+"'?'':'"+e+"'",esc(g));}).join('')+'</div>':'')
+    +'<div id="cfbox">'+cfList()+'</div>';
+}
+function cfList(){
+  var q=S.cfq.trim().toLowerCase(), all=cfAll();
+  if(!all.length) return '<div class="card"><div class="empty">ยังไม่มี conference · กด ＋ เพื่อเพิ่ม แล้ววางโปสเตอร์ด้วย ⌘V</div></div>';
+  var list=all.filter(function(t){if(S.cfy&&cfYear(t)!==S.cfy)return false;if(S.cff&&t.cformat!==S.cff)return false;if(S.cft&&cfTags(t).indexOf(S.cft)<0)return false;
+    return !q||[t.task,t.place,t.ctags,t.note].join(' ').toLowerCase().indexOf(q)>=0;});
+  if(!list.length) return '<div class="card"><div class="empty">ไม่พบงานที่ตรงกับตัวกรอง</div></div>';
+  var g={}, order=[]; list.forEach(function(t){var y=cfYear(t)||'—';if(!g[y]){g[y]=[];order.push(y);}g[y].push(t);});
+  order.sort(function(a,b){return a==='—'?1:b==='—'?-1:b.localeCompare(a);});
+  return order.map(function(y){var L=g[y].sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''));});
+    var on=L.filter(function(t){return t.cformat==='onsite';}).length, ol=L.filter(function(t){return t.cformat==='online';}).length;
+    return '<div class="cfyr"><b>'+(y==='—'?'ยังไม่ใส่วันที่':y)+'</b><span>'+L.length+' งาน'+(on?' · onsite '+on:'')+(ol?' · online '+ol:'')+'</span></div><div class="cfgrid">'+L.map(cfCard).join('')+'</div>';}).join('');
+}
+function cfCard(t){var f=fileIds(t), tg=cfTags(t);
+  return '<div class="cfcard'+(String(S.cfOpen)===String(t.id)?' on':'')+'" onclick="openConf(\''+esc(t.id)+'\')">'
+    +(f.length?'<div class="cfpost pthumb" data-f="'+esc(f[0])+'">'+(f.length>1?'<small>🖼 '+f.length+'</small>':'')+'</div>':'<div class="cfpost none"><span>🏥</span><em>ยังไม่มีโปสเตอร์</em></div>')
+    +'<div class="cfi"><div class="n">'+esc(t.task)+'</div><div class="m">'+cfDate(t,cfYear(t)!==String(+S.today.slice(0,4)+543))+(t.cformat?' · '+cfFmt(t):'')+(t.place&&S.wide?' · '+esc(t.place):'')+'</div>'
+    +(tg.length?'<div>'+tg.map(function(x){return '<span class="cftag">'+esc(x)+'</span>';}).join('')+'</div>':'')+'</div></div>';}
+function openConf(id){
+  var x=id?byId(S.tasks,id):null; S.form=x?JSON.parse(JSON.stringify(x)):{category:S.area,cformat:'',ctags:S.cft||''};
+  S.cfOpen=x?x.id:null; var f=S.form, tg=cfTagList();
+  ['EP','AF','VT','CIED','HF','Imaging'].forEach(function(g){if(tg.indexOf(g)<0)tg.push(g);});
+  var poster=x?attBlock(x).replace('🖼 รูปแนบ','🖼 โปสเตอร์ / รูป').replace('วางรูปด้วย ⌘V / Ctrl+V ได้','วางด้วย ⌘V หรือลากไฟล์มาวาง')
+    :'<div class="field" style="margin-top:4px"><label>🖼 โปสเตอร์ / รูป</label><div class="atts" data-t="cfnew"><label class="att add" style="width:auto;padding:0 14px">📋 วางโปสเตอร์ด้วย ⌘V<br>หรือเลือกรูป<input type="file" accept="image/*" multiple onchange="var t=cfEnsure();if(t)attUpload(t,this.files)"></label></div></div>';
+  openSheet('<div class="cfpanel"><h3>🏥 '+(x?esc(x.task):'Conference ใหม่')+'</h3>'
+    +'<div class="field"><input id="cf_name" placeholder="ชื่องาน เช่น TSC Annual Meeting 2026" value="'+esc(f.task)+'"></div>'
+    +poster
+    +'<div class="cfrow"><div class="field"><label>🗓 วันที่</label><input type="date" id="cf_date" value="'+esc(f.date)+'"></div><div class="field"><label>ถึง (ถ้าหลายวัน)</label><input type="date" id="cf_end" value="'+esc(f.end_date)+'"></div></div>'
+    +'<div class="field"><label>รูปแบบ</label><div class="opts" id="cf_fmt">'+CFMT.map(function(o){return '<button class="'+(f.cformat===o[0]?'on':'')+'" onclick="cfPickFmt(\''+o[0]+'\',this)">'+o[1]+'</button>';}).join('')+'</div></div>'
+    +'<div class="field"><label>📍 สถานที่ / ผู้จัด</label><input id="cf_place" placeholder="เช่น Zoom · EP Siriraj / พัทยา" value="'+esc(f.place)+'"></div>'
+    +'<div class="field"><label>🏷 หัวข้อ (คั่นด้วย ,)</label><input id="cf_tags" placeholder="EP, VT" value="'+esc(f.ctags)+'">'
+    +'<div class="opts" style="margin-top:6px">'+tg.slice(0,10).map(function(g){return '<button style="font-size:12.5px;padding:4px 9px" onclick="cfAddTag(this.textContent)">'+esc(g)+'</button>';}).join('')+'</div></div>'
+    +'<div class="field"><label>🔗 ลิงก์ (บันทึกย้อนหลัง / สไลด์)</label><div class="cpull"><input id="cf_link" inputmode="url" placeholder="https://" value="'+esc(f.link)+'">'+(f.link?'<a class="btn" style="display:grid;place-items:center;text-decoration:none" href="'+esc(f.link)+'" target="_blank" rel="noopener">↗ เปิด</a>':'')+'</div></div>'
+    +'<div class="field"><label class="ulab">💡 Take-home points</label>'
+    +'<div class="ufmt">'+[['**','<b>B</b>','ตัวหนา ⌘B'],['_','<i>I</i>','ตัวเฉียง ⌘I'],['++','<u>U</u>','ขีดเส้นใต้ ⌘U'],['~~','<s>S</s>','ขีดฆ่า']].map(function(b){return '<button type="button" title="'+b[2]+'" onmousedown="event.preventDefault()" onclick="fmtCmd(\'cf_note\',\''+b[0]+'\')">'+b[1]+'</button>';}).join('')+'</div>'
+    +'<div id="cf_note_ed" class="ued lg" contenteditable="true" spellcheck="false" data-ph="จดสิ่งที่ได้จากงานนี้…" onpaste="cfNotePaste(event)" onkeydown="cfKey(event)">'+mdHtml(f.note)+'</div></div>'
+    +'<div class="actions">'+(x?'<button class="btn danger" onclick="cfDel(\''+x.id+'\')">ลบ</button>':'')+'<button class="btn" onclick="cfSave()">บันทึก</button></div></div>');
+  if(x) attLoad();
+  if(S.wide) render();
+  if(!x) setTimeout(function(){var i=document.getElementById('cf_name');if(i)i.focus();},80);
+}
+function cfNotePaste(ev){var dt=ev.clipboardData; if(dt&&[].some.call(dt.items||[],function(i){return i.kind==='file'&&/^image\//.test(i.type);})) return; uPaste(ev);}
+function cfKey(ev){if((ev.metaKey||ev.ctrlKey)&&!ev.altKey){var mk={b:'**',i:'_',u:'++'}[ev.key.toLowerCase()]; if(mk){ev.preventDefault();fmtCmd('cf_note',mk);return;} if(ev.shiftKey&&ev.key.toLowerCase()==='x'){ev.preventDefault();fmtCmd('cf_note','~~');return;}
+  if(ev.key==='Enter'){ev.preventDefault();cfSave();}}}
+function cfPickFmt(v,el){S.form.cformat=S.form.cformat===v?'':v;[].forEach.call(el.parentNode.children,function(b){b.classList.toggle('on',b===el&&S.form.cformat===v);});}
+function cfAddTag(g){var i=document.getElementById('cf_tags'), L=i.value.split(',').map(function(x){return x.trim();}).filter(Boolean); if(L.indexOf(g)<0)L.push(g); i.value=L.join(', ');}
+function cfRead(){var f=S.form, v=function(id){var e=document.getElementById(id);return e?e.value.trim():'';};
+  f.task=v('cf_name'); f.date=v('cf_date'); f.end_date=v('cf_end'); if(f.end_date&&(!f.date||f.end_date<=f.date)) f.end_date='';
+  f.place=v('cf_place'); f.ctags=v('cf_tags').split(',').map(function(x){return x.trim();}).filter(Boolean).join(', ');
+  var ln=v('cf_link'); if(ln&&!/^[a-z]+:/i.test(ln)) ln='https://'+ln; f.link=ln;
+  var ed=document.getElementById('cf_note_ed'); if(ed) f.note=edMd(ed); return f;}
+function cfRow(f){return {id:f.id,task:f.task,category:f.category||S.area,kind:'project',stage:'info',status:f.status==='done'?'done':'todo',quadrant:f.quadrant||'',period:'',time:'',due:f.due||'',
+  date:f.date||'',end_date:f.end_date||'',span:f.end_date?'cont':'',place:f.place||'',cformat:f.cformat||'',ctags:f.ctags||'',link:f.link||'',note:f.note||''};}
+/* วางรูปตอนยังไม่บันทึก: บันทึกก่อน (ไม่มีชื่อใช้ "Conference ใหม่") แล้วเปิดแผงใหม่ให้มีกล่องรูป */
+function cfEnsure(){var f=cfRead(); if(!f.task) f.task='Conference ใหม่'; var r=cfRow(f); delete r.id; saveTask(r); var id=r.id; openConf(id); return id;}
+function cfSave(){var f=cfRead(); if(!f.task) return toast('ใส่ชื่องานก่อนครับ'); var r=cfRow(f); if(!r.id) delete r.id; else {var o=byId(S.tasks,r.id); if(o) r.id=o.id;}
+  S.cfOpen=null; closeSheet(); saveTask(r);}
+function cfDel(id){var t=byId(S.tasks,id); if(!t||!confirm('ลบ "'+t.task+'"? (รูปใน Drive ยังอยู่)')) return;
+  S.tasks=S.tasks.filter(function(x){return x!==t;}); S.cfOpen=null; closeSheet(); render(); call('deleteTask',t.id).then(function(){toast('ลบแล้ว');});}
+/* Mac: ลากรูปมาวางบนแผง Conference */
+(function(){ function box(){return document.querySelector('#sheet .cfpanel .atts[data-t]');}
+  function hasFiles(e){var t=e.dataTransfer&&e.dataTransfer.types;return t&&[].indexOf.call(t,'Files')>=0;}
+  document.addEventListener('dragover',function(e){if(!hasFiles(e)||!box())return;e.preventDefault();e.dataTransfer.dropEffect='copy';document.getElementById('sheet').classList.add('cfdrop');});
+  document.addEventListener('dragleave',function(e){if(!e.relatedTarget)document.getElementById('sheet').classList.remove('cfdrop');});
+  document.addEventListener('drop',function(e){var b=box(); if(!hasFiles(e)||!b) return; e.preventDefault(); document.getElementById('sheet').classList.remove('cfdrop');
+    var pics=[].slice.call(e.dataTransfer.files||[]).filter(function(f){return /^image\//.test(f.type);}); if(!pics.length) return toast('วางได้เฉพาะรูปภาพ');
+    var tid=b.dataset.t; if(tid==='cfnew'){tid=cfEnsure(); if(!tid) return;} attUpload(tid,pics);});
+})();
 function caseView(){
   var mode='<div class="seg" style="display:inline-flex;margin:0 0 10px">'+[['up','📋 เคสที่จะมาถึง'],['lib','⭐ เคสที่เก็บไว้ '+kc().length]].map(function(x){return '<button class="'+(S.cmode===x[0]?'on':'')+'" onclick="S.cmode=\''+x[0]+'\';lsSet(\'pl_cmode\',\''+x[0]+'\');render()">'+x[1]+'</button>';}).join('')+'</div><br>';
   if(S.cmode==='up') return mode+upView();
@@ -2708,12 +2815,12 @@ function viewArea(){
   var h=(S.wide?'':'<button class="aback2" onclick="areaGrid()">‹ ทั้งหมด</button>')+'<h1><button class="atitle" onclick="areaMenu(event)">'+areaEmoji(a)+' '+esc(a)+' <span class="caret">▾</span></button> <button class="aedit" title="แก้หัวข้อ" onclick="aOpen(\''+esc(a)+'\')">⋯</button></h1>'+(!S.wide&&S.aform?'<div class="aback" onclick="aClose()">'+aFormHTML()+'</div>':'')
     +(S.wide?'<div class="toolbar"><div class="seg aseg">'+AREAS.map(function(x){return '<button class="'+(x===a?'on':'')+'" onclick="openArea(\''+esc(x)+'\')">'+areaEmoji(x)+' '+esc(x)+'</button>';}).join('')+'</div>'
       :'<div class="adots">'+AREAS.map(function(x){return '<i class="'+(x===a?'on':'')+'"></i>';}).join('')+'</div><div class="toolbar">')
-    +(isCaseArea(a)?'</div>'+caseView()+'<!--CASEEND-->':isSlideArea(a)?'</div>'+slideView()+'<!--CASEEND-->':'')
+    +(isCaseArea(a)?'</div>'+caseView()+'<!--CASEEND-->':isSlideArea(a)?'</div>'+slideView()+'<!--CASEEND-->':isConfArea(a)?'</div>'+confView()+'<!--CASEEND-->':'')
     +(a===MONEY?'</div>'+moneyBlock()+'<h2>📁 โปรเจกต์การเงิน</h2><div class="toolbar">':'')
     +'<div class="seg pseg">'+[['open','','ยังไม่เสร็จ']].concat(PST).concat([['all','','ทั้งหมด']]).map(function(x){return '<button title="'+x[2]+'" class="'+(S.pstage===x[0]?'on':'')+'" onclick="S.pstage=\''+x[0]+'\';render()">'+(x[1]?x[1]+(S.wide?' '+x[2]:''):x[2])+' '+cnt[x[0]]+'</button>';}).join('')+'</div>'
     +'<div class="seg">'+[['card','▦ Card'],['list','☰ List']].map(function(x){return '<button class="'+(S.pview===x[0]?'on':'')+'" onclick="S.pview=\''+x[0]+'\';lsSet(\'pl_pview\',\''+x[0]+'\');render()">'+x[1]+'</button>';}).join('')+'</div></div>'
     +'<div class="pnew"><input id="np" autocomplete="off" placeholder="+ โปรเจกต์ใหม่ใน '+esc(a)+'…" onkeydown="if(event.key===\'Enter\')newProject()"><button class="chip" onclick="newProject()">เพิ่ม</button></div>';
-  if(isCaseArea(a)||isSlideArea(a)) return h.split('<!--CASEEND-->')[0];
+  if(isCaseArea(a)||isSlideArea(a)||isConfArea(a)) return h.split('<!--CASEEND-->')[0];
   if(!list.length) h+='<div class="card"><div class="empty">ยังไม่มีโปรเจกต์ในแท็บนี้</div></div>';
   else if(S.pview==='list') h+='<div class="plist">'+list.map(projRow).join('')+'</div>';
   else h+='<div class="pcards">'+list.map(projCard).join('')+'</div>';
@@ -3008,7 +3115,7 @@ document.addEventListener('paste',function(e){
   var sh=document.getElementById('sheet'); if(!sh.classList.contains('open')) return;
   var box=sh.querySelector('.atts[data-t]'); if(!box) return;
   var fs=[].slice.call((e.clipboardData&&e.clipboardData.items)||[]).filter(function(i){return i.kind==='file'&&/^image\//.test(i.type);}).map(function(i){return i.getAsFile();});
-  if(!fs.length) return; e.preventDefault(); attUpload(box.dataset.t,fs);
+  if(!fs.length) return; e.preventDefault(); var tid=box.dataset.t; if(tid==='cfnew'){tid=cfEnsure(); if(!tid) return;} attUpload(tid,fs);
 });
 S.vw=null;
 function attView(tid,i){
@@ -3881,7 +3988,7 @@ function openSheet(html){
   document.getElementById('backdrop').style.display='block';
   requestAnimationFrame(function(){s.classList.add('open');});
 }
-function closeSheet(){S.pnOpen=null;S.uOpen=null;S.pnDirty=false;S.retProj=null;document.getElementById('sheet').classList.remove('ufocus');
+function closeSheet(){S.pnOpen=null;S.cfOpen=null;S.uOpen=null;S.pnDirty=false;S.retProj=null;document.getElementById('sheet').classList.remove('ufocus');
   document.getElementById('sheet').classList.remove('open');
   document.getElementById('backdrop').style.display='none';
 }
