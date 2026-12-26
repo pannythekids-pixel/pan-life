@@ -391,7 +391,7 @@
   .att.add input{position:absolute;inset:0;opacity:0;cursor:pointer}
   .att.up{animation:attp 1s infinite alternate}@keyframes attp{to{opacity:.5}}
   #viewer{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center}
-  #viewer img{max-width:94vw;max-height:86vh;object-fit:contain;border-radius:6px;transform-origin:center center;will-change:transform;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+  #viewer img{flex:none;max-width:94vw;max-height:86vh;object-fit:contain;border-radius:6px;transform-origin:center center;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
   #viewer button{position:absolute;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:22px;width:46px;height:46px;border-radius:50%;cursor:pointer}
   #viewer .vx{top:calc(14px + env(safe-area-inset-top));right:14px}#viewer .vl{left:12px;top:50%}#viewer .vr{right:12px;top:50%}
   #viewer .vn{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));color:#fff;font-size:13px;opacity:.8}
@@ -3175,14 +3175,23 @@ function attView(tid,i){
 }
 function attShow(){
   var v=document.getElementById('viewer'), ids=fileIds(attObj(S.vw.t)), n=ids.length; if(!n) return attClose();
-  S.vw.i=(S.vw.i+n)%n; var id=ids[S.vw.i]; VZ={s:1,x:0,y:0};
+  S.vw.i=(S.vw.i+n)%n; var id=ids[S.vw.i]; clearTimeout(VZ.tm); VZ={s:1,x:0,y:0,c:1};
   v.innerHTML='<img alt=""><button class="vx" onclick="attClose()">✕</button>'+(n>1?'<button class="vl" onclick="attStep(-1)">‹</button><button class="vr" onclick="attStep(1)">›</button>':'')+'<div class="vn">'+(S.vw.i+1)+' / '+n+'</div>';
   attImg(id).then(function(u){var im=v.querySelector('img'); if(im) im.src=u;});
 }
 /* ซูมรูป: ถ่างนิ้ว, แตะสองครั้ง, ลากเลื่อนตอนซูม (Mac: scroll/ดับเบิลคลิก) */
 var VZ={s:1,x:0,y:0};
-function vzApply(){var im=document.querySelector('#viewer img'); if(im){im.style.transform='translate('+VZ.x+'px,'+VZ.y+'px) scale('+VZ.s+')';}}
-function vzReset(){VZ={s:1,x:0,y:0};vzApply();}
+/* ระหว่างถ่างนิ้วใช้ transform (ลื่น) แล้วหยุดมือ 0.14 วิ ค่อยขยายขนาดรูปจริง ให้ Safari วาดใหม่ที่ความละเอียดเต็ม ไม่เบลอ */
+function vzApply(){var im=document.querySelector('#viewer img'); if(!im) return; var c=VZ.c||1;
+  if(c===1&&VZ.s===1){im.style.width='';im.style.height='';im.style.maxWidth='';im.style.maxHeight='';}
+  im.style.transform='translate('+VZ.x+'px,'+VZ.y+'px) scale('+(VZ.s/c)+')';
+  clearTimeout(VZ.tm); VZ.tm=setTimeout(vzCommit,140);}
+function vzCommit(){var im=document.querySelector('#viewer img'); if(!im||!im.naturalWidth) return;
+  if(!VZ.bw||(VZ.c||1)===1&&!im.style.width){VZ.bw=im.offsetWidth;VZ.bh=im.offsetHeight;} if(!VZ.bw) return;
+  VZ.c=VZ.s; if(VZ.s===1){im.style.width='';im.style.height='';im.style.maxWidth='';im.style.maxHeight='';}
+  else{im.style.maxWidth='none';im.style.maxHeight='none';im.style.width=(VZ.bw*VZ.s)+'px';im.style.height=(VZ.bh*VZ.s)+'px';}
+  im.style.transform='translate('+VZ.x+'px,'+VZ.y+'px)';}
+function vzReset(){VZ={s:1,x:0,y:0,c:1};vzApply();}
 function vzZoomAt(ns,cx,cy){ // ซูมโดยให้จุด (cx,cy) อยู่กับที่
   ns=Math.max(1,Math.min(6,ns)); var ox=cx-innerWidth/2, oy=cy-innerHeight/2, k=ns/VZ.s;
   VZ.x=ox-(ox-VZ.x)*k; VZ.y=oy-(oy-VZ.y)*k; VZ.s=ns; if(ns===1){VZ.x=0;VZ.y=0;} vzApply();
