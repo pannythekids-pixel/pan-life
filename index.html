@@ -173,7 +173,7 @@
   .bhg i.today{outline:2px solid var(--ink);outline-offset:-1px}
   .bhg .wd{font-size:9px;line-height:1;display:flex;align-items:center}
   .ideacap textarea{width:100%;border:0;background:transparent;font:inherit;font-size:16px;outline:none;resize:vertical}
-  .ideacap select{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;background:#FAFAFC}
+  .ideacap select,#qic{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;background:#FAFAFC}
   .ideas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .idea{background:#FFF7D6;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.35;box-shadow:0 1px 2px rgba(0,0,0,.06);word-break:break-word;cursor:pointer}
   .idea .meta{margin-top:4px}
@@ -618,7 +618,7 @@
   :where(html.dark) .bhg i.l1{background-color:rgba(57,223,98,.2)}
   :where(html.dark) .bhg i.sk{background-color:rgba(47,106,233,.2)}
   :where(html.dark) .bhg i.off{background-color:var(--fill);outline:1px dashed var(--line)}
-  :where(html.dark) .ideacap select{background-color:var(--fill)}
+  :where(html.dark) .ideacap select,:where(html.dark) #qic{background-color:var(--fill)}
   :where(html.dark) .idea{background-color:rgba(255,210,26,.2)}
   :where(html.dark) .heat i{background-color:var(--fill2)}
   :where(html.dark) .heat i.l1{background-color:rgba(57,223,98,.2)}
@@ -718,6 +718,13 @@
   html.dark .jbg,html.dark .backdrop{background:rgba(0,0,0,.55)}
 
 
+  body.wide nav button small#nidea{margin-left:auto;color:var(--sub);font-weight:500;font-size:12px}
+  .fab{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  #fabm{position:fixed;inset:0;z-index:250;background:rgba(0,0,0,.3)}
+  #fabm .fm{position:absolute;right:20px;bottom:calc(env(safe-area-inset-bottom) + 154px);background:var(--card);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);overflow:hidden;min-width:220px}
+  body.wide #fabm .fm{bottom:100px;right:30px}
+  #fabm button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:15px;padding:13px 16px;cursor:pointer}
+  #fabm button:last-child{border-bottom:0}#fabm button:hover{background:var(--fill)}
   /* Conference */
   .cfyr{display:flex;align-items:baseline;gap:10px;margin:16px 2px 8px}.cfyr b{font-size:19px}.cfyr span{color:var(--sub);font-size:13px}
   .cfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
@@ -816,10 +823,11 @@
   <button data-v="habits" onclick="go('habits')"><span>✓</span>Habits</button>
   <button data-v="proj" class="monly" onclick="areaGrid()"><span>📁</span>โปรเจกต์</button>
   <button data-v="library" onclick="go('library')"><span>📚</span>คลัง</button>
+  <button data-v="ideas" class="wonly" onclick="go('ideas')"><span>💡</span>จดไว้/ความคิด<small id="nidea"></small></button>
   <div class="wonly navsec">โปรเจกต์</div><div class="wonly" id="navproj"></div>
   <button class="wonly navcol" id="navcol" onclick="toggleNav()"><span>«</span>ย่อแถบ</button>
   <div class="wonly nfz"><span class="lb">ตัวอักษร</span><button onclick="navZoom(-0.05)" title="ตัวอักษรแถบซ้ายเล็กลง">A−</button><span id="nfzp">100%</span><button onclick="navZoom(0.05)" title="ตัวอักษรแถบซ้ายใหญ่ขึ้น">A+</button></div>
-  <div class="wonly keys">ปุ่มลัด: N งานใหม่ · I จดความคิด · 1–7 สลับหน้า · / ค้นหา · Esc ปิด</div>
+  <div class="wonly keys">ปุ่มลัด: N งานใหม่ · I จดไว้ · 1–7 สลับหน้า · / ค้นหา · Esc ปิด</div>
 </nav>
 <div id="navedge" title="ลากเพื่อปรับความกว้าง · ดับเบิลคลิกเพื่อกลับขนาดเดิม"></div>
 <div class="backdrop" id="backdrop" onclick="closeSheet()"></div>
@@ -1004,11 +1012,11 @@ function go(v){
   render(); window.scrollTo(0,0);
 }
 var WIDE_MQ=window.matchMedia?matchMedia('(min-width: 1000px)'):null;
-function setWide(){S.wide=!!(WIDE_MQ&&WIDE_MQ.matches);document.body.classList.toggle('wide',S.wide);if(!S.wide&&(S.view==='week'||S.view==='search'))S.view='home';}
+function setWide(){S.wide=!!(WIDE_MQ&&WIDE_MQ.matches);document.body.classList.toggle('wide',S.wide);if(!S.wide&&(S.view==='week'||S.view==='search'))S.view='home'; if(!S.wide&&S.view==='ideas'){S.view='tasks';S.taskMode='idea';} if(S.wide&&S.view==='tasks'&&S.taskMode==='idea'){S.view='ideas';S.taskMode='matrix';}}
 setWide(); if(WIDE_MQ){var _wl=function(){setWide();if(S.today)render();}; if(WIDE_MQ.addEventListener)WIDE_MQ.addEventListener('change',_wl);else if(WIDE_MQ.addListener)WIDE_MQ.addListener(_wl);}
 function render(){
   navSave();
-  var html = ({home:viewHome,tasks:viewTasks,proj:viewArea,events:viewEvents,habits:viewHabits,library:viewLibrary,week:viewWeek,month:viewMonth,search:viewSearch})[S.view]();
+  var html = ({home:viewHome,tasks:viewTasks,proj:viewArea,events:viewEvents,habits:viewHabits,library:viewLibrary,week:viewWeek,month:viewMonth,ideas:viewIdeas,search:viewSearch})[S.view]();
   var app=document.getElementById('app'), keep=[], ae=document.activeElement, fk=null;
   // เก็บสิ่งที่กำลังพิมพ์ไว้ก่อนวาดหน้าใหม่ (เช่นตอนข้อมูลซิงก์เสร็จระหว่างพิมพ์)
   function ikey(el){return el.id||el.getAttribute('placeholder')||el.name||'';}
@@ -1021,7 +1029,7 @@ function render(){
     var el=[].filter.call(app.querySelectorAll('input,textarea'),function(o){return ikey(o)===x.k;})[0]; if(!el) return;
     el.value=x.v; if(x.f){el.focus(); try{el.setSelectionRange(x.s,x.e);}catch(e){}}
   });
-  navProj(); thumbLoad();
+  navProj(); thumbLoad(); var ni=document.getElementById('nidea'); if(ni) ni.textContent=ideaCount()||'';
   var ac=app.querySelector('.achips button.on'); if(ac&&ac.scrollIntoView) ac.parentNode.scrollLeft=Math.max(0,ac.offsetLeft-ac.parentNode.offsetLeft-40);
 }
 function fabAdd(){
@@ -1033,7 +1041,7 @@ function fabAdd(){
   if(S.view==='proj'&&isSlideArea(S.area)) return openSlide();
   if(S.view==='proj'&&isConfArea(S.area)) return openConf();
   if(S.view==='proj'){var np=document.getElementById('np');if(np){np.focus();return;}}
-  if(S.view==='tasks'&&S.taskMode==='idea'){var q=document.getElementById('ni');if(q){q.focus();return;}}
+  if((S.view==='tasks'&&S.taskMode==='idea')||S.view==='ideas'){var q=document.getElementById('ni');if(q){q.focus();return;}}
   return openTask({date: S.view==='home'?S.today:''});
 }
 
@@ -1419,10 +1427,11 @@ function viewTasks(){
     +'<button class="'+(S.taskMode==='matrix'?'on':'')+'" onclick="S.taskMode=\'matrix\';render()">▦ Matrix</button>'
     +'<button class="'+(S.taskMode==='list'?'on':'')+'" onclick="S.taskMode=\'list\';render()">☰ List</button>'
     +'<button class="'+(S.taskMode==='cat'?'on':'')+'" onclick="S.taskMode=\'cat\';render()">🗂 หมวด</button>'
-    +'<button class="'+(S.taskMode==='idea'?'on':'')+'" onclick="S.taskMode=\'idea\';render()">💡 ความคิด</button></div>'
+    +(S.wide?'':'<button class="'+(S.taskMode==='idea'?'on':'')+'" onclick="S.taskMode=\'idea\';render()">💡 จดไว้</button>')+'</div>'
     +(S.taskMode==='idea'?'':'<button class="chip'+(S.showDone?' on':'')+'" onclick="S.showDone=!S.showDone;render()">✓ ทำแล้ว</button>')+'</div>'
     +'<div class="chips">'+cats.join('')+'</div>';
   if(S.taskMode==='cat') return h+tasksByCat();
+  if(S.taskMode==='idea'&&S.wide) S.taskMode='matrix';
   if(S.taskMode==='idea') return h+ideaBoard();
   h+='<div class="matrix'+(S.taskMode==='list'?' list':'')+'">';
   Object.keys(QUADS).forEach(function(q){
@@ -1463,20 +1472,56 @@ function tasksByCat(){
   });
   return h+'</div>';
 }
+/* 💡 จดไว้/ความคิด: Mac มีหน้าของตัวเองในเมนูซ้าย, iPhone อยู่ใน งาน › 💡 จดไว้ + กดค้างปุ่ม ＋ = จดเร็ว */
+S.icf='';
+function viewIdeas(){return '<h1>💡 จดไว้/ความคิด</h1>'+ideaBoard(true);}
+function ideaKey(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();addIdea();}}
+function ideaCount(){return S.tasks.filter(isIdea).length;}
+/* กดค้างปุ่ม ＋ (iPhone) / คลิกขวา (Mac) = เมนูลัด */
+(function(){var tm=null, fired=false;
+  function fab(){return document.getElementById('fab');}
+  document.addEventListener('touchstart',function(e){if(e.target!==fab())return;fired=false;tm=setTimeout(function(){fired=true;fabMenu();},450);},{passive:true});
+  ['touchend','touchmove','touchcancel'].forEach(function(t){document.addEventListener(t,function(e){if(e.target===fab()){clearTimeout(tm);if(fired&&t==='touchend')e.preventDefault();}},{passive:false});});
+  document.addEventListener('click',function(e){if(e.target===fab()&&fired){e.stopImmediatePropagation();e.preventDefault();fired=false;}},true);
+  document.addEventListener('contextmenu',function(e){if(e.target===fab()){e.preventDefault();fabMenu();}});
+})();
+function fabMenu(){
+  var m=document.getElementById('fabm'); if(m){m.remove();return;}
+  m=document.createElement('div'); m.id='fabm'; m.onclick=function(e){if(e.target===m)m.remove();};
+  m.innerHTML='<div class="fm"><button onclick="fabGo(1)">✅ งานใหม่</button><button onclick="fabGo(2)"><b>💡 จดไว้ (เร็ว)</b></button><button onclick="fabGo(3)">📂 เปิดหน้าจดไว้ทั้งหมด</button></div>';
+  document.body.appendChild(m);
+}
+function fabGo(n){var m=document.getElementById('fabm'); if(m)m.remove();
+  if(n===1) return openTask({date:S.view==='home'?S.today:''});
+  if(n===2) return quickIdea();
+  if(S.wide) go('ideas'); else {S.taskMode='idea';go('tasks');}
+  setTimeout(function(){var q=document.getElementById('ni');if(q)q.focus();},50);}
+function quickIdea(){
+  openSheet('<h3>💡 จดไว้</h3><div class="field"><textarea id="qi" rows="4" placeholder="พิมพ์ความคิด… (Enter = จด, Shift+Enter ขึ้นบรรทัด)" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey&&!event.isComposing&&event.keyCode!==229){event.preventDefault();qiSave();}"></textarea></div>'
+    +'<div class="row2" style="align-items:center"><select id="qic"><option value="">📎 ไม่มีหมวด</option>'+S.categories.map(function(c){return '<option value="'+esc(c.name)+'">'+c.emoji+' '+esc(c.name)+'</option>';}).join('')+'</select>'
+    +'<button class="btn" style="flex:0 0 auto;padding:10px 22px" onclick="qiSave()">จด</button></div>');
+  var q=document.getElementById('qi'); if(q) q.focus();
+}
+function qiSave(){var v=document.getElementById('qi').value.trim(); if(!v) return toast('พิมพ์ความคิดก่อนครับ');
+  var c=document.getElementById('qic').value; closeSheet(); saveTask({task:v,category:c,status:'idea',quadrant:'',period:'',date:'',due:''}); toast('จดไว้แล้ว 💡');}
 /* ================= IDEAS: กระดานจดความคิด (เก็บในแท็บ Tasks, status = idea) ================= */
 function idNum(id){var m=String(id).match(/\d+/g);return m?+m.join(''):0;}
-function ideaBoard(){
-  var names=S.categories.map(function(c){return c.name;});
+function ideaBoard(pg){
+  var names=S.categories.map(function(c){return c.name;}), cf=pg?(S.icf==='-'?'\u0000':S.icf):S.catFilter;
   var all=S.tasks.filter(isIdea).sort(function(a,b){return idNum(b.id)-idNum(a.id);});
-  var h='<div class="card ideacap"><textarea id="ni" rows="2" placeholder="จดความคิดไว้ก่อน… (ไม่ต้องเลือก Matrix หรือวันที่)"></textarea>'
+  var h='<div class="card ideacap"><textarea id="ni" rows="2" placeholder="จดไว้ก่อน… (Enter = จด · Shift+Enter ขึ้นบรรทัด · ไม่ต้องเลือก Matrix หรือวันที่)" onkeydown="ideaKey(event)"></textarea>'
     +'<div class="row2" style="margin-top:8px;align-items:center"><select id="nic" onchange="S.nic=this.value">'
-    +'<option value="">📎 ไม่มีหมวด</option>'+S.categories.map(function(c){return '<option value="'+esc(c.name)+'"'+(((S.nic!=null?S.nic:S.catFilter)===c.name)?' selected':'')+'>'+c.emoji+' '+esc(c.name)+'</option>';}).join('')
+    +'<option value="">📎 ไม่มีหมวด</option>'+S.categories.map(function(c){return '<option value="'+esc(c.name)+'"'+(((S.nic!=null?S.nic:cf)===c.name)?' selected':'')+'>'+c.emoji+' '+esc(c.name)+'</option>';}).join('')
     +'</select><button class="btn" style="flex:0 0 auto;padding:10px 18px" onclick="addIdea()">จด</button></div></div>';
+  if(pg){var cnt={};all.forEach(function(t){var c=names.indexOf(t.category||'')>=0?t.category:'';cnt[c]=(cnt[c]||0)+1;});
+    h+='<div class="chips">'+'<button class="chip'+(!S.icf?' on':'')+'" onclick="S.icf=\'\';render()">ทั้งหมด '+all.length+'</button>'
+      +S.categories.filter(function(c){return cnt[c.name];}).map(function(c){var e=esc(c.name).replace(/'/g,"\\'");return '<button class="chip'+(S.icf===c.name?' on':'')+'" onclick="S.icf=\''+e+'\';render()">'+c.emoji+' '+esc(c.name)+' '+cnt[c.name]+'</button>';}).join('')
+      +(cnt['']?'<button class="chip'+(S.icf==='-'?' on':'')+'" onclick="S.icf=\'-\';render()">📎 ไม่มีหมวด '+cnt['']+'</button>':'')+'</div>';}
   var groups=names.concat(['']), any=false;
   groups.forEach(function(name){
-    if(S.catFilter&&name!==S.catFilter) return;
+    if(cf&&name!==(cf==='\u0000'?'':cf)) return;
     var items=all.filter(function(t){var tc=t.category||'';if(names.indexOf(tc)<0)tc='';return tc===name;});
-    if(!items.length&&!S.catFilter) return; any=true;
+    if(!items.length&&!cf) return; any=true;
     var c=cat(name);
     h+='<h2>'+(c?c.emoji+' ':'📎 ')+(name?esc(name):'ไม่มีหมวด')+' <small>'+items.length+'</small></h2><div class="ideas">'
       +(items.length?items.map(function(t){
@@ -1722,7 +1767,7 @@ document.addEventListener('keydown',function(e){
   if(document.getElementById('sheet').classList.contains('open')) return;
   var k=e.key.toLowerCase(), views=S.wide?['home','week','month','tasks','events','habits','library']:['home','tasks','events','habits','library','proj'];
   if(k==='n'){e.preventDefault();openTask({date:S.view==='home'?hd():''});}
-  else if(k==='i'){e.preventDefault();S.taskMode='idea';go('tasks');setTimeout(function(){var n=document.getElementById('ni');if(n)n.focus();},30);}
+  else if(k==='i'){e.preventDefault();if(S.wide)go('ideas');else{S.taskMode='idea';go('tasks');}setTimeout(function(){var n=document.getElementById('ni');if(n)n.focus();},30);}
   else if(k==='/'){var q=document.getElementById('navq');if(q&&S.wide){e.preventDefault();if(document.body.classList.contains('navmini'))toggleNav(false);q.focus();}}
   else if(/^[1-7]$/.test(k)&&views[+k-1]){var v=views[+k-1]; e.preventDefault(); if(v==='month')S.mm=S.today.slice(0,7); go(v);}
 });
@@ -1800,7 +1845,7 @@ function aHide(){
 S.area=AREAS[0]; S.pstage='open';
 /* กด refresh แล้วอยู่หน้าเดิม (จำในแท็บนี้เท่านั้น เปิดแอปใหม่เริ่มที่วันนี้) */
 (function(){try{var n=JSON.parse(sessionStorage.getItem('pl_nav')||'null'); if(!n) return;
-  if(['home','tasks','proj','events','habits','library','week','month'].indexOf(n.v)>=0&&(n.v!=='week'||S.wide)) S.view=n.v; if(n.mm) S.mm=n.mm;
+  if(['home','tasks','proj','events','habits','library','week','month','ideas'].indexOf(n.v)>=0&&(n.v!=='week'||S.wide)) S.view=n.v; if(n.mm) S.mm=n.mm;
   if(n.a){S.areaWant=n.a; if(AREAS.indexOf(n.a)>=0) S.area=n.a;} if(n.tm) S.taskMode=n.tm; if(n.lt) S.libTab=n.lt;}catch(e){}})();
 function navSave(){if(!S.navOk){S.navOk=1;var v=S.view;document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.dataset.v===v&&(!b.dataset.a||b.dataset.a===S.area)&&!(S.wide&&b.classList.contains('monly')));});}
   try{sessionStorage.setItem('pl_nav',JSON.stringify({v:S.view==='search'?(S.prevView||'home'):S.view,a:S.areaWant||S.area,tm:S.taskMode,lt:S.libTab,mm:S.mm}));}catch(e){}}
