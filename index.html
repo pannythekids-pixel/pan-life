@@ -718,7 +718,8 @@
   html.dark .jbg,html.dark .backdrop{background:rgba(0,0,0,.55)}
 
 
-  body.wide nav button small#nidea{margin-left:auto;color:var(--sub);font-weight:500;font-size:12px}
+  nav .wtxt{font-style:normal;display:none}body.wide nav .wtxt{display:inline}nav button small#nidea{display:none}
+  body.wide nav button small#nidea{display:inline;margin-left:auto;color:var(--sub);font-weight:500;font-size:12px}
   .fab{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
   #fabm{position:fixed;inset:0;z-index:250;background:rgba(0,0,0,.3)}
   #fabm .fm{position:absolute;right:20px;bottom:calc(env(safe-area-inset-bottom) + 154px);background:var(--card);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);overflow:hidden;min-width:220px}
@@ -823,7 +824,7 @@
   <button data-v="habits" onclick="go('habits')"><span>✓</span>Habits</button>
   <button data-v="proj" class="monly" onclick="areaGrid()"><span>📁</span>โปรเจกต์</button>
   <button data-v="library" onclick="go('library')"><span>📚</span>คลัง</button>
-  <button data-v="ideas" class="wonly" onclick="go('ideas')"><span>💡</span>จดไว้/ความคิด<small id="nidea"></small></button>
+  <button data-v="ideas" onclick="go('ideas')"><span>💡</span>จดไว้<i class="wtxt">/ความคิด</i><small id="nidea"></small></button>
   <div class="wonly navsec">โปรเจกต์</div><div class="wonly" id="navproj"></div>
   <button class="wonly navcol" id="navcol" onclick="toggleNav()"><span>«</span>ย่อแถบ</button>
   <div class="wonly nfz"><span class="lb">ตัวอักษร</span><button onclick="navZoom(-0.05)" title="ตัวอักษรแถบซ้ายเล็กลง">A−</button><span id="nfzp">100%</span><button onclick="navZoom(0.05)" title="ตัวอักษรแถบซ้ายใหญ่ขึ้น">A+</button></div>
@@ -1012,7 +1013,7 @@ function go(v){
   render(); window.scrollTo(0,0);
 }
 var WIDE_MQ=window.matchMedia?matchMedia('(min-width: 1000px)'):null;
-function setWide(){S.wide=!!(WIDE_MQ&&WIDE_MQ.matches);document.body.classList.toggle('wide',S.wide);if(!S.wide&&(S.view==='week'||S.view==='search'))S.view='home'; if(!S.wide&&S.view==='ideas'){S.view='tasks';S.taskMode='idea';} if(S.wide&&S.view==='tasks'&&S.taskMode==='idea'){S.view='ideas';S.taskMode='matrix';}}
+function setWide(){S.wide=!!(WIDE_MQ&&WIDE_MQ.matches);document.body.classList.toggle('wide',S.wide);if(!S.wide&&(S.view==='week'||S.view==='search'))S.view='home'; if(S.view==='tasks'&&S.taskMode==='idea'){S.view='ideas';S.taskMode='matrix';}}
 setWide(); if(WIDE_MQ){var _wl=function(){setWide();if(S.today)render();}; if(WIDE_MQ.addEventListener)WIDE_MQ.addEventListener('change',_wl);else if(WIDE_MQ.addListener)WIDE_MQ.addListener(_wl);}
 function render(){
   navSave();
@@ -1427,11 +1428,11 @@ function viewTasks(){
     +'<button class="'+(S.taskMode==='matrix'?'on':'')+'" onclick="S.taskMode=\'matrix\';render()">▦ Matrix</button>'
     +'<button class="'+(S.taskMode==='list'?'on':'')+'" onclick="S.taskMode=\'list\';render()">☰ List</button>'
     +'<button class="'+(S.taskMode==='cat'?'on':'')+'" onclick="S.taskMode=\'cat\';render()">🗂 หมวด</button>'
-    +(S.wide?'':'<button class="'+(S.taskMode==='idea'?'on':'')+'" onclick="S.taskMode=\'idea\';render()">💡 จดไว้</button>')+'</div>'
+    +'</div>'
     +(S.taskMode==='idea'?'':'<button class="chip'+(S.showDone?' on':'')+'" onclick="S.showDone=!S.showDone;render()">✓ ทำแล้ว</button>')+'</div>'
     +'<div class="chips">'+cats.join('')+'</div>';
   if(S.taskMode==='cat') return h+tasksByCat();
-  if(S.taskMode==='idea'&&S.wide) S.taskMode='matrix';
+  if(S.taskMode==='idea') S.taskMode='matrix';
   if(S.taskMode==='idea') return h+ideaBoard();
   h+='<div class="matrix'+(S.taskMode==='list'?' list':'')+'">';
   Object.keys(QUADS).forEach(function(q){
@@ -1494,7 +1495,7 @@ function fabMenu(){
 function fabGo(n){var m=document.getElementById('fabm'); if(m)m.remove();
   if(n===1) return openTask({date:S.view==='home'?S.today:''});
   if(n===2) return quickIdea();
-  if(S.wide) go('ideas'); else {S.taskMode='idea';go('tasks');}
+  go('ideas');
   setTimeout(function(){var q=document.getElementById('ni');if(q)q.focus();},50);}
 function quickIdea(){
   openSheet('<h3>💡 จดไว้</h3><div class="field"><textarea id="qi" rows="4" placeholder="พิมพ์ความคิด… (Enter = จด, Shift+Enter ขึ้นบรรทัด)" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey&&!event.isComposing&&event.keyCode!==229){event.preventDefault();qiSave();}"></textarea></div>'
@@ -1509,7 +1510,7 @@ function idNum(id){var m=String(id).match(/\d+/g);return m?+m.join(''):0;}
 function ideaBoard(pg){
   var names=S.categories.map(function(c){return c.name;}), cf=pg?(S.icf==='-'?'\u0000':S.icf):S.catFilter;
   var all=S.tasks.filter(isIdea).sort(function(a,b){return idNum(b.id)-idNum(a.id);});
-  var h='<div class="card ideacap"><textarea id="ni" rows="2" placeholder="จดไว้ก่อน… (Enter = จด · Shift+Enter ขึ้นบรรทัด · ไม่ต้องเลือก Matrix หรือวันที่)" onkeydown="ideaKey(event)"></textarea>'
+  var h='<div class="card ideacap"><textarea id="ni" rows="2" placeholder="จดไว้ก่อน… (Enter = จด · Shift+Enter ขึ้นบรรทัด)" onkeydown="ideaKey(event)"></textarea>'
     +'<div class="row2" style="margin-top:8px;align-items:center"><select id="nic" onchange="S.nic=this.value">'
     +'<option value="">📎 ไม่มีหมวด</option>'+S.categories.map(function(c){return '<option value="'+esc(c.name)+'"'+(((S.nic!=null?S.nic:cf)===c.name)?' selected':'')+'>'+c.emoji+' '+esc(c.name)+'</option>';}).join('')
     +'</select><button class="btn" style="flex:0 0 auto;padding:10px 18px" onclick="addIdea()">จด</button></div></div>';
@@ -1767,7 +1768,7 @@ document.addEventListener('keydown',function(e){
   if(document.getElementById('sheet').classList.contains('open')) return;
   var k=e.key.toLowerCase(), views=S.wide?['home','week','month','tasks','events','habits','library']:['home','tasks','events','habits','library','proj'];
   if(k==='n'){e.preventDefault();openTask({date:S.view==='home'?hd():''});}
-  else if(k==='i'){e.preventDefault();if(S.wide)go('ideas');else{S.taskMode='idea';go('tasks');}setTimeout(function(){var n=document.getElementById('ni');if(n)n.focus();},30);}
+  else if(k==='i'){e.preventDefault();go('ideas');setTimeout(function(){var n=document.getElementById('ni');if(n)n.focus();},30);}
   else if(k==='/'){var q=document.getElementById('navq');if(q&&S.wide){e.preventDefault();if(document.body.classList.contains('navmini'))toggleNav(false);q.focus();}}
   else if(/^[1-7]$/.test(k)&&views[+k-1]){var v=views[+k-1]; e.preventDefault(); if(v==='month')S.mm=S.today.slice(0,7); go(v);}
 });
